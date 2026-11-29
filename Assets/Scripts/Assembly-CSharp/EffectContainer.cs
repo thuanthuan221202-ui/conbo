@@ -333,14 +333,6 @@ public class EffectContainer : MonoBehaviour
 				flag = true;
 				particleSystem.enableEmission = visibility;
 			}
-			Component[] componentsInChildren2 = effect.transform.GetComponentsInChildren(typeof(ParticleEmitter));
-			Component[] array2 = componentsInChildren2;
-			for (int j = 0; j < array2.Length; j++)
-			{
-				ParticleEmitter particleEmitter = (ParticleEmitter)array2[j];
-				flag = true;
-				particleEmitter.emit = visibility;
-			}
 			flag = true;
 			if (visibility)
 			{

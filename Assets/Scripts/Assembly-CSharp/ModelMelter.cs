@@ -77,13 +77,13 @@ public class ModelMelter : MonoBehaviour
 
 	private void PostStartInitialize(bool ascToHeavens)
 	{
-		ParticleEmitter[] componentsInChildren = GetComponentsInChildren<ParticleEmitter>();
-		ParticleEmitter[] array = componentsInChildren;
-		foreach (ParticleEmitter particleEmitter in array)
+		ParticleSystem[] componentsInChildren = GetComponentsInChildren<ParticleSystem>();
+		ParticleSystem[] array = componentsInChildren;
+		foreach (ParticleSystem particleSystem in array)
 		{
-			if (particleEmitter != null)
+			if (particleSystem != null)
 			{
-				particleEmitter.emit = false;
+				particleSystem.Stop();
 			}
 		}
 		Animation[] componentsInChildren2 = base.gameObject.GetComponentsInChildren<Animation>();
