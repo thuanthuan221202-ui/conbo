@@ -73,6 +73,29 @@ jobs:
             sed -i '' 's/ARCHS = "$(ARCHS_STANDARD)";/ARCHS = arm64;/g' "$PBX"
           fi
           chmod +x *.sh 2>/dev/null || true
+          python3 - <<'PY'
+          import os, re
+          path = "Libraries/RegisterMonoModules.cpp"
+          if os.path.exists(path):
+              with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                  src = f.read()
+              print("=== Original Libraries/RegisterMonoModules.cpp ===")
+              print(src[:2000])
+              for fn in [
+                  "RegisterStaticallyLinkedModulesGranular",
+                  "RegisterAllStrippedInternalCalls",
+                  "RegisterAllClasses",
+                  "InvokeRegisterStaticallyLinkedModuleClasses",
+              ]:
+                  src = re.sub(
+                      r'(\bvoid\s+' + fn + r'\s*\([^)]*\)\s*\{)',
+                      r'__attribute__((weak)) \1',
+                      src,
+                  )
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(src)
+              print("=== Patched RegisterMonoModules.cpp with weak symbols ===")
+          PY
           xcodebuild -version
 
       - name: Build Unsigned .app with xcodebuild
