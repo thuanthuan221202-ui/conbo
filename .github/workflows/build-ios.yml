@@ -70,6 +70,7 @@ jobs:
           if [ -f "$PBX" ]; then
             sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 12.0;/g' "$PBX"
             sed -i '' 's/ENABLE_BITCODE = YES;/ENABLE_BITCODE = NO;/g' "$PBX"
+            sed -i '' 's/DEAD_CODE_STRIPPING = YES;/DEAD_CODE_STRIPPING = NO;/g' "$PBX"
             sed -i '' 's/ARCHS = "$(ARCHS_STANDARD)";/ARCHS = arm64;/g' "$PBX"
           fi
           chmod +x *.sh 2>/dev/null || true
@@ -79,8 +80,6 @@ jobs:
           if os.path.exists(path):
               with open(path, "r", encoding="utf-8", errors="ignore") as f:
                   src = f.read()
-              print("=== Original Libraries/RegisterMonoModules.cpp ===")
-              print(src[:2000])
               for fn in [
                   "RegisterStaticallyLinkedModulesGranular",
                   "RegisterAllStrippedInternalCalls",
@@ -95,6 +94,13 @@ jobs:
               with open(path, "w", encoding="utf-8") as f:
                   f.write(src)
               print("=== Patched RegisterMonoModules.cpp with weak symbols ===")
+
+          reg_path = "Classes/Native/Il2CppCodeRegistration.cpp"
+          if os.path.exists(reg_path):
+              with open(reg_path, "r", encoding="utf-8", errors="ignore") as f:
+                  rsrc = f.read()
+              print("=== Tail of Il2CppCodeRegistration.cpp ===")
+              print(rsrc[-1200:])
           PY
           xcodebuild -version
 
@@ -112,6 +118,7 @@ jobs:
             ONLY_ACTIVE_ARCH=NO \
             IPHONEOS_DEPLOYMENT_TARGET=12.0 \
             ENABLE_BITCODE=NO \
+            DEAD_CODE_STRIPPING=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
