@@ -70,7 +70,6 @@ jobs:
           if [ -f "$PBX" ]; then
             sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 12.0;/g' "$PBX"
             sed -i '' 's/ENABLE_BITCODE = YES;/ENABLE_BITCODE = NO;/g' "$PBX"
-            sed -i '' 's/DEAD_CODE_STRIPPING = YES;/DEAD_CODE_STRIPPING = NO;/g' "$PBX"
             sed -i '' 's/ARCHS = "$(ARCHS_STANDARD)";/ARCHS = arm64;/g' "$PBX"
           fi
           chmod +x *.sh 2>/dev/null || true
@@ -99,8 +98,26 @@ jobs:
           if os.path.exists(reg_path):
               with open(reg_path, "r", encoding="utf-8", errors="ignore") as f:
                   rsrc = f.read()
-              print("=== Tail of Il2CppCodeRegistration.cpp ===")
-              print(rsrc[-1200:])
+              if "ForceRegisterIl2CppCodegen" not in rsrc:
+                  rsrc += '\nextern "C" __attribute__((used)) void ForceRegisterIl2CppCodegen() { s_Il2CppCodegenRegistration(); }\n'
+                  with open(reg_path, "w", encoding="utf-8") as f:
+                      f.write(rsrc)
+                  print("=== Added ForceRegisterIl2CppCodegen to Il2CppCodeRegistration.cpp ===")
+
+          app_ctrl = "Classes/UnityAppController.mm"
+          if os.path.exists(app_ctrl):
+              with open(app_ctrl, "r", encoding="utf-8", errors="ignore") as f:
+                  asrc = f.read()
+              if "ForceRegisterIl2CppCodegen" not in asrc:
+                  asrc = 'extern "C" void ForceRegisterIl2CppCodegen();\n' + asrc
+                  asrc = asrc.replace(
+                      "UnityInitApplicationNoGraphics(",
+                      "ForceRegisterIl2CppCodegen(); UnityInitApplicationNoGraphics(",
+                      1,
+                  )
+                  with open(app_ctrl, "w", encoding="utf-8") as f:
+                      f.write(asrc)
+                  print("=== Hooked ForceRegisterIl2CppCodegen before UnityInitApplicationNoGraphics ===")
           PY
           xcodebuild -version
 
@@ -118,7 +135,6 @@ jobs:
             ONLY_ACTIVE_ARCH=NO \
             IPHONEOS_DEPLOYMENT_TARGET=12.0 \
             ENABLE_BITCODE=NO \
-            DEAD_CODE_STRIPPING=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
