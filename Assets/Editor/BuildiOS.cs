@@ -68,6 +68,5 @@ public static class BuildiOS
 #endif
 
         Debug.Log("[BuildiOS] Xcode project exported successfully to: " + outputPath);
-        EditorApplication.Exit(0);
     }
 }

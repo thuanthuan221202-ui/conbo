@@ -55,7 +55,8 @@ jobs:
             sed -i '' 's/ENABLE_BITCODE = YES;/ENABLE_BITCODE = NO;/g' "$PBX"
             sed -i '' 's/ARCHS = "$(ARCHS_STANDARD)";/ARCHS = arm64;/g' "$PBX"
           fi
-          chmod +x MapFileParser.sh 2>/dev/null || true
+          chmod +x *.sh 2>/dev/null || true
+          xcodebuild -version
 
       - name: Build Unsigned .app with xcodebuild
         working-directory: xcode-project
