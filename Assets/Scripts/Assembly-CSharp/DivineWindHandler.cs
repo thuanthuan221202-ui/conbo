@@ -14,11 +14,11 @@ public class DivineWindHandler : AbilityHandlerComponent
 
 	private bool mStoppedEmitting;
 
-	private ParticleEmitter[] mEmitters;
+	private ParticleSystem[] mParticleSystems;
 
 	private void Start()
 	{
-		mEmitters = GetComponentsInChildren<ParticleEmitter>();
+		mParticleSystems = GetComponentsInChildren<ParticleSystem>();
 		mRemainingDuration = Extrapolate((AbilityLevelSchema als) => als.duration);
 		mDamagePerHit = levelDamage / (mRemainingDuration / 0.25f);
 		mTimeUntilNextDamage = 0f;
@@ -30,13 +30,18 @@ public class DivineWindHandler : AbilityHandlerComponent
 		if (mStoppedEmitting)
 		{
 			bool flag = false;
-			ParticleEmitter[] array = mEmitters;
-			foreach (ParticleEmitter particleEmitter in array)
+			if (mParticleSystems != null)
 			{
-				particleEmitter.emit = false;
-				if (particleEmitter.particleCount > 0)
+				foreach (ParticleSystem ps in mParticleSystems)
 				{
-					flag = true;
+					if (ps != null)
+					{
+						ps.Stop();
+						if (ps.particleCount > 0)
+						{
+							flag = true;
+						}
+					}
 				}
 			}
 			if (!flag)

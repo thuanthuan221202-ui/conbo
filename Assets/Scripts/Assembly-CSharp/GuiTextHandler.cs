@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 public class GuiTextHandler : MonoBehaviour
 {
@@ -12,7 +13,7 @@ public class GuiTextHandler : MonoBehaviour
 
 	private bool mOffScreen;
 
-	private GUIText mGuiText;
+	private Text mGuiText;
 
 	private string mOldString;
 
@@ -20,7 +21,7 @@ public class GuiTextHandler : MonoBehaviour
 
 	private void Start()
 	{
-		mGuiText = base.gameObject.GetComponent<GUIText>();
+		mGuiText = base.gameObject.GetComponent<Text>();
 		if (TextObject == null)
 		{
 			Object.Destroy(base.gameObject);
@@ -52,13 +53,9 @@ public class GuiTextHandler : MonoBehaviour
 			if (flag != mOffScreen)
 			{
 				mOffScreen = flag;
-				if (flag)
+				if (mGuiText != null)
 				{
-					mGuiText.text = string.Empty;
-				}
-				else
-				{
-					mGuiText.text = mOldString;
+					mGuiText.text = flag ? string.Empty : mOldString;
 				}
 			}
 		}
@@ -89,13 +86,9 @@ public class GuiTextHandler : MonoBehaviour
 		if (visible != mVisible)
 		{
 			mVisible = visible;
-			if (!visible)
+			if (mGuiText != null)
 			{
-				mGuiText.text = string.Empty;
-			}
-			else
-			{
-				mGuiText.text = mOldString;
+				mGuiText.text = (!visible) ? string.Empty : mOldString;
 			}
 			TextObject.Visible = !visible;
 		}
