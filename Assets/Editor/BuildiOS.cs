@@ -4,6 +4,9 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+#if UNITY_2018_1_OR_NEWER
+using UnityEditor.Build.Reporting;
+#endif
 
 public static class BuildiOS
 {
@@ -33,7 +36,7 @@ public static class BuildiOS
         PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
         PlayerSettings.iOS.appleEnableAutomaticSigning = false;
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.iOS, ScriptingImplementation.IL2CPP);
-        // Unity 2017.4: 0 = ARMv7, 1 = ARM64, 2 = Universal
+        // 0 = ARMv7, 1 = ARM64, 2 = Universal
         PlayerSettings.SetArchitecture(BuildTargetGroup.iOS, 1);
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.iOS, false);
         PlayerSettings.SetGraphicsAPIs(BuildTarget.iOS, new[] { GraphicsDeviceType.Metal });
@@ -46,6 +49,15 @@ public static class BuildiOS
 
         Debug.Log("[BuildiOS] Building " + scenes.Length + " scenes to: " + outputPath);
 
+#if UNITY_2018_1_OR_NEWER
+        BuildReport report = BuildPipeline.BuildPlayer(scenes, outputPath, BuildTarget.iOS, BuildOptions.None);
+        if (report.summary.result != BuildResult.Succeeded)
+        {
+            Debug.LogError("[BuildiOS] Build failed: " + report.summary.result);
+            EditorApplication.Exit(1);
+            return;
+        }
+#else
         string error = BuildPipeline.BuildPlayer(scenes, outputPath, BuildTarget.iOS, BuildOptions.None);
         if (!string.IsNullOrEmpty(error))
         {
@@ -53,6 +65,7 @@ public static class BuildiOS
             EditorApplication.Exit(1);
             return;
         }
+#endif
 
         Debug.Log("[BuildiOS] Xcode project exported successfully to: " + outputPath);
         EditorApplication.Exit(0);

@@ -5,18 +5,26 @@ on:
 
 jobs:
   requestManualActivationFile:
-    name: Request Unity Manual Activation File
+    name: Request Unity Manual Activation File (2019.4.40f1)
     runs-on: ubuntu-latest
     steps:
-      - name: Request manual activation file
-        id: getManualLicenseFile
-        uses: game-ci/unity-request-activation-file@v2
-        with:
-          unityVersion: 2017.4.40f1
+      - name: Generate Unity Manual Activation File (.alf)
+        run: |
+          mkdir -p activation
+          docker run --rm \
+            -v "$PWD/activation:/activation" \
+            -w /activation \
+            unityci/editor:ubuntu-2019.4.40f1-ios-3 \
+            bash -c "xvfb-run --auto-servernum unity-editor -batchmode -nographics -createManualActivationFile -logfile /dev/stdout || true"
+          ls -la activation/
+          if ! ls activation/*.alf 1> /dev/null 2>&1; then
+            echo "ERROR: No .alf file generated!"
+            exit 1
+          fi
 
       - name: Upload Unity Activation File
         uses: actions/upload-artifact@v4
         with:
           name: Unity-Activation-File
-          path: ${{ steps.getManualLicenseFile.outputs.filePath }}
+          path: activation/*.alf
           retention-days: 7
