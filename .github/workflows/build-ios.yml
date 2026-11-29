@@ -1,0 +1,103 @@
+name: Build SvZ2 iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  export-xcode:
+    name: Export Xcode Project (Unity 2017.4.40f1)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost || true
+
+      - name: Build Xcode Project with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 2017.4.40f1
+          targetPlatform: iOS
+          buildMethod: BuildiOS.PerformBuild
+          customParameters: -buildOutput build/iOS
+
+      - name: Upload Xcode Project Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode-project
+          path: build/iOS
+          retention-days: 1
+
+  build-ipa:
+    name: Compile Unsigned IPA (macOS + Xcode)
+    needs: export-xcode
+    runs-on: macos-14
+    steps:
+      - name: Download Xcode Project
+        uses: actions/download-artifact@v4
+        with:
+          name: xcode-project
+          path: xcode-project
+
+      - name: Patch Unity 2017.4 Xcode Project for Modern Xcode & iOS 16.1
+        working-directory: xcode-project
+        run: |
+          set -e
+          PBX="Unity-iPhone.xcodeproj/project.pbxproj"
+          if [ -f "$PBX" ]; then
+            sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 12.0;/g' "$PBX"
+            sed -i '' 's/ENABLE_BITCODE = YES;/ENABLE_BITCODE = NO;/g' "$PBX"
+            sed -i '' 's/ARCHS = "$(ARCHS_STANDARD)";/ARCHS = arm64;/g' "$PBX"
+          fi
+          chmod +x MapFileParser.sh 2>/dev/null || true
+
+      - name: Build Unsigned .app with xcodebuild
+        working-directory: xcode-project
+        run: |
+          set -e
+          xcodebuild \
+            -project Unity-iPhone.xcodeproj \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build_out \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=12.0 \
+            ENABLE_BITCODE=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            GCC_TREAT_WARNINGS_AS_ERRORS=NO \
+            OTHER_CFLAGS="-Wno-everything" \
+            OTHER_CPLUSPLUSFLAGS="-Wno-everything" \
+            build
+
+      - name: Package .ipa (TrollStore / Sideloadly compatible)
+        working-directory: xcode-project
+        run: |
+          set -e
+          APP_PATH=$(find build_out/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: .app bundle not found!"
+            exit 1
+          fi
+          echo "Packaging: $APP_PATH"
+          mkdir -p ipa_stage/Payload
+          cp -R "$APP_PATH" ipa_stage/Payload/
+          cd ipa_stage
+          zip -r -9 ../SvZ2-iOS-16.1-unsigned.ipa Payload
+          ls -lh ../SvZ2-iOS-16.1-unsigned.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SvZ2-iOS-16.1-IPA
+          path: xcode-project/SvZ2-iOS-16.1-unsigned.ipa
+          retention-days: 14
