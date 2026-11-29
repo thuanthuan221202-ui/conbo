@@ -10,6 +10,54 @@ using UnityEditor.Build.Reporting;
 
 public static class BuildiOS
 {
+    private static void ConvertDesktopTexturesForIOS()
+    {
+        string[] guids = AssetDatabase.FindAssets("t:Texture2D");
+        int converted = 0;
+        foreach (string guid in guids)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (!path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (tex == null)
+            {
+                continue;
+            }
+
+            if (tex.format == TextureFormat.DXT1 ||
+                tex.format == TextureFormat.DXT5 ||
+                tex.format == TextureFormat.DXT1Crunched ||
+                tex.format == TextureFormat.DXT5Crunched)
+            {
+                Debug.Log("[BuildiOS] Converting " + path + " from " + tex.format + " to RGBA32 for iOS...");
+                Color32[] pixels = tex.GetPixels32();
+                Texture2D newTex = new Texture2D(tex.width, tex.height, TextureFormat.RGBA32, false);
+                newTex.name = tex.name;
+                newTex.wrapMode = tex.wrapMode;
+                newTex.filterMode = tex.filterMode;
+                newTex.anisoLevel = tex.anisoLevel;
+                newTex.SetPixels32(pixels);
+                newTex.Apply(false, false);
+
+                EditorUtility.CopySerialized(newTex, tex);
+                EditorUtility.SetDirty(tex);
+                UnityEngine.Object.DestroyImmediate(newTex);
+                converted++;
+            }
+        }
+
+        if (converted > 0)
+        {
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[BuildiOS] Converted " + converted + " DXT texture assets to RGBA32 for iOS.");
+        }
+    }
+
     public static void PerformBuild()
     {
         string outputPath = "build/iOS";
@@ -27,6 +75,8 @@ public static class BuildiOS
         {
             Directory.CreateDirectory(outputPath);
         }
+
+        ConvertDesktopTexturesForIOS();
 
         Debug.Log("[BuildiOS] Configuring iOS PlayerSettings for ARM64 + Metal + IL2CPP...");
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, "com.decomprecomp.svz2");
