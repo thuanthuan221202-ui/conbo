@@ -2,10 +2,16 @@ name: Build SvZ2 iOS IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      xcode_run_id:
+        description: 'Optional: reuse xcode-project artifact from a previous run ID (skip Unity export)'
+        required: false
+        default: ''
 
 jobs:
   export-xcode:
     name: Export Xcode Project (Unity 2019.4.40f1)
+    if: ${{ inputs.xcode_run_id == '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -32,18 +38,29 @@ jobs:
         with:
           name: xcode-project
           path: build/iOS
-          retention-days: 1
+          retention-days: 3
 
   build-ipa:
     name: Compile Unsigned IPA (macOS + Xcode)
     needs: export-xcode
-    runs-on: macos-14
+    if: ${{ always() && (needs.export-xcode.result == 'success' || inputs.xcode_run_id != '') }}
+    runs-on: macos-latest
     steps:
-      - name: Download Xcode Project
+      - name: Download Xcode Project (from current run)
+        if: ${{ inputs.xcode_run_id == '' }}
         uses: actions/download-artifact@v4
         with:
           name: xcode-project
           path: xcode-project
+
+      - name: Download Xcode Project (from previous run)
+        if: ${{ inputs.xcode_run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: xcode-project
+          path: xcode-project
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.xcode_run_id }}
 
       - name: Patch Xcode Project for Modern Xcode & iOS 16.1
         working-directory: xcode-project
