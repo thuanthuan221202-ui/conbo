@@ -89,7 +89,29 @@ public class GluiSettings
 		}
 	}
 
-	public static GluiFont LoadOverrideFontForLanguage(string language)
+	public static GluiFont public static GluiFont LoadOverrideFontForLanguage(string language)
+	{
+		if (string.IsNullOrEmpty(language))
+		{
+			return null;
+		}
+		for (int i = 0; i < FontsConfig.Length; i++)
+		{
+			string[] overrides = FontsConfig[i].languageOverrides;
+			if (overrides == null)
+			{
+				continue;
+			}
+			for (int j = 0; j < overrides.Length; j++)
+			{
+				if (string.Equals(language, overrides[j]))
+				{
+					return LoadFontByName(FontsConfig[i].name);
+				}
+			}
+		}
+		return null;
+	}(string language)
 	{
 		if (string.IsNullOrEmpty(language))
 		{
