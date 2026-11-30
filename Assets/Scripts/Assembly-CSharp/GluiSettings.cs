@@ -89,7 +89,7 @@ public class GluiSettings
 		}
 	}
 
-	public static GluiFont public static GluiFont LoadOverrideFontForLanguage(string language)
+	public static GluiFont LoadOverrideFontForLanguage(string language)
 	{
 		if (string.IsNullOrEmpty(language))
 		{
@@ -108,21 +108,6 @@ public class GluiSettings
 				{
 					return LoadFontByName(FontsConfig[i].name);
 				}
-			}
-		}
-		return null;
-	}(string language)
-	{
-		if (string.IsNullOrEmpty(language))
-		{
-			return null;
-		}
-		for (int i = 0; i < FontsConfig.Length; i++)
-		{
-			if (FontsConfig[i].languageOverrides != null && !string.IsNullOrEmpty(Array.Find(FontsConfig[i].languageOverrides, (string l) => string.Equals(language, l))))
-			{
-				string name = FontsConfig[i].name;
-				return LoadFontByName(name);
 			}
 		}
 		return null;
