@@ -44,7 +44,7 @@ jobs:
     name: Compile Unsigned IPA (macOS + Xcode)
     needs: export-xcode
     if: ${{ always() && (needs.export-xcode.result == 'success' || inputs.xcode_run_id != '') }}
-    runs-on: macos-latest
+    runs-on: macos-14
     steps:
       - name: Download Xcode Project (from current run)
         if: ${{ inputs.xcode_run_id == '' }}
