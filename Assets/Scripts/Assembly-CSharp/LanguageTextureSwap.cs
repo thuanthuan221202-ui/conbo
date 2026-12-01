@@ -21,7 +21,15 @@ public class LanguageTextureSwap : MonoBehaviour
 			return;
 		}
 		string systemLanguage = BundleUtils.GetSystemLanguage();
-		SwapSetting swapSetting = Array.Find(settings, (SwapSetting setting) => systemLanguage.StartsWith(setting.language, StringComparison.OrdinalIgnoreCase));
+		SwapSetting swapSetting = null;
+		for (int i = 0; i < settings.Length; i++)
+		{
+			if (settings[i] != null && systemLanguage.StartsWith(settings[i].language, StringComparison.OrdinalIgnoreCase))
+			{
+				swapSetting = settings[i];
+				break;
+			}
+		}
 		if (swapSetting != null)
 		{
 			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource(swapSetting.swapTexturePath, 1);

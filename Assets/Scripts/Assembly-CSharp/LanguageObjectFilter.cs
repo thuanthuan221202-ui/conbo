@@ -28,10 +28,28 @@ public class LanguageObjectFilter : MonoBehaviour
 		FilterSetting[] array = settings;
 		foreach (FilterSetting filterSetting in array)
 		{
-			bool flag = Array.Find(filterSetting.onlyForLanguages, (string str) => language.StartsWith(str, StringComparison.OrdinalIgnoreCase)) == null;
-			if (!flag)
+			bool flag = true;
+			if (filterSetting.onlyForLanguages != null)
 			{
-				flag = Array.Find(filterSetting.notForLanguages, (string str) => language.StartsWith(str, StringComparison.OrdinalIgnoreCase)) != null;
+				for (int li = 0; li < filterSetting.onlyForLanguages.Length; li++)
+				{
+					if (language.StartsWith(filterSetting.onlyForLanguages[li], StringComparison.OrdinalIgnoreCase))
+					{
+						flag = false;
+						break;
+					}
+				}
+			}
+			if (!flag && filterSetting.notForLanguages != null)
+			{
+				for (int li = 0; li < filterSetting.notForLanguages.Length; li++)
+				{
+					if (language.StartsWith(filterSetting.notForLanguages[li], StringComparison.OrdinalIgnoreCase))
+					{
+						flag = true;
+						break;
+					}
+				}
 			}
 			if (!flag)
 			{

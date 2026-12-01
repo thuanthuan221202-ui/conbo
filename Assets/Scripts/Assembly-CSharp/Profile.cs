@@ -2832,7 +2832,14 @@ public class Profile : Singleton<Profile>
 	{
 		if (upgradeData != null && upgradeData.Data != null)
 		{
-			return Array.Find(upgradeData.Data, (UpgradesSchema s) => string.Equals(id, s.id));
+			UpgradesSchema[] arr = upgradeData.Data;
+			for (int i = 0; i < arr.Length; i++)
+			{
+				if (arr[i] != null && string.Equals(id, arr[i].id))
+				{
+					return arr[i];
+				}
+			}
 		}
 		return null;
 	}

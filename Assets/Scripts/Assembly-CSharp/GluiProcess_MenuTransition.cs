@@ -35,7 +35,18 @@ public class GluiProcess_MenuTransition : GluiProcessStartAndStop
 					transitions.AddRange(GetComponentsInChildren<GluiTransition>(true));
 					if (childrenToIgnore != null && childrenToIgnore.Length > 0)
 					{
-						transitions.RemoveAll((GluiTransition t) => Array.Find(childrenToIgnore, (GameObject go) => go == t.gameObject) != null);
+						for (int ti = transitions.Count - 1; ti >= 0; ti--)
+						{
+							GameObject tgo = transitions[ti].gameObject;
+							for (int ci = 0; ci < childrenToIgnore.Length; ci++)
+							{
+								if (childrenToIgnore[ci] == tgo)
+								{
+									transitions.RemoveAt(ti);
+									break;
+								}
+							}
+						}
 					}
 				}
 				else

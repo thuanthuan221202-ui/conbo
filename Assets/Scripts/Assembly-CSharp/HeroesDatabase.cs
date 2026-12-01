@@ -63,7 +63,12 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 
 	public bool Contains(string id)
 	{
-		return Array.Find(mAllIDs, (string s) => string.Compare(s, id, true) == 0) != null;
+		if (mAllIDs == null) return false;
+		for (int i = 0; i < mAllIDs.Length; i++)
+		{
+			if (string.Compare(mAllIDs[i], id, true) == 0) return true;
+		}
+		return false;
 	}
 
 	public int GetMaxLevel(string heroID)

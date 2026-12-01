@@ -31,6 +31,16 @@ public class NarrativeSchema
 		{
 			records = DataBundleRuntime.Instance.InitializeRecords<NarrativeSchema>(UdamanTableName);
 		}
-		return Array.Find(records, (NarrativeSchema r) => r != null && r.showAfterSpecificWave == waveKey);
+		if (records != null)
+		{
+			for (int i = 0; i < records.Length; i++)
+			{
+				if (records[i] != null && records[i].showAfterSpecificWave == waveKey)
+				{
+					return records[i];
+				}
+			}
+		}
+		return null;
 	}
 }

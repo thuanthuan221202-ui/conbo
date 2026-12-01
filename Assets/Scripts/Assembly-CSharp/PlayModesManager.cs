@@ -86,7 +86,12 @@ public class PlayModesManager : Singleton<PlayModesManager>
 
 	public PlayModeSchema GetModeData(string id)
 	{
-		return Array.Find(mData, (PlayModeSchema m) => m.id.Key == id);
+		if (mData == null) return null;
+		for (int i = 0; i < mData.Length; i++)
+		{
+			if (mData[i] != null && mData[i].id.Key == id) return mData[i];
+		}
+		return null;
 	}
 
 	public string ApplyPathSubstitutions(string path)

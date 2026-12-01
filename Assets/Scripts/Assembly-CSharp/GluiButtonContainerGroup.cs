@@ -76,9 +76,17 @@ public class GluiButtonContainerGroup : MonoBehaviour
 		{
 			selectedButtonName = SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.GetData(autoSelectName) as string;
 		}
-		if (!string.IsNullOrEmpty(selectedButtonName))
+		if (!string.IsNullOrEmpty(selectedButtonName) && componentsInChildren != null)
 		{
-			GluiStandardButtonContainer gluiStandardButtonContainer = Array.Find(componentsInChildren, (GluiStandardButtonContainer btn) => string.Equals(btn.name, selectedButtonName));
+			GluiStandardButtonContainer gluiStandardButtonContainer = null;
+			for (int bi = 0; bi < componentsInChildren.Length; bi++)
+			{
+				if (componentsInChildren[bi] != null && string.Equals(componentsInChildren[bi].name, selectedButtonName))
+				{
+					gluiStandardButtonContainer = componentsInChildren[bi];
+					break;
+				}
+			}
 			if (gluiStandardButtonContainer != null)
 			{
 				SelectButton(gluiStandardButtonContainer);

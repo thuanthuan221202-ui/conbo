@@ -270,7 +270,19 @@ public class StoreAvailability_Abilities
 		{
 			foreach (DataBundleRecordHandle<HeroSchema> allHero in Singleton<HeroesDatabase>.Instance.AllHeroes)
 			{
-				if (Array.Find(allHero.Data.Abilities, (AbilitySchema ab) => string.Equals(ab.id, abilityID)) != null)
+				bool hasAbility = false;
+				if (allHero.Data != null && allHero.Data.Abilities != null)
+				{
+					for (int ai = 0; ai < allHero.Data.Abilities.Length; ai++)
+					{
+						if (allHero.Data.Abilities[ai] != null && string.Equals(allHero.Data.Abilities[ai].id, abilityID))
+						{
+							hasAbility = true;
+							break;
+						}
+					}
+				}
+				if (hasAbility)
 				{
 					SingletonSpawningMonoBehaviour<GluiAgent_CentralDispatch>.Instance.SendSimpleOrder("Store", allHero.Data.id, GluiAgentBase.Order.Redraw, null, null);
 					break;

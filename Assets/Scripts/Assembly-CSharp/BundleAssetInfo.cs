@@ -151,7 +151,7 @@ public class BundleAssetInfo
 
 	public static byte[] ReadBundle(string path)
 	{
-		if (!Application.isMobilePlatform)
+		if (Application.platform != RuntimePlatform.Android && !path.Contains("://"))
 		{
 			return File.ReadAllBytes(path);
 		}
@@ -171,6 +171,7 @@ public class BundleAssetInfo
 		{
 			return;
 		}
+		Environment.SetEnvironmentVariable("MONO_REFLECTION_SERIALIZER", "yes");
 		string systemLanguage = BundleUtils.GetSystemLanguage();
 		byte[] info = ReadBundle(AssetBundleConfig.BundleDataPath + "/" + systemLanguage + "/" + AssetBundleConfig.BundleAssetInfoName);
 		using (MemoryStream stream = new MemoryStream(info))

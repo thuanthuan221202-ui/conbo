@@ -2,10 +2,20 @@ using System;
 
 public static class TextDBSchemaExtensions
 {
+	private static TextDBSchema FindKey(TextDBSchema[] data, string key)
+	{
+		if (data == null) return null;
+		for (int i = 0; i < data.Length; i++)
+		{
+			if (data[i] != null && data[i].key.Equals(key)) return data[i];
+		}
+		return null;
+	}
+
 	public static float GetFloat(this TextDBSchema[] data, string key)
 	{
 		float result = 0f;
-		TextDBSchema textDBSchema = Array.Find(data, (TextDBSchema d) => d.key.Equals(key));
+		TextDBSchema textDBSchema = FindKey(data, key);
 		if (textDBSchema != null)
 		{
 			float.TryParse(textDBSchema.value, out result);
@@ -16,7 +26,7 @@ public static class TextDBSchemaExtensions
 	public static int GetInt(this TextDBSchema[] data, string key)
 	{
 		int result = 0;
-		TextDBSchema textDBSchema = Array.Find(data, (TextDBSchema d) => d.key.Equals(key));
+		TextDBSchema textDBSchema = FindKey(data, key);
 		if (textDBSchema != null)
 		{
 			int.TryParse(textDBSchema.value, out result);
@@ -27,7 +37,7 @@ public static class TextDBSchemaExtensions
 	public static bool GetBool(this TextDBSchema[] data, string key)
 	{
 		bool result = false;
-		TextDBSchema textDBSchema = Array.Find(data, (TextDBSchema d) => d.key.Equals(key));
+		TextDBSchema textDBSchema = FindKey(data, key);
 		if (textDBSchema != null)
 		{
 			bool.TryParse(textDBSchema.value, out result);
@@ -37,7 +47,7 @@ public static class TextDBSchemaExtensions
 
 	public static string GetString(this TextDBSchema[] data, string key)
 	{
-		TextDBSchema textDBSchema = Array.Find(data, (TextDBSchema d) => d.key.Equals(key));
+		TextDBSchema textDBSchema = FindKey(data, key);
 		if (textDBSchema != null)
 		{
 			return textDBSchema.value;

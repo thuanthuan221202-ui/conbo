@@ -63,7 +63,16 @@ public class StoreAvailability
 		}
 		else
 		{
-			if (Array.Find(Singleton<HeroesDatabase>.Instance.AllIDs, (string s) => string.Equals(s, g)) == null)
+			bool foundHero = false;
+			string[] allHeroIds = Singleton<HeroesDatabase>.Instance.AllIDs;
+			if (allHeroIds != null)
+			{
+				for (int hi = 0; hi < allHeroIds.Length; hi++)
+				{
+					if (string.Equals(allHeroIds[hi], g)) { foundHero = true; break; }
+				}
+			}
+			if (!foundHero)
 			{
 				return null;
 			}
