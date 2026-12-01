@@ -57,33 +57,44 @@ public class LeaderboardHandler : MonoBehaviour, IGluiActionHandler
 
 	public bool HandleAction(string action, GameObject sender, object data)
 	{
-		switch (action)
+		if (action == "LEADERBOARD_DAILYCHALLENGE")
 		{
-		case "LEADERBOARD_DAILYCHALLENGE":
 			LeaderboardList.SetLeaderboard(Profile.kDailyChallengeLeaderboard);
 			UpdateStatHeader();
 			return true;
-		case "LEADERBOARD_MULTIPLAYER":
+		}
+		if (action == "LEADERBOARD_MULTIPLAYER")
+		{
 			LeaderboardList.SetLeaderboard(Profile.kMultiplayerLeaderboard);
 			UpdateStatHeader();
 			return true;
-		case "LEADERBOARD_POWER":
+		}
+		if (action == "LEADERBOARD_POWER")
+		{
 			LeaderboardList.SetLeaderboard(Profile.kPlayerRatingLeaderboard);
 			UpdateStatHeader();
 			return true;
-		case "LEADERBOARD_ALLTIME":
+		}
+		if (action == "LEADERBOARD_ALLTIME")
+		{
 			LeaderboardList.SetTimeScope(GameCenterLeaderboardTimeScope.AllTime);
 			UpdateTimeScopeText();
 			return true;
-		case "LEADERBOARD_DAILY":
+		}
+		if (action == "LEADERBOARD_DAILY")
+		{
 			LeaderboardList.SetTimeScope(GameCenterLeaderboardTimeScope.Today);
 			UpdateTimeScopeText();
 			return true;
-		case "LEADERBOARD_WEEKLY":
+		}
+		if (action == "LEADERBOARD_WEEKLY")
+		{
 			LeaderboardList.SetTimeScope(GameCenterLeaderboardTimeScope.Week);
 			UpdateTimeScopeText();
 			return true;
-		case "FRIEND_TOGGLE":
+		}
+		if (action == "FRIEND_TOGGLE")
+		{
 			if (FriendToggleButton != null)
 			{
 				if (LeaderboardList.userScope == UserScope.Global)
@@ -98,8 +109,7 @@ public class LeaderboardHandler : MonoBehaviour, IGluiActionHandler
 				}
 			}
 			return true;
-		default:
-			return false;
 		}
+		return false;
 	}
 }

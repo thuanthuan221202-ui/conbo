@@ -212,9 +212,8 @@ public class Arrow : Projectile
 					return;
 				}
 				EAttackType attackType = EAttackType.Arrow;
-				switch (type)
+				if (type == "HealBolt" || type == "EvilHealBolt")
 				{
-				case "HealBolt":
 					if (shooter != null)
 					{
 						if (mTargetRef.ptr.ownerId == shooter.ownerId)
@@ -228,86 +227,91 @@ public class Arrow : Projectile
 					}
 					DestroyArrow();
 					return;
-				case "EvilHealBolt":
-					if (shooter != null)
-					{
-						if (mTargetRef.ptr.ownerId == shooter.ownerId)
-						{
-							mTargetRef.ptr.RecievedHealing(mDamage);
-						}
-						else
-						{
-							mTargetRef.ptr.RecievedHealing((0f - mDamage) * 0.25f);
-						}
-					}
-					DestroyArrow();
-					return;
-				case "HeroExplodingArrow":
-				case "ExplodingArrow":
+				}
+				else if (type == "HeroExplodingArrow" || type == "ExplodingArrow")
+				{
 					ApplyExplosion(mTargetRef.ptr, false);
 					DestroyArrow();
 					return;
-				case "HeroBigExplodingArrow":
-				case "BigExplodingArrow":
-				case "Rocket":
+				}
+				else if (type == "HeroBigExplodingArrow" || type == "BigExplodingArrow" || type == "Rocket")
+				{
 					ApplyExplosion(mTargetRef.ptr, true);
 					DestroyArrow();
 					return;
-				case "IceArrow":
+				}
+				else if (type == "IceArrow")
+				{
 					ApplyIceEffect(shooter, mTargetRef.ptr);
-					break;
-				case "Shuriken":
+				}
+				else if (type == "Shuriken")
+				{
 					attackType = EAttackType.Shuriken;
 					mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
 					DestroyArrow();
 					return;
-				case "FireArrow":
-				case "BlueFireArrow":
-				case "HeroFireArrow":
-				case "HeroBlueFireArrow":
+				}
+				else if (type == "FireArrow" || type == "BlueFireArrow" || type == "HeroFireArrow" || type == "HeroBlueFireArrow")
+				{
 					attackType = EAttackType.FireArrow;
-					break;
-				case "Kunoichi_Dagger_Poison":
-				case "Kunoichi_Dagger_RedPoison":
+				}
+				else if (type == "Kunoichi_Dagger_Poison" || type == "Kunoichi_Dagger_RedPoison")
+				{
 					ApplyPoisonDOT(mTargetRef.ptr, mDamage, shooter, 0f, false);
 					return;
-				case "Kunoichi_Dagger_ExplodePoison":
+				}
+				else if (type == "Kunoichi_Dagger_ExplodePoison")
+				{
 					ApplyPoisonDOT(mTargetRef.ptr, mDamage, shooter, 0.8f, true);
 					mTargetRef.ptr.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/KunaiPoisonCloud.prefab", 1).Resource as GameObject, "impact_target", false);
 					return;
-				case "Kunoichi_Dagger_BigExplodePoison":
+				}
+				else if (type == "Kunoichi_Dagger_BigExplodePoison")
+				{
 					ApplyPoisonDOT(mTargetRef.ptr, mDamage, shooter, 1.6f, true);
 					mTargetRef.ptr.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/KunaiPoisonCloudBig.prefab", 1).Resource as GameObject, "impact_target", false);
 					return;
-				case "Corruption":
+				}
+				else if (type == "Corruption")
+				{
 					ApplyCorruptionSwap(mTargetRef.ptr, shooter);
 					return;
-				case "SorceressBolt":
-				case "SorceressBolt_Upgrade":
-				case "SorceressBolt_Gold":
+				}
+				else if (type == "SorceressBolt" || type == "SorceressBolt_Upgrade" || type == "SorceressBolt_Gold")
+				{
 					mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
 					DestroyArrow();
 					return;
-				case "SorceressBolt_Explode":
+				}
+				else if (type == "SorceressBolt_Explode")
+				{
 					ApplyMagicExplosion(mTargetRef.ptr, false);
 					DestroyArrow();
 					return;
-				case "SorceressBolt_BigExplode":
+				}
+				else if (type == "SorceressBolt_BigExplode")
+				{
 					ApplyMagicExplosion(mTargetRef.ptr, true);
 					DestroyArrow();
 					return;
-				case "Daimyo_Bullet":
+				}
+				else if (type == "Daimyo_Bullet")
+				{
 					attackType = EAttackType.Bullet;
 					shooter.PerformKnockback(mTargetRef.ptr, shooter.knockbackPowerRanged, false, Vector3.zero);
 					mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
 					DestroyBullet();
 					return;
-				case "Daimyo_Bullet_Explode":
+				}
+				else if (type == "Daimyo_Bullet_Explode")
+				{
 					shooter.PerformKnockback(mTargetRef.ptr, shooter.knockbackPowerRanged, false, Vector3.zero);
 					ApplyExplosion(mTargetRef.ptr, false);
 					DestroyBullet();
 					return;
-				case "Daimyo_Bullet_Explode_Big":
+				}
+				else if (type == "Daimyo_Bullet_Explode_Big")
+				{
 					shooter.PerformKnockback(mTargetRef.ptr, shooter.knockbackPowerRanged, false, Vector3.zero);
 					ApplyExplosion(mTargetRef.ptr, true);
 					DestroyBullet();

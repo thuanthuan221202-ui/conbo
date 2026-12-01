@@ -127,32 +127,29 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 
 	public bool OnUIEvent(string eventID)
 	{
-		switch (eventID)
+		if (eventID == "BUTTON_WAVE_INC_PRESSED")
 		{
-		case "BUTTON_WAVE_INC_PRESSED":
 			StartPush(10f);
-			break;
-		case "BUTTON_WAVE_DEC_PRESSED":
+		}
+		else if (eventID == "BUTTON_WAVE_DEC_PRESSED")
+		{
 			StartPush(-10f);
-			break;
-		case "BUTTON_WAVE_INC_10_PRESSED":
+		}
+		else if (eventID == "BUTTON_WAVE_INC_10_PRESSED")
+		{
 			StartPush(100f);
-			break;
-		case "BUTTON_WAVE_DEC_10_PRESSED":
+		}
+		else if (eventID == "BUTTON_WAVE_DEC_10_PRESSED")
+		{
 			StartPush(-100f);
-			break;
-		case "BUTTON_WAVE_INC":
+		}
+		else if (eventID == "BUTTON_WAVE_INC" || eventID == "BUTTON_WAVE_DEC")
+		{
 			StartRelease(1);
-			break;
-		case "BUTTON_WAVE_DEC":
-			StartRelease(1);
-			break;
-		case "BUTTON_WAVE_INC_10":
+		}
+		else if (eventID == "BUTTON_WAVE_INC_10" || eventID == "BUTTON_WAVE_DEC_10")
+		{
 			StartRelease(10);
-			break;
-		case "BUTTON_WAVE_DEC_10":
-			StartRelease(10);
-			break;
 		}
 		return false;
 	}

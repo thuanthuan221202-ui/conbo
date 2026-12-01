@@ -11,12 +11,17 @@ public class GlobalActions : GluiGlobalActionHandler
 
 	public override bool HandleGlobalAction(string action, GameObject sender, object data)
 	{
-		switch (action)
+		if (string.IsNullOrEmpty(action))
 		{
-		case "MENU_MAIN_MULTIPLAYER_ATTEMPT_INIT":
+			return false;
+		}
+		if (action == "MENU_MAIN_MULTIPLAYER_ATTEMPT_INIT")
+		{
 			MultiplayerLoginSequence.LoginStart(sender, true);
 			return true;
-		case "MULTIPLAYER_MENU_SHOW":
+		}
+		if (action == "MULTIPLAYER_MENU_SHOW")
+		{
 			if (SingletonMonoBehaviour<FrontEnd>.Instance.OnEquipScreen)
 			{
 				GluiActionSender.SendGluiAction("MENU_MAIN_MULTIPLAYER_BACK", sender, data);
@@ -26,23 +31,26 @@ public class GlobalActions : GluiGlobalActionHandler
 				GluiActionSender.SendGluiAction("MENU_MAIN_MULTIPLAYER", sender, data);
 			}
 			return true;
-		case "MULTIPLAYER_GENERATE_DEFAULT_PLAYER_NAME":
+		}
+		if (action == "MULTIPLAYER_GENERATE_DEFAULT_PLAYER_NAME")
 		{
 			string tag = "Player" + UnityEngine.Random.Range(100000, 999999);
 			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("MULTIPLAYER_NAME_ENTRY_TEXT", tag);
 			return true;
 		}
-		case "MULTIPLAYER_SAVE_NAME":
+		if (action == "MULTIPLAYER_SAVE_NAME")
+		{
 			MultiplayerGlobalHelpers.SaveMultiplayerName(sender);
 			return true;
-		case "QUERY_HAS_COLLECTIBLE_CONFLICT":
+		}
+		if (action == "QUERY_HAS_COLLECTIBLE_CONFLICT")
 		{
 			MultiplayerCollectionStatusQueryResponse.MultiplayerCollectionStatusAggregate multiplayerCollectionStatusAggregate = Singleton<Profile>.Instance.MultiplayerData.CollectionStatus.FindFirstConflict();
 			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("COLLECTIBLE_CONFLICTS", multiplayerCollectionStatusAggregate.attackerCount.ToString());
 			NUF.SetIconBadgeNumber(multiplayerCollectionStatusAggregate.attackerCount);
 			return true;
 		}
-		case "QUERY_SELECTED_COLLECTIBLE_CARD_OPPONENTS":
+		if (action == "QUERY_SELECTED_COLLECTIBLE_CARD_OPPONENTS")
 		{
 			CollectionItemSchema selectedCard = MultiplayerGlobalHelpers.GetSelectedCard();
 			if (selectedCard == null)
@@ -52,11 +60,13 @@ public class GlobalActions : GluiGlobalActionHandler
 			MultiplayerOpponentQuerySequence.QueryStart(sender, selectedCard.CollectionID);
 			return true;
 		}
-		case "ATTACK_QUERY_SUCCESS":
+		if (action == "ATTACK_QUERY_SUCCESS")
+		{
 			GluiActionSender.SendGluiAction("ALERT_CLEAR", sender, data);
 			GluiActionSender.SendGluiAction("POPUP_SELECTOPPONENT", sender, data);
 			return true;
-		case "TEST_CAN_AFFORD_TO_ATTACK_SELECTED_COLLECTIBLE":
+		}
+		if (action == "TEST_CAN_AFFORD_TO_ATTACK_SELECTED_COLLECTIBLE")
 		{
 			CollectionItemSchema collectionItemSchema2 = data as CollectionItemSchema;
 			if (collectionItemSchema2 != null)
@@ -85,7 +95,7 @@ public class GlobalActions : GluiGlobalActionHandler
 			}
 			return true;
 		}
-		case "ATTACK_LOST_ITEM":
+		if (action == "ATTACK_LOST_ITEM")
 		{
 			CollectionItemSchema collectionItemSchema = data as CollectionItemSchema;
 			if (collectionItemSchema != null)
@@ -122,12 +132,16 @@ public class GlobalActions : GluiGlobalActionHandler
 			}
 			return true;
 		}
-		case "TEST_MULTIPLAYER_SESSION_FINISHED_COLLECTION_SET":
+		if (action == "TEST_MULTIPLAYER_SESSION_FINISHED_COLLECTION_SET")
+		{
 			MultiplayerGlobalHelpers.TestFinishedCollection(sender, data);
 			return true;
-		case "AWARD_JUST_FINISHED_COLLECTION":
+		}
+		if (action == "AWARD_JUST_FINISHED_COLLECTION")
+		{
 			return true;
-		case "PREPARE_TO_DEFEND_SELECTED_COLLECTIBLE":
+		}
+		if (action == "PREPARE_TO_DEFEND_SELECTED_COLLECTIBLE")
 		{
 			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("ATTACK_TYPE", "Revenge");
 			CollectionItemSchema collectionItemSchema = data as CollectionItemSchema;
@@ -146,12 +160,14 @@ public class GlobalActions : GluiGlobalActionHandler
 			});
 			return true;
 		}
-		case "PREPARE_TO_ATTACK_SELECTED_COLLECTIBLE":
+		if (action == "PREPARE_TO_ATTACK_SELECTED_COLLECTIBLE")
+		{
 			MultiplayerGlobalHelpers.ExtractSelectedCardDataForWave(EMultiplayerMode.kAttacking, delegate
 			{
 			});
 			return true;
-		case "INVITE_FRIENDS":
+		}
+		if (action == "INVITE_FRIENDS")
 		{
 			Dictionary<Glu.Plugins.ASocial.Facebook.AppRequestType, string> dictionary = new Dictionary<Glu.Plugins.ASocial.Facebook.AppRequestType, string>();
 			dictionary.Add(Glu.Plugins.ASocial.Facebook.AppRequestType.message, "I challenge you to battle my Samurai!");
@@ -159,39 +175,62 @@ public class GlobalActions : GluiGlobalActionHandler
 			Glu.Plugins.ASocial.Facebook.Request(dictionary);
 			return true;
 		}
-		case "CLEAR_MULTIPLAYER_GAME_SESSION_DATA":
+		if (action == "CLEAR_MULTIPLAYER_GAME_SESSION_DATA")
+		{
 			ClearMultiplayerGameSession();
 			return true;
-		case "CONFIRM_BUY":
+		}
+		if (action == "CONFIRM_BUY")
+		{
 			ConfirmItemPurchase(data, 0, sender);
 			return true;
-		case "CONFIRM_BUY_PACK":
+		}
+		if (action == "CONFIRM_BUY_PACK")
+		{
 			ConfirmItemPurchase(data, 1, sender);
 			return true;
-		case "CONFIRM_BUY_1DAY_SHIELD":
+		}
+		if (action == "CONFIRM_BUY_1DAY_SHIELD")
+		{
 			ConfirmItemPurchase(data, 0, sender);
 			return true;
-		case "CONFIRM_BUY_3DAY_SHIELD":
+		}
+		if (action == "CONFIRM_BUY_3DAY_SHIELD")
+		{
 			ConfirmItemPurchase(data, 1, sender);
 			return true;
-		case "CONFIRM_BUY_7DAY_SHIELD":
+		}
+		if (action == "CONFIRM_BUY_7DAY_SHIELD")
+		{
 			ConfirmItemPurchase(data, 2, sender);
 			return true;
-		case "CANCEL_BUY":
+		}
+		if (action == "CANCEL_BUY")
+		{
 			CancelItemPurchase(data);
 			return true;
-		case "POPUP_CONFIRMPURCHASE":
+		}
+		if (action == "POPUP_CONFIRMPURCHASE")
+		{
 			return BlockConfirmItemPurchase(data);
-		case "BUY_REVIVES":
+		}
+		if (action == "BUY_REVIVES")
+		{
 			GluiActionSender.SendGluiAction("POPUP_CONFIRMPURCHASE", sender, StoreAvailability.GetPotion("revivePotion"));
 			return true;
-		case "BUY_SOULS":
+		}
+		if (action == "BUY_SOULS")
+		{
 			GluiActionSender.SendGluiAction("POPUP_CONFIRMPURCHASE", sender, StoreAvailability.GetPotion("souls"));
 			return true;
-		case "BUY_SOUL_UPGRADE":
+		}
+		if (action == "BUY_SOUL_UPGRADE")
+		{
 			GluiActionSender.SendGluiAction("POPUP_CONFIRMPURCHASE", sender, StoreAvailability.GetUpgrade("SoulJar"));
 			return true;
-		case "GET_MORE":
+		}
+		if (action == "GET_MORE")
+		{
 			if (GetCurrencyWarnType((string)SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.GetData("NOT_ENOUGH")) == Cost.Currency.Hard)
 			{
 				SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("IAP_TAB", "LocalizedStrings.hard_currency_tab");
@@ -202,10 +241,14 @@ public class GlobalActions : GluiGlobalActionHandler
 			}
 			GluiActionSender.SendGluiAction("POPUP_IAP", sender, data);
 			return true;
-		case "IAP_PURCHASE":
+		}
+		if (action == "IAP_PURCHASE")
+		{
 			IAPPurchase(data);
 			return true;
-		case "HANDLE_ALERT_CLEAR":
+		}
+		if (action == "HANDLE_ALERT_CLEAR")
+		{
 			if (AlertClearAll)
 			{
 				AlertClearAll = false;
@@ -216,7 +259,8 @@ public class GlobalActions : GluiGlobalActionHandler
 				GluiActionSender.SendGluiAction("ALERT_CLEAR", sender, data);
 			}
 			return true;
-		case "BUTTON_MODE_SELECT":
+		}
+		if (action == "BUTTON_MODE_SELECT")
 		{
 			string selectedGameMode = SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.GetData("GAME_MODE") as string;
 			IosDiagnosticOverlay.RecordActionTrace("MODE=" + (selectedGameMode ?? "null"));
@@ -225,58 +269,70 @@ public class GlobalActions : GluiGlobalActionHandler
 				selectedGameMode = "Button_Story";
 				SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("GAME_MODE", selectedGameMode);
 			}
-			switch (selectedGameMode)
+			if (selectedGameMode == "Button_DailyChallenge")
 			{
-			case "Button_DailyChallenge":
 				ClearMultiplayerGameSession();
 				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
 				Singleton<Profile>.Instance.RefreshDailyChallenge();
 				FrontEnd_HUD.SetDefenseRatingMode(false);
-				break;
-			case "Button_Multiplayer":
+			}
+			else if (selectedGameMode == "Button_Multiplayer")
+			{
 				if (Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.LocalPlayerLoadout != null)
 				{
 					Singleton<Profile>.Instance.MultiplayerData.LocalPlayerLoadout.UpdateLocalProfile();
 				}
 				GluiActionSender.SendGluiAction("ALERT_MULTIPLAYER_LOGIN", sender, data);
 				FrontEnd_HUD.SetDefenseRatingMode(true);
-				break;
-			default:
+			}
+			else
+			{
 				ClearMultiplayerGameSession();
 				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
 				FrontEnd_HUD.SetDefenseRatingMode(false);
-				break;
 			}
 			return true;
 		}
-		case "SHOW_TAPJOY":
+		if (action == "SHOW_TAPJOY")
+		{
 			return true;
-		case "SHOW_PRIVACY":
+		}
+		if (action == "SHOW_PRIVACY")
+		{
 			Application.OpenURL(ConfigSchema.Entry("GluPrivacyURL"));
 			return true;
-		case "PUSH_NOTIFICATION_TOGGLE":
+		}
+		if (action == "PUSH_NOTIFICATION_TOGGLE")
+		{
 			PushNotification.Toggle();
 			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("PUSH_NOTIFICATION_TEXT", StringUtils.GetStringFromStringRef("MenuFixedStrings", (!PushNotification.IsEnabled()) ? "Menu_Off" : "Menu_On"));
-			break;
-		case "MORE_GAMES":
+			return false;
+		}
+		if (action == "MORE_GAMES")
+		{
 			if (Application.internetReachability == NetworkReachability.NotReachable)
 			{
 				AJavaTools.UI.ShowToast(StringUtils.GetStringFromStringRef("LocalizedStrings", "IDS_ICLOUD_REQUIRE_INTERNET_ANDROID"));
 			}
 			return true;
-		case "INGAME_PAUSE":
+		}
+		if (action == "INGAME_PAUSE")
+		{
 			if (WeakGlobalMonoBehavior<InGameImpl>.Exists)
 			{
 				WeakGlobalMonoBehavior<InGameImpl>.Instance.gamePaused = true;
 			}
 			return true;
-		case "INGAME_UNPAUSE":
+		}
+		if (action == "INGAME_UNPAUSE")
+		{
 			if (WeakGlobalMonoBehavior<InGameImpl>.Exists)
 			{
 				WeakGlobalMonoBehavior<InGameImpl>.Instance.gamePaused = false;
 			}
 			return true;
-		case "TIMER_SOULS":
+		}
+		if (action == "TIMER_SOULS")
 		{
 			int num = (int)data;
 			Singleton<Profile>.Instance.souls += num;
@@ -286,13 +342,18 @@ public class GlobalActions : GluiGlobalActionHandler
 			}
 			return true;
 		}
-		case "SPINNER_ON":
+		if (action == "SPINNER_ON")
+		{
 			AJavaTools.UI.StartIndeterminateProgress(17);
 			return true;
-		case "SPINNER_OFF":
+		}
+		if (action == "SPINNER_OFF")
+		{
 			NUF.StopSpinner();
 			return true;
-		case "CANCEL_NAME":
+		}
+		if (action == "CANCEL_NAME")
+		{
 			if (Singleton<Profile>.Instance.MultiplayerData.Account.Status == GripAccount.LoginStatus.Complete)
 			{
 				GluiActionSender.SendGluiAction("MENU_MAIN_MULTIPLAYER", sender, data);
@@ -302,7 +363,9 @@ public class GlobalActions : GluiGlobalActionHandler
 				GluiActionSender.SendGluiAction("MENU_MAIN_STORE", sender, data);
 			}
 			return true;
-		case "SHOW_POWER_RATING":
+		}
+		if (action == "SHOW_POWER_RATING")
+		{
 			if (FrontEnd_HUD.Instance == null || !FrontEnd_HUD.ShowingDefenseRating)
 			{
 				GluiActionSender.SendGluiAction("POPUP_POWER_RATING", sender, data);
