@@ -7,11 +7,13 @@ public class IosDiagnosticOverlay : MonoBehaviour
 	private static string lastError = string.Empty;
 	private static string lastAction = string.Empty;
 	private static string lastTrace = string.Empty;
+	private static string lastActionTrace = string.Empty;
 	private static bool visible;
 	private static bool debugPanelOpen;
 	private static GUIStyle boxStyle;
 	private static GUIStyle labelStyle;
 	private static GUIStyle buttonStyle;
+	private static Texture2D darkBgTex;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void AutoInit()
@@ -63,6 +65,25 @@ public class IosDiagnosticOverlay : MonoBehaviour
 		}
 	}
 
+	public static void RecordActionTrace(string msg)
+	{
+		if (!string.IsNullOrEmpty(msg))
+		{
+			if (string.IsNullOrEmpty(lastActionTrace))
+			{
+				lastActionTrace = msg;
+			}
+			else
+			{
+				lastActionTrace = msg + " | " + lastActionTrace;
+				if (lastActionTrace.Length > 260)
+				{
+					lastActionTrace = lastActionTrace.Substring(0, 260);
+				}
+			}
+		}
+	}
+
 	public static void RecordError(string message)
 	{
 		if (string.IsNullOrEmpty(message))
@@ -78,7 +99,11 @@ public class IosDiagnosticOverlay : MonoBehaviour
 	{
 		if (boxStyle == null)
 		{
+			darkBgTex = new Texture2D(1, 1);
+			darkBgTex.SetPixel(0, 0, new Color(0.05f, 0.1f, 0.25f, 0.90f));
+			darkBgTex.Apply();
 			boxStyle = new GUIStyle(GUI.skin.box);
+			boxStyle.normal.background = darkBgTex;
 			labelStyle = new GUIStyle(GUI.skin.label);
 			labelStyle.wordWrap = true;
 			labelStyle.fontSize = Mathf.Max(18, Screen.height / 42);
@@ -104,17 +129,18 @@ public class IosDiagnosticOverlay : MonoBehaviour
 		{
 			bool inpEn = SingletonMonoBehaviour<InputManager>.Exists && SingletonMonoBehaviour<InputManager>.Instance.InputEnabled;
 			int tc = Input.touchCount;
-			string info = "Screen: " + Screen.width + "x" + Screen.height + " | InpEn=" + inpEn + " | Touches=" + tc
+			string gInst = (GluiGlobalActionHandler.Instance != null) ? GluiGlobalActionHandler.Instance.GetType().Name : "NULL";
+			string info = "Screen: " + Screen.width + "x" + Screen.height + " | InpEn=" + inpEn + " | Glob=" + gInst
 				+ "\nLastAction: " + lastAction
 				+ "\nTrace: " + lastTrace
+				+ "\nAct: " + lastActionTrace
 				+ (string.IsNullOrEmpty(lastError) ? "" : ("\nErr: " + lastError));
-			float w = Screen.width * 0.90f;
-			float h = Screen.height * 0.28f;
+			float w = Screen.width * 0.92f;
+			float h = Screen.height * 0.34f;
 			Color prev = GUI.color;
-			GUI.color = new Color(0.05f, 0.1f, 0.25f, 0.92f);
-			GUI.Box(new Rect(Screen.width * 0.05f, Screen.height * 0.04f, w, h), GUIContent.none, boxStyle);
 			GUI.color = Color.white;
-			GUI.Label(new Rect(Screen.width * 0.05f + 12f, Screen.height * 0.04f + 10f, w - 24f, h - 20f), info, labelStyle);
+			GUI.Box(new Rect(Screen.width * 0.04f, Screen.height * 0.03f, w, h), GUIContent.none, boxStyle);
+			GUI.Label(new Rect(Screen.width * 0.04f + 12f, Screen.height * 0.03f + 10f, w - 24f, h - 20f), info, labelStyle);
 			GUI.color = prev;
 			return;
 		}

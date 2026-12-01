@@ -219,6 +219,7 @@ public class GlobalActions : GluiGlobalActionHandler
 		case "BUTTON_MODE_SELECT":
 		{
 			string selectedGameMode = SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.GetData("GAME_MODE") as string;
+			IosDiagnosticOverlay.RecordActionTrace("MODE=" + (selectedGameMode ?? "null"));
 			if (string.IsNullOrEmpty(selectedGameMode))
 			{
 				selectedGameMode = "Button_Story";
@@ -226,11 +227,6 @@ public class GlobalActions : GluiGlobalActionHandler
 			}
 			switch (selectedGameMode)
 			{
-			case "Button_Story":
-				ClearMultiplayerGameSession();
-				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
-				FrontEnd_HUD.SetDefenseRatingMode(false);
-				break;
 			case "Button_DailyChallenge":
 				ClearMultiplayerGameSession();
 				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
@@ -244,6 +240,11 @@ public class GlobalActions : GluiGlobalActionHandler
 				}
 				GluiActionSender.SendGluiAction("ALERT_MULTIPLAYER_LOGIN", sender, data);
 				FrontEnd_HUD.SetDefenseRatingMode(true);
+				break;
+			default:
+				ClearMultiplayerGameSession();
+				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
+				FrontEnd_HUD.SetDefenseRatingMode(false);
 				break;
 			}
 			return true;
@@ -344,6 +345,7 @@ public class GlobalActions : GluiGlobalActionHandler
 	{
 		if (!(data is StoreData.Item))
 		{
+			IosDiagnosticOverlay.RecordActionTrace("BUY_DATA=" + ((data != null) ? data.GetType().Name : "null"));
 			return;
 		}
 		StoreData.Item item = data as StoreData.Item;

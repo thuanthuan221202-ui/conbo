@@ -15,7 +15,7 @@ public class GluiActionSender
 		{
 			if (GluiGlobalActionHandler.Instance != null && GluiGlobalActionHandler.Instance.Filter(action, sender, data))
 			{
-				IosDiagnosticOverlay.RecordTrace("Action '" + action + "' FILTERED by " + ((GluiGlobalActionHandler.Instance.lastActionHandler != null) ? GluiGlobalActionHandler.Instance.lastActionHandler.name : "null"));
+				IosDiagnosticOverlay.RecordActionTrace(action + ":FILT");
 				GluiActionLog_Base.AddActionLog_Handled(action, sender, senderName, GluiGlobalActionHandler.Instance.lastActionHandler);
 				return;
 			}
@@ -35,6 +35,7 @@ public class GluiActionSender
 					{
 						if (gluiActionHandler.HandleAction(action, sender, data))
 						{
+							IosDiagnosticOverlay.RecordActionTrace(action + ":LOC=" + gluiActionHandler.GetType().Name);
 							GluiActionLog_Base.AddActionLog_Handled(action, sender, senderName, gluiActionHandler);
 							flag = true;
 						}
@@ -52,14 +53,24 @@ public class GluiActionSender
 						GluiGlobalActionHandler.Instance = found;
 					}
 				}
-				if (GluiGlobalActionHandler.Instance != null && GluiGlobalActionHandler.Instance.HandleAction(action, sender, data))
+				if (GluiGlobalActionHandler.Instance != null)
 				{
-					GluiActionLog_Base.AddActionLog_Handled(action, sender, senderName, GluiGlobalActionHandler.Instance.lastActionHandler);
-					flag = true;
+					if (GluiGlobalActionHandler.Instance.HandleAction(action, sender, data))
+					{
+						string hName = (GluiGlobalActionHandler.Instance.lastActionHandler != null) ? GluiGlobalActionHandler.Instance.lastActionHandler.name : "null";
+						IosDiagnosticOverlay.RecordActionTrace(action + ":GLOB=" + hName);
+						GluiActionLog_Base.AddActionLog_Handled(action, sender, senderName, GluiGlobalActionHandler.Instance.lastActionHandler);
+						flag = true;
+					}
+				}
+				else
+				{
+					IosDiagnosticOverlay.RecordActionTrace(action + ":GLOB_NULL");
 				}
 			}
 			if (!flag)
 			{
+				IosDiagnosticOverlay.RecordActionTrace(action + ":UNHANDLED");
 				GluiActionLog_Base.AddActionLog_Unhandled(action, sender, senderName);
 			}
 		}
