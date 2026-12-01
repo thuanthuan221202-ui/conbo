@@ -17,6 +17,80 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Patch Profile.cs for iOS Init
+        run: |
+          python3 - <<'PY'
+          import re
+
+          path = "Assets/Scripts/Assembly-CSharp/Profile.cs"
+          with open(path, "r", encoding="utf-8") as f:
+              code = f.read()
+
+          # 1. Skip blocking CheckForUpdates() in Profile.Init() so dead update servers cannot freeze startup
+          code, n1 = re.subn(
+              r'yield\s+return\s+SingletonSpawningMonoBehaviour<ApplicationUtilities>\.Instance\.StartCoroutine\(CheckForUpdates\(\)\);',
+              'yield return null; // Skip blocking CheckForUpdates on iOS',
+              code,
+          )
+
+          # 2. Wrap legacy/native service calls in Init() and PostLoadSyncing() with try/catch
+          stmts = [
+              "SingletonSpawningMonoBehaviour<OutputLogFile>.Instance.Initialize();",
+              "UnityThreadHelper.Activate();",
+              "MemoryWarningHandler.CreateInstance();",
+              "PortableQualitySettings.SetQualityLevelForDevice();",
+              "SingletonSpawningMonoBehaviour<ApplicationUtilities>.Instance.Init();",
+              "SingletonSpawningMonoBehaviour<GluIap>.Instance.Init();",
+              "CFlurry.SetSessionReportsOnPauseEnabled(true);",
+              "multiplayerData.Init();",
+              "NUF.CancelAllLocalNotification();",
+              "FlurrySession.StartSession();",
+              "UpdateIAPTimers();",
+              "Singleton<Achievements>.Instance.Initialize();",
+          ]
+          n2 = 0
+          for stmt in stmts:
+              if stmt in code:
+                  code = code.replace(
+                      stmt,
+                      f"try {{ {stmt} }} catch (System.Exception ex) {{ UnityEngine.Debug.LogWarning(ex); }}",
+                  )
+                  n2 += 1
+
+          # 3. Guarantee Load(delegate { ... Initialized = true; }) never fails silently
+          load_pattern = (
+              r'Load\s*\(\s*delegate\s*\{\s*'
+              r'LoadingScreen\.LogStep\("Profile\.Load"\);\s*'
+              r'ClearBonusWaveData\(\);\s*'
+              r'Initialized\s*=\s*true;\s*'
+              r'\}\s*\);'
+          )
+          load_replacement = (
+              'try { Load(delegate { '
+              'LoadingScreen.LogStep("Profile.Load"); '
+              'try { ClearBonusWaveData(); } catch (System.Exception ex) { UnityEngine.Debug.LogWarning(ex); } '
+              'Initialized = true; '
+              '}); } catch (System.Exception ex) { '
+              'UnityEngine.Debug.LogWarning("Profile.Load failed: " + ex); '
+              'try { ResetData(); } catch {} '
+              'Initialized = true; }'
+          )
+          code, n3 = re.subn(load_pattern, load_replacement, code)
+
+          # 4. Protect PostLoadSyncing() inside Load(string targetName, Action onComplete) so onComplete() always runs
+          post_pattern = r'PostLoadSyncing\(\);\s*if\s*\(\s*onComplete\s*!=\s*null\s*\)'
+          post_replacement = (
+              'try { PostLoadSyncing(); } catch (System.Exception ex) { UnityEngine.Debug.LogWarning(ex); }\n'
+              '\t\t\tif (onComplete != null)'
+          )
+          code, n4 = re.subn(post_pattern, post_replacement, code)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(code)
+
+          print(f"=== Patched Profile.cs: checkForUpdates={n1}, wrappedStmts={n2}, initLoad={n3}, postLoad={n4} ===")
+          PY
+
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost || true
