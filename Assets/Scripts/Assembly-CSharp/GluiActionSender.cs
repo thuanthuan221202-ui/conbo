@@ -15,6 +15,7 @@ public class GluiActionSender
 		{
 			if (GluiGlobalActionHandler.Instance != null && GluiGlobalActionHandler.Instance.Filter(action, sender, data))
 			{
+				IosDiagnosticOverlay.RecordTrace("Action '" + action + "' FILTERED by " + ((GluiGlobalActionHandler.Instance.lastActionHandler != null) ? GluiGlobalActionHandler.Instance.lastActionHandler.name : "null"));
 				GluiActionLog_Base.AddActionLog_Handled(action, sender, senderName, GluiGlobalActionHandler.Instance.lastActionHandler);
 				return;
 			}

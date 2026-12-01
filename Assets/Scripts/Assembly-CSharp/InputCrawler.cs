@@ -131,7 +131,15 @@ public class InputCrawler : MonoBehaviour
 				else
 				{
 					hits = inputTrace.Trace(item.Position);
+					int rawCount = (hits != null) ? hits.Count : 0;
+					string rawTop = (rawCount > 0 && hits[0].target != null) ? hits[0].target.name : "none";
 					inputExcluder.FilterInput(ref hits);
+					int filtCount = (hits != null) ? hits.Count : 0;
+					string filtTop = (filtCount > 0 && hits[0].target != null) ? hits[0].target.name : "none";
+					if (item.EventType == InputEvent.EEventType.OnCursorDown || item.EventType == InputEvent.EEventType.OnCursorUp)
+					{
+						IosDiagnosticOverlay.RecordTrace(item.EventType + " (" + (int)item.Position.x + "," + (int)item.Position.y + ") raw=" + rawCount + ":" + rawTop + " filt=" + filtCount + ":" + filtTop + " excl=" + (!inputExcluder.IsEmpty));
+					}
 				}
 				InputCrawl inputCrawl = new InputCrawl(item, hits);
 				inputActive.Update_Pre_Crawl(this, inputCrawl);

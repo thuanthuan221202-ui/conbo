@@ -54,7 +54,18 @@ public class TutorialMain : SingletonMonoBehaviour<TutorialMain>, IGluiActionHan
 
 	private TutorialSchema GetTutorialRecord(string name)
 	{
-		return tutorialData.Find((TutorialSchema record) => record.name == name);
+		if (tutorialData == null)
+		{
+			return null;
+		}
+		for (int i = 0; i < tutorialData.Count; i++)
+		{
+			if (tutorialData[i] != null && tutorialData[i].name == name)
+			{
+				return tutorialData[i];
+			}
+		}
+		return null;
 	}
 
 	public string GetCurrentTutorial_Key()

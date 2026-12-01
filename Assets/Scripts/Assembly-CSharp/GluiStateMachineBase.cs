@@ -176,11 +176,24 @@ public abstract class GluiStateMachineBase : GluiListenerBase, IInputContainer
 		}
 	}
 
+	private StateMachinePhase lastTrackedPhase = StateMachinePhase.BeforeLoad;
+	private float phaseEnterTime;
+
 	protected void Update()
 	{
+		if (Phase != lastTrackedPhase)
+		{
+			lastTrackedPhase = Phase;
+			phaseEnterTime = Time.realtimeSinceStartup;
+		}
 		if (Phase == StateMachinePhase.SwitchingState)
 		{
 			NextPhase();
+		}
+		else if ((Phase == StateMachinePhase.Starting || Phase == StateMachinePhase.Exiting) && (Time.realtimeSinceStartup - phaseEnterTime) > 1.5f)
+		{
+			phaseEnterTime = Time.realtimeSinceStartup;
+			ActionDone();
 		}
 	}
 
@@ -364,6 +377,7 @@ public abstract class GluiStateMachineBase : GluiListenerBase, IInputContainer
 	{
 		if (status != StateMachinePhase.Running)
 		{
+			IosDiagnosticOverlay.RecordTrace("Blocked by SM '" + base.name + "' phase=" + status);
 			response = InputRouter.InputResponse.Blocked;
 		}
 		else

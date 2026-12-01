@@ -83,11 +83,16 @@ public class GluiActionFilter_Tutorial : MonoBehaviour, IGluiActionHandler
 		List<ActionSet> setsAllowing = null;
 		List<ActionSet> setsBlocking = null;
 		bool blockAllUnhandledActions = false;
-		actionSets.ForEachWithIndex(delegate(KeyValuePair<string, ActionSet> thisNode, int index)
+		if (actionSets == null)
+		{
+			return false;
+		}
+		foreach (KeyValuePair<string, ActionSet> thisNode in actionSets)
 		{
 			ActionSet value = thisNode.Value;
+			if (value == null) continue;
 			blockAllUnhandledActions = value.blockAllUnhandledActions || blockAllUnhandledActions;
-			if (value.allowedActions.Contains(action))
+			if (value.allowedActions != null && value.allowedActions.Contains(action))
 			{
 				if (setsAllowing == null)
 				{
@@ -95,7 +100,7 @@ public class GluiActionFilter_Tutorial : MonoBehaviour, IGluiActionHandler
 				}
 				setsAllowing.Add(value);
 			}
-			if (value.blockedActions.Contains(action))
+			if (value.blockedActions != null && value.blockedActions.Contains(action))
 			{
 				if (setsBlocking == null)
 				{
@@ -103,26 +108,23 @@ public class GluiActionFilter_Tutorial : MonoBehaviour, IGluiActionHandler
 				}
 				setsBlocking.Add(value);
 			}
-		});
-		if (setsAllowing == null || setsBlocking != null)
-		{
 		}
 		if (setsAllowing != null)
 		{
 			OnActionAllowed(action, sender, data);
-			setsAllowing.ForEach(delegate(ActionSet thisActionSet)
+			for (int i = 0; i < setsAllowing.Count; i++)
 			{
-				thisActionSet.OnAllowed(action, sender, data);
-			});
+				setsAllowing[i].OnAllowed(action, sender, data);
+			}
 			return false;
 		}
 		if (setsBlocking != null)
 		{
 			OnActionBlocked(action, sender, data);
-			setsAllowing.ForEach(delegate(ActionSet thisActionSet)
+			for (int i = 0; i < setsBlocking.Count; i++)
 			{
-				thisActionSet.OnBlocked(action, sender, data);
-			});
+				setsBlocking[i].OnBlocked(action, sender, data);
+			}
 			return true;
 		}
 		if (blockAllUnhandledActions && allowSetsToBlockAllUnhandledActions)

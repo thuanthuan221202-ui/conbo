@@ -87,7 +87,14 @@ public class GluiPersistentDataCache : SingletonSpawningMonoBehaviour<GluiPersis
 
 	public PersistentData Find(string name)
 	{
-		return nodes.Find((PersistentData thisNode) => thisNode.name == name);
+		for (int i = 0; i < nodes.Count; i++)
+		{
+			if (nodes[i] != null && nodes[i].name == name)
+			{
+				return nodes[i];
+			}
+		}
+		return null;
 	}
 
 	public object GetData(string name)
