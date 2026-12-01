@@ -13,11 +13,13 @@ public class LootListController : GluiSimpleCollectionController
 			List<PlayStatistics.Data.LootEntry> loot = Singleton<PlayStatistics>.Instance.data.loot;
 			loot.Sort(delegate(PlayStatistics.Data.LootEntry a, PlayStatistics.Data.LootEntry b)
 			{
-				if (a.presentType.HasValue)
+				bool aHas = a.presentType.HasValue;
+				bool bHas = b.presentType.HasValue;
+				if (aHas == bHas)
 				{
-					return -1;
+					return 0;
 				}
-				return b.presentType.HasValue ? 1 : 0;
+				return aHas ? -1 : 1;
 			});
 			return loot;
 		}

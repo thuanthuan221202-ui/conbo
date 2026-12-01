@@ -15,7 +15,8 @@ public abstract class GluiActionLog_Base : GluiLog_Base
 
 	public static void AddActionLog_Handled(string action, GameObject sender, string senderName, GameObject handler)
 	{
-		AddActionLog_Handled(action, sender, senderName, (IGluiActionHandler)handler.GetComponent(typeof(IGluiActionHandler)));
+		IGluiActionHandler actionHandler = ((handler != null) ? (IGluiActionHandler)handler.GetComponent(typeof(IGluiActionHandler)) : null);
+		AddActionLog_Handled(action, sender, senderName, actionHandler);
 	}
 
 	public static void AddActionLog_Handled(string action, GameObject sender, string senderName, IGluiActionHandler handler)

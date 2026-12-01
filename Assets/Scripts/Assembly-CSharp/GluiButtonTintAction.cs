@@ -42,7 +42,7 @@ public class GluiButtonTintAction : GluiButtonAction
 		if (component != null)
 		{
 			int instanceID = component.gameObject.GetInstanceID();
-			OriginalValues.Add(instanceID, component.Color);
+			OriginalValues[instanceID] = component.Color;
 			component.Color = color;
 		}
 		if (!IgnoreChildren)
@@ -64,7 +64,11 @@ public class GluiButtonTintAction : GluiButtonAction
 		if (component != null)
 		{
 			int instanceID = component.gameObject.GetInstanceID();
-			component.Color = OriginalValues[instanceID];
+			Color originalColor;
+			if (OriginalValues.TryGetValue(instanceID, out originalColor))
+			{
+				component.Color = originalColor;
+			}
 		}
 		if (!IgnoreChildren)
 		{

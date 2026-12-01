@@ -21,12 +21,12 @@ public class InputTrace : MonoBehaviour
 
 	private static int CompareCameraDepth(Camera firstCamera, Camera secondCamera)
 	{
-		return Convert.ToInt32(firstCamera.depth - secondCamera.depth);
+		return firstCamera.depth.CompareTo(secondCamera.depth);
 	}
 
 	private static int RaycastHitDistanceCompare(RaycastHit firstHit, RaycastHit secondHit)
 	{
-		return Convert.ToInt32(firstHit.distance - secondHit.distance);
+		return firstHit.distance.CompareTo(secondHit.distance);
 	}
 
 	private List<Camera> GetCamerasToTrace()

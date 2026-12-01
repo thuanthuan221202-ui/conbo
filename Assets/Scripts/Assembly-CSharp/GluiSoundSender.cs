@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 [AddComponentMenu("")]
@@ -7,7 +8,14 @@ public class GluiSoundSender
 	{
 		if (!string.IsNullOrEmpty(sound) && GluiGlobalSoundHandler.Instance != null)
 		{
-			GluiGlobalSoundHandler.Instance.HandleSound(sound, sender);
+			try
+			{
+				GluiGlobalSoundHandler.Instance.HandleSound(sound, sender);
+			}
+			catch (Exception ex)
+			{
+				Debug.LogWarning("[GluiSoundSender] Sound '" + sound + "' failed: " + ex);
+			}
 		}
 	}
 }

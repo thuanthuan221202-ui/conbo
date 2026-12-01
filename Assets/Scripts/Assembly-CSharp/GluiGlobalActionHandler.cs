@@ -24,10 +24,7 @@ public abstract class GluiGlobalActionHandler : MonoBehaviour, IGluiActionHandle
 		}
 		set
 		{
-			if (gGluiGlobalActionHandler == null)
-			{
-				gGluiGlobalActionHandler = value;
-			}
+			gGluiGlobalActionHandler = value;
 		}
 	}
 
@@ -38,6 +35,14 @@ public abstract class GluiGlobalActionHandler : MonoBehaviour, IGluiActionHandle
 	public virtual void Awake()
 	{
 		Instance = this;
+	}
+
+	public virtual void OnDestroy()
+	{
+		if (gGluiGlobalActionHandler == this)
+		{
+			gGluiGlobalActionHandler = null;
+		}
 	}
 
 	public bool HandleAction(string action, GameObject sender, object data)

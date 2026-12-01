@@ -16,10 +16,7 @@ public class GluiGlobalSoundHandler : MonoBehaviour, IGluiSoundHandler
 		}
 		set
 		{
-			if (gGluiGlobalSoundHandler == null)
-			{
-				gGluiGlobalSoundHandler = value;
-			}
+			gGluiGlobalSoundHandler = value;
 		}
 	}
 
@@ -29,14 +26,30 @@ public class GluiGlobalSoundHandler : MonoBehaviour, IGluiSoundHandler
 		soundPlayer = (UdamanSoundThemePlayer)base.gameObject.GetComponent(typeof(UdamanSoundThemePlayer));
 	}
 
+	public void OnDestroy()
+	{
+		if (gGluiGlobalSoundHandler == this)
+		{
+			gGluiGlobalSoundHandler = null;
+		}
+	}
+
 	public bool HandleSound(string sound, GameObject sender)
 	{
+		if (soundPlayer == null)
+		{
+			return false;
+		}
 		USoundThemeEventClip uSoundThemeEventClip = soundPlayer.PlaySoundEvent(sound);
 		return uSoundThemeEventClip;
 	}
 
 	public USoundThemeEventClip PlaySoundEvent(string sound)
 	{
+		if (soundPlayer == null)
+		{
+			return null;
+		}
 		return soundPlayer.PlaySoundEvent(sound);
 	}
 }

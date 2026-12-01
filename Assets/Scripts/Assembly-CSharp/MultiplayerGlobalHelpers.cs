@@ -156,7 +156,7 @@ public class MultiplayerGlobalHelpers : MonoBehaviour
 		{
 			return;
 		}
-		if (!Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive())
+		if (Singleton<Profile>.Instance.MultiplayerData == null || !Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive())
 		{
 			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Remove("COLLECTION_JUST_COMPLETED");
 			GluiActionSender.SendGluiAction("COLLECTION_COMPLETED_FAIL", sender, data);

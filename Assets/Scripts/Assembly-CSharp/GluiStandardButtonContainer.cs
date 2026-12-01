@@ -75,7 +75,7 @@ public class GluiStandardButtonContainer : GluiButtonContainerBase
 
 	protected override void OnCreate()
 	{
-		if ((base.name.Equals("Button_Close") || base.name.Equals("Button_Back") || base.name.Equals("Button_CancelLogin")) && !string.IsNullOrEmpty(onReleaseActions[0]))
+		if ((base.name.Equals("Button_Close") || base.name.Equals("Button_Back") || base.name.Equals("Button_CancelLogin")) && onReleaseActions != null && onReleaseActions.Length > 0 && !string.IsNullOrEmpty(onReleaseActions[0]))
 		{
 			SingletonMonoBehaviour<InputManager>.Instance.backStack.Push(this);
 		}
@@ -141,9 +141,16 @@ public class GluiStandardButtonContainer : GluiButtonContainerBase
 			SendActions(onPressActions);
 			break;
 		case InputEvent.EEventType.OnCursorUp:
-			if (mouseState == MouseState.Down || (onReleaseActions.Length > 0 && onReleaseActions[0].Equals("BUTTON_ATTACK")))
+			if (mouseState == MouseState.Down || (onReleaseActions != null && onReleaseActions.Length > 0 && onReleaseActions[0].Equals("BUTTON_ATTACK")))
 			{
-				ChangeMouseState(MouseState.Up);
+				try
+				{
+					ChangeMouseState(MouseState.Up);
+				}
+				catch (Exception ex)
+				{
+					Debug.LogWarning("[GluiStandardButtonContainer] ChangeMouseState(Up) failed on " + base.name + ": " + ex);
+				}
 				if (buttonState == GluiButton4State.Locked)
 				{
 					GluiSoundSender.SendGluiSound(soundOnLockedPress, base.gameObject);
@@ -155,7 +162,14 @@ public class GluiStandardButtonContainer : GluiButtonContainerBase
 				SendActions(onReleaseActions);
 				if (action != null)
 				{
-					action();
+					try
+					{
+						action();
+					}
+					catch (Exception ex)
+					{
+						IosDiagnosticOverlay.RecordError("Button.action on '" + base.name + "': " + ex.GetType().Name + ": " + ex.Message);
+					}
 				}
 			}
 			break;

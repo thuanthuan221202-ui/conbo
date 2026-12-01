@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class GluiActionSender
@@ -9,42 +10,61 @@ public class GluiActionSender
 			return;
 		}
 		string senderName = ((!(sender == null)) ? sender.name : "[Destroyed]");
-		if (GluiGlobalActionHandler.Instance != null && GluiGlobalActionHandler.Instance.Filter(action, sender, data))
+		IosDiagnosticOverlay.RecordLastAction(action, senderName);
+		try
 		{
-			GluiActionLog_Base.AddActionLog_Handled(action, sender, senderName, GluiGlobalActionHandler.Instance.lastActionHandler);
-			return;
-		}
-		bool flag = false;
-		if (sender != null)
-		{
-			Transform nextObject = sender.transform;
-			do
+			if (GluiGlobalActionHandler.Instance != null && GluiGlobalActionHandler.Instance.Filter(action, sender, data))
 			{
-				IGluiActionHandler[] array = FindNextListener(ref nextObject);
-				if (array == null)
+				GluiActionLog_Base.AddActionLog_Handled(action, sender, senderName, GluiGlobalActionHandler.Instance.lastActionHandler);
+				return;
+			}
+			bool flag = false;
+			if (sender != null)
+			{
+				Transform nextObject = sender.transform;
+				do
 				{
-					continue;
-				}
-				IGluiActionHandler[] array2 = array;
-				foreach (IGluiActionHandler gluiActionHandler in array2)
-				{
-					if (gluiActionHandler.HandleAction(action, sender, data))
+					IGluiActionHandler[] array = FindNextListener(ref nextObject);
+					if (array == null)
 					{
-						GluiActionLog_Base.AddActionLog_Handled(action, sender, senderName, gluiActionHandler);
-						flag = true;
+						continue;
+					}
+					IGluiActionHandler[] array2 = array;
+					foreach (IGluiActionHandler gluiActionHandler in array2)
+					{
+						if (gluiActionHandler.HandleAction(action, sender, data))
+						{
+							GluiActionLog_Base.AddActionLog_Handled(action, sender, senderName, gluiActionHandler);
+							flag = true;
+						}
 					}
 				}
+				while (!flag && nextObject != null);
 			}
-			while (!flag && nextObject != null);
+			if (!flag)
+			{
+				if (GluiGlobalActionHandler.Instance == null)
+				{
+					GluiGlobalActionHandler found = UnityEngine.Object.FindObjectOfType<GluiGlobalActionHandler>();
+					if (found != null)
+					{
+						GluiGlobalActionHandler.Instance = found;
+					}
+				}
+				if (GluiGlobalActionHandler.Instance != null && GluiGlobalActionHandler.Instance.HandleAction(action, sender, data))
+				{
+					GluiActionLog_Base.AddActionLog_Handled(action, sender, senderName, GluiGlobalActionHandler.Instance.lastActionHandler);
+					flag = true;
+				}
+			}
+			if (!flag)
+			{
+				GluiActionLog_Base.AddActionLog_Unhandled(action, sender, senderName);
+			}
 		}
-		if (!flag && !(GluiGlobalActionHandler.Instance == null) && GluiGlobalActionHandler.Instance.HandleAction(action, sender, data))
+		catch (Exception ex)
 		{
-			GluiActionLog_Base.AddActionLog_Handled(action, sender, senderName, GluiGlobalActionHandler.Instance.lastActionHandler);
-			flag = true;
-		}
-		if (!flag)
-		{
-			GluiActionLog_Base.AddActionLog_Unhandled(action, sender, senderName);
+			IosDiagnosticOverlay.RecordError("Action '" + action + "' from '" + senderName + "': " + ex.GetType().Name + ": " + ex.Message + "\n" + ex.StackTrace);
 		}
 	}
 

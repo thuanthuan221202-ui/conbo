@@ -83,31 +83,43 @@ public class EquipListController : GluiSimpleCollectionController
 		return list.ToArray();
 	}
 
+	private static int CompareAbility(AbilitySchema[] abRef, AbilitySchema a, AbilitySchema b)
+	{
+		if (a.EquipLocked == b.EquipLocked)
+		{
+			if (a.EquipLocked)
+			{
+				return (int)(a.levelToUnlock - b.levelToUnlock);
+			}
+			if (!string.IsNullOrEmpty(a.exclusiveHero) && string.IsNullOrEmpty(b.exclusiveHero))
+			{
+				return -1;
+			}
+			if (!string.IsNullOrEmpty(b.exclusiveHero) && string.IsNullOrEmpty(a.exclusiveHero))
+			{
+				return 1;
+			}
+			return Array.IndexOf(abRef, a) - Array.IndexOf(abRef, b);
+		}
+		return a.EquipLocked ? 1 : (-1);
+	}
+
 	private object[] GetAbilities()
 	{
 		AbilitySchema[] abRef = Singleton<AbilitiesDatabase>.Instance.AllAbilitiesForActiveHero;
 		AbilitySchema[] array = new AbilitySchema[abRef.Length];
 		Array.Copy(abRef, array, abRef.Length);
-		Array.Sort(array, delegate(AbilitySchema a, AbilitySchema b)
+		for (int s = 1; s < array.Length; s++)
 		{
-			if (a.EquipLocked == b.EquipLocked)
+			AbilitySchema key = array[s];
+			int j = s - 1;
+			while (j >= 0 && CompareAbility(abRef, array[j], key) > 0)
 			{
-				if (a.EquipLocked)
-				{
-					return (int)(a.levelToUnlock - b.levelToUnlock);
-				}
-				if (!string.IsNullOrEmpty(a.exclusiveHero) && string.IsNullOrEmpty(b.exclusiveHero))
-				{
-					return -1;
-				}
-				if (!string.IsNullOrEmpty(b.exclusiveHero) && string.IsNullOrEmpty(a.exclusiveHero))
-				{
-					return 1;
-				}
-				return Array.IndexOf(abRef, a) - Array.IndexOf(abRef, b);
+				array[j + 1] = array[j];
+				j--;
 			}
-			return a.EquipLocked ? 1 : (-1);
-		});
+			array[j + 1] = key;
+		}
 		mFirstToShow = 0;
 		AbilitySchema[] array2 = array;
 		foreach (AbilitySchema abilitySchema in array2)

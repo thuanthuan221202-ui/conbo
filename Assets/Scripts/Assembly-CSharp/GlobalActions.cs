@@ -217,7 +217,14 @@ public class GlobalActions : GluiGlobalActionHandler
 			}
 			return true;
 		case "BUTTON_MODE_SELECT":
-			switch (SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.GetData("GAME_MODE") as string)
+		{
+			string selectedGameMode = SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.GetData("GAME_MODE") as string;
+			if (string.IsNullOrEmpty(selectedGameMode))
+			{
+				selectedGameMode = "Button_Story";
+				SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("GAME_MODE", selectedGameMode);
+			}
+			switch (selectedGameMode)
 			{
 			case "Button_Story":
 				ClearMultiplayerGameSession();
@@ -231,12 +238,16 @@ public class GlobalActions : GluiGlobalActionHandler
 				FrontEnd_HUD.SetDefenseRatingMode(false);
 				break;
 			case "Button_Multiplayer":
-				Singleton<Profile>.Instance.MultiplayerData.LocalPlayerLoadout.UpdateLocalProfile();
+				if (Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.LocalPlayerLoadout != null)
+				{
+					Singleton<Profile>.Instance.MultiplayerData.LocalPlayerLoadout.UpdateLocalProfile();
+				}
 				GluiActionSender.SendGluiAction("ALERT_MULTIPLAYER_LOGIN", sender, data);
 				FrontEnd_HUD.SetDefenseRatingMode(true);
 				break;
 			}
 			return true;
+		}
 		case "SHOW_TAPJOY":
 			return true;
 		case "SHOW_PRIVACY":
@@ -312,7 +323,10 @@ public class GlobalActions : GluiGlobalActionHandler
 
 	public static void ClearMultiplayerGameSession()
 	{
-		Singleton<Profile>.Instance.MultiplayerData.ClearMultiplayerGameSession();
+		if (Singleton<Profile>.Instance.MultiplayerData != null)
+		{
+			Singleton<Profile>.Instance.MultiplayerData.ClearMultiplayerGameSession();
+		}
 		Profile.UpdatePlayMode();
 		SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Remove("ATTACK_TYPE");
 	}
