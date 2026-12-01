@@ -17,78 +17,185 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Patch Profile.cs for iOS Init
+      - name: Patch Profile.cs and StartScreenImpl.cs for iOS Init
         run: |
           python3 - <<'PY'
-          import re
+          import re, sys
 
+          # --- 1. Patch Profile.cs ---
           path = "Assets/Scripts/Assembly-CSharp/Profile.cs"
           with open(path, "r", encoding="utf-8") as f:
               code = f.read()
 
-          # 1. Skip blocking CheckForUpdates() in Profile.Init() so dead update servers cannot freeze startup
-          code, n1 = re.subn(
-              r'yield\s+return\s+SingletonSpawningMonoBehaviour<ApplicationUtilities>\.Instance\.StartCoroutine\(CheckForUpdates\(\)\);',
-              'yield return null; // Skip blocking CheckForUpdates on iOS',
-              code,
-          )
+          new_init = '''public IEnumerator Init()
+          	{
+          		if (Initialized || Loading)
+          		{
+          			yield break;
+          		}
+          		try
+          		{
+          			if (!GeneralConfig.IsLive)
+          			{
+          				SingletonSpawningMonoBehaviour<OutputLogFile>.Instance.Initialize();
+          			}
+          		}
+          		catch (Exception ex) { Debug.LogWarning("Profile.Init OutputLogFile: " + ex); }
 
-          # 2. Wrap legacy/native service calls in Init() and PostLoadSyncing() with try/catch
-          stmts = [
-              "SingletonSpawningMonoBehaviour<OutputLogFile>.Instance.Initialize();",
-              "UnityThreadHelper.Activate();",
-              "MemoryWarningHandler.CreateInstance();",
-              "PortableQualitySettings.SetQualityLevelForDevice();",
-              "SingletonSpawningMonoBehaviour<ApplicationUtilities>.Instance.Init();",
-              "SingletonSpawningMonoBehaviour<GluIap>.Instance.Init();",
-              "CFlurry.SetSessionReportsOnPauseEnabled(true);",
-              "multiplayerData.Init();",
-              "NUF.CancelAllLocalNotification();",
+          		try { UnityThreadHelper.Activate(); } catch (Exception ex) { Debug.LogWarning("Profile.Init UnityThreadHelper: " + ex); }
+          		try { MemoryWarningHandler.CreateInstance(); } catch (Exception ex) { Debug.LogWarning("Profile.Init MemoryWarningHandler: " + ex); }
+          		try { PortableQualitySettings.SetQualityLevelForDevice(); } catch (Exception ex) { Debug.LogWarning("Profile.Init PortableQualitySettings: " + ex); }
+          		try { LoadingScreen.LogStep("Misc"); } catch {}
+
+          		try { DataBundleRuntime.Initialize(); } catch (Exception ex) { Debug.LogWarning("Profile.Init DataBundleRuntime: " + ex); }
+          		try { LoadingScreen.LogStep("DataBundleRuntime.Initialize"); } catch {}
+
+          		// Skip blocking CheckForUpdates() on iOS so dead servers / missing cache cannot freeze startup
+          		yield return null;
+          		try { LoadingScreen.LogStep("CheckForUpdates"); } catch {}
+
+          		try { SingletonSpawningMonoBehaviour<ApplicationUtilities>.Instance.Init(); } catch (Exception ex) { Debug.LogWarning("Profile.Init ApplicationUtilities: " + ex); }
+          		try { LoadingScreen.LogStep("ApplicationUtilities.Instance.Init"); } catch {}
+
+          		try
+          		{
+          			DataBundleRuntime.PreloadItemRecords<DynamicEnum>();
+          			DataBundleRuntime.PreloadItemRecords<UMusicEventSchema>();
+          			DataBundleRuntime.PreloadItemRecords<USoundBusSchema>();
+          			DataBundleRuntime.PreloadItemRecords<USoundThemeSetSchema>();
+          			DataBundleRuntime.PreloadItemRecords<USoundThemeEventSetSchema>();
+          			DataBundleRuntime.PreloadItemRecords<USoundThemeClipsetSchema>();
+          			DataBundleRuntime.PreloadItemRecords<GluiAtlasedTextureSchema>();
+          			DataBundleRuntime.PreloadItemRecords<GluiState_MetadataSchema>();
+          			DataBundleRuntime.PreloadItemRecords<LeadershipSchema>();
+          			DataBundleRuntime.PreloadItemRecords<TextDBSchema>();
+          			DataBundleRuntime.PreloadItemRecords<AIEnemySchema>();
+          			DataBundleRuntime.PreloadItemRecords<MultiplayerAIOpponentSchema>();
+          			DataBundleRuntime.PreloadItemRecords<MultiplayerTweakSchema>();
+          			DataBundleRuntime.PreloadItemRecords<DesignerVariablesSchema>();
+          		}
+          		catch (Exception ex) { Debug.LogWarning("Profile.Init PreloadItemRecords: " + ex); }
+          		try { LoadingScreen.LogStep("DataBundleRuntime.PreloadItemRecords"); } catch {}
+
+          		try { SingletonSpawningMonoBehaviour<GluIap>.Instance.Init(); } catch (Exception ex) { Debug.LogWarning("Profile.Init GluIap: " + ex); }
+          		try { LoadingScreen.LogStep("GluIap.Instance.Init"); } catch {}
+
+          		try { upgradeData = new DataBundleTableHandle<UpgradesSchema>("Upgrades"); } catch (Exception ex) { Debug.LogWarning("Profile.Init Upgrades: " + ex); }
+          		try { LoadingScreen.LogStep("DataBundleTableHandle<UpgradesSchema>"); } catch {}
+
+          		try { CFlurry.SetSessionReportsOnPauseEnabled(true); } catch (Exception ex) { Debug.LogWarning("Profile.Init CFlurry: " + ex); }
+
+          		try
+          		{
+          			multiplayerData = SaveProvider.Create<MultiplayerData>("MultiplayerData");
+          			multiplayerData.Init();
+          		}
+          		catch (Exception ex) { Debug.LogWarning("Profile.Init multiplayerData: " + ex); }
+          		try { LoadingScreen.LogStep("multiplayerData.Init"); } catch {}
+
+          		try
+          		{
+          			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("GAME_VERSION", string.Format(StringUtils.GetStringFromStringRef("MenuFixedStrings", "LegalText_Version"), GeneralConfig.Version, GeneralConfig.DataVersion));
+          		}
+          		catch (Exception ex) { Debug.LogWarning("Profile.Init GAME_VERSION: " + ex); }
+
+          		try
+          		{
+          			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("PUSH_NOTIFICATION_TEXT", StringUtils.GetStringFromStringRef("MenuFixedStrings", (!PushNotification.IsEnabled()) ? "Menu_Off" : "Menu_On"));
+          		}
+          		catch (Exception ex) { Debug.LogWarning("Profile.Init PUSH_NOTIFICATION_TEXT: " + ex); }
+
+          		try
+          		{
+          			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("GAME_MODE", "Button_Story");
+          		}
+          		catch (Exception ex) { Debug.LogWarning("Profile.Init GAME_MODE: " + ex); }
+
+          		try
+          		{
+          			Load(delegate
+          			{
+          				try { LoadingScreen.LogStep("Profile.Load"); } catch {}
+          				try { ClearBonusWaveData(); } catch (Exception ex) { Debug.LogWarning("Profile.Init ClearBonusWaveData: " + ex); }
+          				Initialized = true;
+          			});
+          		}
+          		catch (Exception ex)
+          		{
+          			Debug.LogWarning("Profile.Init Load failed: " + ex);
+          			Loading = false;
+          			try { ResetData(); } catch {}
+          			try { PostLoadSyncing(); } catch {}
+          			Initialized = true;
+          		}
+
+          		// Fallback timeout in case async Load() callback never fires on iOS
+          		float waitStart = Time.realtimeSinceStartup;
+          		while (!Initialized && (Time.realtimeSinceStartup - waitStart) < 2.0f)
+          		{
+          			yield return null;
+          		}
+          		if (!Initialized)
+          		{
+          			Debug.LogWarning("Profile.Init Load timed out; forcing Initialized = true");
+          			Loading = false;
+          			try { ResetData(); } catch {}
+          			try { PostLoadSyncing(); } catch {}
+          			Initialized = true;
+          		}
+
+          		try { NUF.CancelAllLocalNotification(); } catch (Exception ex) { Debug.LogWarning("Profile.Init NUF: " + ex); }
+
+          		try
+          		{
+          			DecaySchema soulTable = DataBundleRuntime.Instance.InitializeRecord<DecaySchema>("DecayTimers", "Souls");
+          			if (soulTable != null)
+          			{
+          				mMinutesPerSoulTick = soulTable.minutesPerTick;
+          			}
+          		}
+          		catch (Exception ex) { Debug.LogWarning("Profile.Init DecayTimers: " + ex); }
+          	}
+          '''
+
+          pattern = r'public\s+IEnumerator\s+Init\s*\(\s*\)\s*\{.*?\n(?=\s*private\s+void\s+RefreshDailyChallengeHero\s*\()'
+          code, n_init = re.subn(pattern, new_init + "\n", code, count=1, flags=re.DOTALL)
+          if n_init != 1:
+              print("ERROR: Failed to match Profile.Init()!")
+              sys.exit(1)
+
+          # Also protect PostLoadSyncing() inside Load(string targetName, Action onComplete)
+          for stmt in [
               "FlurrySession.StartSession();",
               "UpdateIAPTimers();",
               "Singleton<Achievements>.Instance.Initialize();",
-          ]
-          n2 = 0
-          for stmt in stmts:
-              if stmt in code:
-                  code = code.replace(
-                      stmt,
-                      f"try {{ {stmt} }} catch (System.Exception ex) {{ UnityEngine.Debug.LogWarning(ex); }}",
-                  )
-                  n2 += 1
+          ]:
+              code = code.replace(stmt, f"try {{ {stmt} }} catch (Exception ex) {{ Debug.LogWarning(ex); }}")
 
-          # 3. Guarantee Load(delegate { ... Initialized = true; }) never fails silently
-          load_pattern = (
-              r'Load\s*\(\s*delegate\s*\{\s*'
-              r'LoadingScreen\.LogStep\("Profile\.Load"\);\s*'
-              r'ClearBonusWaveData\(\);\s*'
-              r'Initialized\s*=\s*true;\s*'
-              r'\}\s*\);'
-          )
-          load_replacement = (
-              'try { Load(delegate { '
-              'LoadingScreen.LogStep("Profile.Load"); '
-              'try { ClearBonusWaveData(); } catch (System.Exception ex) { UnityEngine.Debug.LogWarning(ex); } '
-              'Initialized = true; '
-              '}); } catch (System.Exception ex) { '
-              'UnityEngine.Debug.LogWarning("Profile.Load failed: " + ex); '
-              'try { ResetData(); } catch {} '
-              'Initialized = true; }'
-          )
-          code, n3 = re.subn(load_pattern, load_replacement, code)
-
-          # 4. Protect PostLoadSyncing() inside Load(string targetName, Action onComplete) so onComplete() always runs
           post_pattern = r'PostLoadSyncing\(\);\s*if\s*\(\s*onComplete\s*!=\s*null\s*\)'
           post_replacement = (
-              'try { PostLoadSyncing(); } catch (System.Exception ex) { UnityEngine.Debug.LogWarning(ex); }\n'
+              'try { PostLoadSyncing(); } catch (Exception ex) { Debug.LogWarning("PostLoadSyncing error: " + ex); }\n'
               '\t\t\tif (onComplete != null)'
           )
-          code, n4 = re.subn(post_pattern, post_replacement, code)
+          code, n_post = re.subn(post_pattern, post_replacement, code)
 
           with open(path, "w", encoding="utf-8") as f:
               f.write(code)
+          print(f"=== Patched Profile.cs successfully: n_init={n_init}, n_post={n_post} ===")
 
-          print(f"=== Patched Profile.cs: checkForUpdates={n1}, wrappedStmts={n2}, initLoad={n3}, postLoad={n4} ===")
+          # --- 2. Patch StartScreenImpl.cs to ensure Profile.Init() is started if not yet running ---
+          ss_path = "Assets/Scripts/Assembly-CSharp/StartScreenImpl.cs"
+          with open(ss_path, "r", encoding="utf-8") as f:
+              ss = f.read()
+          ss, n_ss = re.subn(
+              r'while\s*\(\s*!Singleton<Profile>\.Instance\.Initialized\s*\)',
+              'if (!Singleton<Profile>.Instance.Initialized && !Singleton<Profile>.Instance.Loading) { StartCoroutine(Singleton<Profile>.Instance.Init()); }\n\t\twhile (!Singleton<Profile>.Instance.Initialized)',
+              ss,
+              count=1,
+          )
+          with open(ss_path, "w", encoding="utf-8") as f:
+              f.write(ss)
+          print(f"=== Patched StartScreenImpl.cs: n_ss={n_ss} ===")
           PY
 
       - name: Free disk space
