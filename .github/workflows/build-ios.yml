@@ -226,7 +226,7 @@ jobs:
     name: Compile Unsigned IPA (macOS + Xcode)
     needs: export-xcode
     if: ${{ always() && (needs.export-xcode.result == 'success' || inputs.xcode_run_id != '') }}
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - name: Download Xcode Project (from current run)
         if: ${{ inputs.xcode_run_id == '' }}
@@ -321,8 +321,8 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             GCC_TREAT_WARNINGS_AS_ERRORS=NO \
-            OTHER_CFLAGS="-Wno-everything" \
-            OTHER_CPLUSPLUSFLAGS="-Wno-everything" \
+            OTHER_CFLAGS="-Wno-everything -fno-strict-aliasing" \
+            OTHER_CPLUSPLUSFLAGS="-Wno-everything -fno-strict-aliasing" \
             build
 
       - name: Package .ipa (TrollStore / Sideloadly compatible)
