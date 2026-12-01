@@ -106,6 +106,7 @@ jobs:
           targetPlatform: iOS
           buildMethod: BuildiOS.PerformBuild
           customParameters: -buildOutput build/iOS
+          allowDirtyBuild: true
 
       - name: Upload Xcode Project Artifact
         uses: actions/upload-artifact@v4
