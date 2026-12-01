@@ -190,16 +190,25 @@ public class DataBundleSerializer
 		Environment.SetEnvironmentVariable("MONO_REFLECTION_SERIALIZER", "yes");
 		Hashtable hashtable = null;
 		string systemLanguage = BundleUtils.GetSystemLanguage();
-		byte[] table = BundleAssetInfo.ReadBundle(AssetBundleConfig.BundleDataPath + "/" + systemLanguage + "/" + AssetBundleConfig.DataBundleName);
-		using (MemoryStream stream = new MemoryStream(table))
+		string tablePath = AssetBundleConfig.BundleDataPath + "/" + systemLanguage + "/" + AssetBundleConfig.DataBundleName;
+		byte[] binBytes;
+		if (DataBundleBinaryIO.TryReadBytes(DataBundleBinaryIO.GetBinaryPath(tablePath), out binBytes))
 		{
-			try
+			hashtable = DataBundleBinaryIO.ReadHashtable(binBytes);
+		}
+		else
+		{
+			byte[] table = BundleAssetInfo.ReadBundle(tablePath);
+			using (MemoryStream stream = new MemoryStream(table))
 			{
-				BinaryFormatter binaryFormatter = new BinaryFormatter();
-				hashtable = (Hashtable)binaryFormatter.Deserialize(stream);
-			}
-			catch (SerializationException)
-			{
+				try
+				{
+					BinaryFormatter binaryFormatter = new BinaryFormatter();
+					hashtable = (Hashtable)binaryFormatter.Deserialize(stream);
+				}
+				catch (SerializationException)
+				{
+				}
 			}
 		}
 		if (hashtable != null && hashtable.ContainsKey(AssetBundleConfig.VersionKey))
@@ -214,16 +223,25 @@ public class DataBundleSerializer
 		Environment.SetEnvironmentVariable("MONO_REFLECTION_SERIALIZER", "yes");
 		string systemLanguage = BundleUtils.GetSystemLanguage();
 		List<string> list = null;
-		byte[] listBytes = BundleAssetInfo.ReadBundle(AssetBundleConfig.BundleDataPath + "/" + systemLanguage + "/" + AssetBundleConfig.DataBundleStringList);
-		using (MemoryStream stream = new MemoryStream(listBytes))
+		string listPath = AssetBundleConfig.BundleDataPath + "/" + systemLanguage + "/" + AssetBundleConfig.DataBundleStringList;
+		byte[] binBytes;
+		if (DataBundleBinaryIO.TryReadBytes(DataBundleBinaryIO.GetBinaryPath(listPath), out binBytes))
 		{
-			try
+			list = DataBundleBinaryIO.ReadStringList(binBytes);
+		}
+		else
+		{
+			byte[] listBytes = BundleAssetInfo.ReadBundle(listPath);
+			using (MemoryStream stream = new MemoryStream(listBytes))
 			{
-				BinaryFormatter binaryFormatter = new BinaryFormatter();
-				list = (List<string>)binaryFormatter.Deserialize(stream);
-			}
-			catch (SerializationException)
-			{
+				try
+				{
+					BinaryFormatter binaryFormatter = new BinaryFormatter();
+					list = (List<string>)binaryFormatter.Deserialize(stream);
+				}
+				catch (SerializationException)
+				{
+				}
 			}
 		}
 		if (list != null && list.Count > 0)

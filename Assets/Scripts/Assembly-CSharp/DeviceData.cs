@@ -92,19 +92,23 @@ public class DeviceData : Dictionary<string, DeviceDataEntry>
 		}
 	}
 
+	private const int kBinaryMagic = 0x32564444; // "DDV2"
+
 	public void SerializeToStream(Stream stream)
 	{
 		BinaryWriter binaryWriter = new BinaryWriter(stream);
-		BinaryFormatter binaryFormatter = new BinaryFormatter();
 		try
 		{
+			binaryWriter.Write(kBinaryMagic);
 			binaryWriter.Write(Count);
 			foreach (DeviceDataEntry value in base.Values)
 			{
-				binaryFormatter.Serialize(binaryWriter.BaseStream, value);
+				binaryWriter.Write(value.ID ?? string.Empty);
+				binaryWriter.Write(value.DeviceName ?? string.Empty);
+				binaryWriter.Write(value.SaveTime.ToBinary());
 			}
 		}
-		catch (SerializationException)
+		catch (Exception)
 		{
 		}
 		binaryWriter.Flush();
@@ -113,21 +117,36 @@ public class DeviceData : Dictionary<string, DeviceDataEntry>
 	public void DeserializeFromStream(Stream stream)
 	{
 		BinaryReader binaryReader = new BinaryReader(stream);
-		BinaryFormatter binaryFormatter = new BinaryFormatter();
 		try
 		{
-			int num = binaryReader.ReadInt32();
-			for (int i = 0; i < num; i++)
+			int firstInt = binaryReader.ReadInt32();
+			if (firstInt == kBinaryMagic)
 			{
-				Hashtable hashtable = (Hashtable)binaryFormatter.Deserialize(binaryReader.BaseStream);
-				if (hashtable != null)
+				int count = binaryReader.ReadInt32();
+				for (int i = 0; i < count; i++)
 				{
-					DeviceDataEntry ifNewer = new DeviceDataEntry(hashtable);
-					SetIfNewer(ifNewer);
+					DeviceDataEntry entry = new DeviceDataEntry();
+					entry.ID = binaryReader.ReadString();
+					entry.DeviceName = binaryReader.ReadString();
+					entry.SaveTime = DateTime.FromBinary(binaryReader.ReadInt64());
+					SetIfNewer(entry);
+				}
+			}
+			else
+			{
+				BinaryFormatter binaryFormatter = new BinaryFormatter();
+				for (int i = 0; i < firstInt; i++)
+				{
+					Hashtable hashtable = (Hashtable)binaryFormatter.Deserialize(binaryReader.BaseStream);
+					if (hashtable != null)
+					{
+						DeviceDataEntry ifNewer = new DeviceDataEntry(hashtable);
+						SetIfNewer(ifNewer);
+					}
 				}
 			}
 		}
-		catch (SerializationException)
+		catch (Exception)
 		{
 		}
 	}

@@ -1907,6 +1907,9 @@ public class Profile : Singleton<Profile>
 	public static IEnumerator CheckForUpdates()
 	{
 		SingletonSpawningMonoBehaviour<UpdateSystem>.Instance.DataBundlesModified = false;
+#if UNITY_IOS
+		yield break;
+#else
 		DateTime now = DateTime.Now;
 		bool forceUpdate = false;
 		if (!timeBetweenUpdateChecks.HasValue)
@@ -1945,6 +1948,7 @@ public class Profile : Singleton<Profile>
 			DataBundleRuntime.Instance.Reinitialize();
 			ConfigSchema.Init();
 		}
+#endif
 	}
 
 	public static void ShowForceUpdatePopup()

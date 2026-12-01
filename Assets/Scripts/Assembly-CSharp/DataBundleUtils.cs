@@ -77,17 +77,17 @@ public class DataBundleUtils
 			{
 				if (string.IsNullOrEmpty(objValue))
 				{
-					result = typeof(DataBundleUtils).GetMethod("CreateDefault", BindingFlags.Static | BindingFlags.Public).MakeGenericMethod(typeInfo).Invoke(null, null);
+					result = CreateDefaultByType(typeInfo);
 				}
 				else
 				{
 					try
 					{
-						result = Convert.ChangeType(objValue, typeInfo);
+						result = Convert.ChangeType(objValue, typeInfo, System.Globalization.CultureInfo.InvariantCulture);
 					}
 					catch (Exception)
 					{
-						result = typeof(DataBundleUtils).GetMethod("CreateDefault", BindingFlags.Static | BindingFlags.Public).MakeGenericMethod(typeInfo).Invoke(null, null);
+						result = CreateDefaultByType(typeInfo);
 					}
 				}
 			}
@@ -126,6 +126,24 @@ public class DataBundleUtils
 			return result;
 		}
 		return result;
+	}
+
+	private static object CreateDefaultByType(Type typeInfo)
+	{
+		if (typeInfo == typeof(int)) return 0;
+		if (typeInfo == typeof(float)) return 0f;
+		if (typeInfo == typeof(bool)) return false;
+		if (typeInfo == typeof(long)) return 0L;
+		if (typeInfo == typeof(double)) return 0.0;
+		if (typeInfo == typeof(short)) return (short)0;
+		if (typeInfo == typeof(ushort)) return (ushort)0;
+		if (typeInfo == typeof(uint)) return 0u;
+		if (typeInfo == typeof(ulong)) return 0uL;
+		if (typeInfo == typeof(byte)) return (byte)0;
+		if (typeInfo == typeof(sbyte)) return (sbyte)0;
+		if (typeInfo == typeof(char)) return '\0';
+		if (typeInfo == typeof(string)) return string.Empty;
+		return Activator.CreateInstance(typeInfo);
 	}
 
 	public static T CreateDefault<T>()

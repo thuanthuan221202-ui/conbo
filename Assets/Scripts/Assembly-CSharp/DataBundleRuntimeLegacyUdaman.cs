@@ -18,11 +18,32 @@ public class DataBundleRuntimeLegacyUdaman : IUdamanRuntimeDataProvider
 	[NonSerialized]
 	private List<string> stringList;
 
+	[NonSerialized]
+	private Dictionary<string, ushort> stringIndexMap;
+
 	public void Initialize(bool forceUpdate)
 	{
 		BundleLoader.LoadAssetInfo();
 		stringList = DataBundleSerializer.DeserializeStringList();
+		BuildStringIndexMap();
 		schemaTableKeyFieldValue = DataBundleSerializer.DeserializeHashTable();
+	}
+
+	private void BuildStringIndexMap()
+	{
+		stringIndexMap = new Dictionary<string, ushort>(stringList != null ? stringList.Count : 0, StringComparer.Ordinal);
+		if (stringList == null)
+		{
+			return;
+		}
+		for (int i = 1; i < stringList.Count; i++)
+		{
+			string s = stringList[i];
+			if (!string.IsNullOrEmpty(s) && !stringIndexMap.ContainsKey(s))
+			{
+				stringIndexMap.Add(s, (ushort)i);
+			}
+		}
 	}
 
 	public int GetTableCount(Type schemaName)
@@ -345,6 +366,15 @@ public class DataBundleRuntimeLegacyUdaman : IUdamanRuntimeDataProvider
 	{
 		if (string.IsNullOrEmpty(stringLookup))
 		{
+			return 0;
+		}
+		if (stringIndexMap != null)
+		{
+			ushort idx;
+			if (stringIndexMap.TryGetValue(stringLookup, out idx))
+			{
+				return idx;
+			}
 			return 0;
 		}
 		int num = stringList.BinarySearch(stringLookup);

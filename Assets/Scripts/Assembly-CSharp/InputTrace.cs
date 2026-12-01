@@ -63,7 +63,17 @@ public class InputTrace : MonoBehaviour
 		foreach (Camera camera in cameras)
 		{
 			RaycastHit[] array = Physics.RaycastAll(camera.ScreenPointToRay(inputPosition), camera.farClipPlane, camera.cullingMask);
-			Array.Sort(array, RaycastHitDistanceCompare);
+			for (int s = 1; s < array.Length; s++)
+			{
+				RaycastHit key = array[s];
+				int j = s - 1;
+				while (j >= 0 && RaycastHitDistanceCompare(array[j], key) > 0)
+				{
+					array[j + 1] = array[j];
+					j--;
+				}
+				array[j + 1] = key;
+			}
 			RaycastHit[] array2 = array;
 			for (int i = 0; i < array2.Length; i++)
 			{

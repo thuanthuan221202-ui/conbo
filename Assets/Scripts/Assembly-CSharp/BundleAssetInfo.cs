@@ -173,37 +173,56 @@ public class BundleAssetInfo
 		}
 		Environment.SetEnvironmentVariable("MONO_REFLECTION_SERIALIZER", "yes");
 		string systemLanguage = BundleUtils.GetSystemLanguage();
-		byte[] info = ReadBundle(AssetBundleConfig.BundleDataPath + "/" + systemLanguage + "/" + AssetBundleConfig.BundleAssetInfoName);
-		using (MemoryStream stream = new MemoryStream(info))
+		string infoPath = AssetBundleConfig.BundleDataPath + "/" + systemLanguage + "/" + AssetBundleConfig.BundleAssetInfoName;
+		string listPath = AssetBundleConfig.BundleDataPath + "/" + systemLanguage + "/" + AssetBundleConfig.BundleAssetList;
+
+		byte[] infoBin;
+		if (DataBundleBinaryIO.TryReadBytes(DataBundleBinaryIO.GetBinaryPath(infoPath), out infoBin))
+		{
+			DataBundleBinaryIO.ReadBundleAssetInfo(infoBin, out AssetToBundleList, out BundleDependencyList);
+		}
+		else
 		{
 			try
 			{
-				BinaryFormatter binaryFormatter = new BinaryFormatter();
-				AssetToBundleList = (Dictionary<short, List<short>>)binaryFormatter.Deserialize(stream);
-				BundleDependencyList = (Dictionary<short, List<short>>)binaryFormatter.Deserialize(stream);
+				byte[] info = ReadBundle(infoPath);
+				using (MemoryStream stream = new MemoryStream(info))
+				{
+					BinaryFormatter binaryFormatter = new BinaryFormatter();
+					AssetToBundleList = (Dictionary<short, List<short>>)binaryFormatter.Deserialize(stream);
+					BundleDependencyList = (Dictionary<short, List<short>>)binaryFormatter.Deserialize(stream);
+				}
 			}
-			catch (SerializationException)
+			catch (Exception)
 			{
+				AssetToBundleList = new Dictionary<short, List<short>>();
+				BundleDependencyList = new Dictionary<short, List<short>>();
 			}
 		}
-		byte[] list = ReadBundle(AssetBundleConfig.BundleDataPath + "/" + systemLanguage + "/" + AssetBundleConfig.BundleAssetList);
-		using (MemoryStream stream2 = new MemoryStream(list))
+
+		byte[] listBin;
+		if (DataBundleBinaryIO.TryReadBytes(DataBundleBinaryIO.GetBinaryPath(listPath), out listBin))
 		{
-			try
+			AssetList = DataBundleBinaryIO.ReadStringList(listBin);
+		}
+		else
+		{
+			byte[] list = ReadBundle(listPath);
+			using (MemoryStream stream2 = new MemoryStream(list))
 			{
-				BinaryFormatter binaryFormatter2 = new BinaryFormatter();
-				AssetList = (List<string>)binaryFormatter2.Deserialize(stream2);
-			}
-			catch (SerializationException)
-			{
+				try
+				{
+					BinaryFormatter binaryFormatter2 = new BinaryFormatter();
+					AssetList = (List<string>)binaryFormatter2.Deserialize(stream2);
+				}
+				catch (SerializationException)
+				{
+				}
 			}
 		}
-		if (AssetList.Count > 0)
+
+		if (AssetList != null && AssetList.Count > 0)
 		{
-			//if (!AssetList[AssetList.Count - 1].Equals(Application.unityVersion))
-			//{
-			//	throw new Exception(AssetBundleConfig.BundleAssetList + " was built with a different verion of Unity. Expected:" + Application.unityVersion + " Found:" + AssetList[AssetList.Count - 1]);
-			//}
 			return;
 		}
 		throw new Exception(AssetBundleConfig.BundleAssetList + ": No version information was found. Expected:" + Application.unityVersion);

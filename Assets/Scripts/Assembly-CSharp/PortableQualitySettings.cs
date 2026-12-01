@@ -11,7 +11,19 @@ public static class PortableQualitySettings
 		}
 		set
 		{
-			int num = Array.FindIndex(QualitySettings.names, (string n) => n.Equals(value));
+			int num = -1;
+			string[] names = QualitySettings.names;
+			if (names != null)
+			{
+				for (int i = 0; i < names.Length; i++)
+				{
+					if (names[i] != null && names[i].Equals(value))
+					{
+						num = i;
+						break;
+					}
+				}
+			}
 			if (num != -1)
 			{
 				QualitySettings.SetQualityLevel(num);
