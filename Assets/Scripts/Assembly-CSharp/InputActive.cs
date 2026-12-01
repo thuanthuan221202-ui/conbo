@@ -15,7 +15,7 @@ public class InputActive
 
 	private void Add(GameObject activeObject)
 	{
-		if (!activeObjects.Contains(activeObject))
+		if (activeObject != null && !activeObjects.Contains(activeObject))
 		{
 			activeObjects.Add(activeObject);
 		}
@@ -23,10 +23,11 @@ public class InputActive
 
 	private void Remove(InputCrawler crawler, InputCrawl crawl, bool sendExitEvent, List<GameObject> objectsToRemove)
 	{
-		foreach (GameObject item in objectsToRemove)
+		for (int i = 0; i < objectsToRemove.Count; i++)
 		{
+			GameObject item = objectsToRemove[i];
 			activeObjects.Remove(item);
-			if (sendExitEvent)
+			if (sendExitEvent && item != null)
 			{
 				SendExitEvent(crawler, crawl, item);
 			}
@@ -35,9 +36,17 @@ public class InputActive
 
 	private void Change(InputCrawler crawler, InputCrawl crawl, List<GameObject> newObjects)
 	{
-		List<GameObject> objectsToRemove = activeObjects.FindAll((GameObject thisObject) => !newObjects.Contains(thisObject));
+		List<GameObject> objectsToRemove = new List<GameObject>();
+		for (int i = 0; i < activeObjects.Count; i++)
+		{
+			GameObject obj = activeObjects[i];
+			if (newObjects == null || !newObjects.Contains(obj))
+			{
+				objectsToRemove.Add(obj);
+			}
+		}
 		Remove(crawler, crawl, true, objectsToRemove);
-		activeObjects = newObjects;
+		activeObjects = newObjects ?? new List<GameObject>();
 	}
 
 	private void SendExitEvent(InputCrawler crawler, InputCrawl crawl, GameObject thisObject)
@@ -53,7 +62,15 @@ public class InputActive
 		{
 		case InputEvent.EEventType.OnCursorMove:
 		{
-			List<GameObject> objectsToRemove = activeObjects.FindAll((GameObject thisObject) => crawl.Find_OriginalHits(thisObject) == null);
+			List<GameObject> objectsToRemove = new List<GameObject>();
+			for (int i = 0; i < activeObjects.Count; i++)
+			{
+				GameObject obj = activeObjects[i];
+				if (obj == null || crawl.Find_OriginalHits(obj) == null)
+				{
+					objectsToRemove.Add(obj);
+				}
+			}
 			Remove(crawler, crawl, true, objectsToRemove);
 			break;
 		}

@@ -79,11 +79,17 @@ public class GluiStateHistory
 		List<GluiStateHistoryNode> list = new List<GluiStateHistoryNode>();
 		if (removeAllInstances)
 		{
-			list = stateHistory.FindAll((GluiStateHistoryNode node) => node.state.HandlesAction(action));
+			for (int i = 0; i < stateHistory.Count; i++)
+			{
+				if (stateHistory[i] != null && stateHistory[i].state != null && stateHistory[i].state.HandlesAction(action))
+				{
+					list.Add(stateHistory[i]);
+				}
+			}
 		}
 		else
 		{
-			GluiStateHistoryNode gluiStateHistoryNode = stateHistory.Find((GluiStateHistoryNode node) => node.state.HandlesAction(action));
+			GluiStateHistoryNode gluiStateHistoryNode = Find(action);
 			if (gluiStateHistoryNode != null)
 			{
 				list.Add(gluiStateHistoryNode);
@@ -93,21 +99,36 @@ public class GluiStateHistory
 		{
 			list.Remove(Current);
 		}
-		list.ForEach(delegate(GluiStateHistoryNode nodeToRemove)
+		for (int i = 0; i < list.Count; i++)
 		{
-			stateHistory.Remove(nodeToRemove);
-		});
+			stateHistory.Remove(list[i]);
+		}
 		return list;
 	}
 
 	public GluiStateHistoryNode Find(string action)
 	{
-		return stateHistory.Find((GluiStateHistoryNode node) => node.state.HandlesAction(action));
+		for (int i = 0; i < stateHistory.Count; i++)
+		{
+			if (stateHistory[i] != null && stateHistory[i].state != null && stateHistory[i].state.HandlesAction(action))
+			{
+				return stateHistory[i];
+			}
+		}
+		return null;
 	}
 
 	public bool AttemptInsert(GluiStateHistoryNode newNode)
 	{
-		int num = stateHistory.FindIndex((GluiStateHistoryNode node) => node.priority > newNode.priority);
+		int num = -1;
+		for (int i = 0; i < stateHistory.Count; i++)
+		{
+			if (stateHistory[i].priority > newNode.priority)
+			{
+				num = i;
+				break;
+			}
+		}
 		if (num == -1)
 		{
 			return false;

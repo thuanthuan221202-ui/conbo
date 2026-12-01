@@ -53,61 +53,95 @@ public class GluiAgency
 		agents.Remove(agent);
 	}
 
+	private static bool ContainsKey(List<AgentKey> agentKeys, string id)
+	{
+		if (agentKeys == null) return false;
+		for (int i = 0; i < agentKeys.Count; i++)
+		{
+			if (agentKeys[i] != null && agentKeys[i].hash == id) return true;
+		}
+		return false;
+	}
+
 	public List<GluiAgentBase> Find(string agentID)
 	{
-		List<GluiAgentBase> list = agents.FindAll((GluiAgentBase agent) => agentID == agent.ID);
-		if (list == null)
+		List<GluiAgentBase> list = new List<GluiAgentBase>();
+		for (int i = 0; i < agents.Count; i++)
 		{
+			if (agents[i] != null && agentID == agents[i].ID)
+			{
+				list.Add(agents[i]);
+			}
 		}
 		return list;
 	}
 
 	public List<GluiAgentBase> Find(List<AgentKey> agentKeys)
 	{
-		return agents.FindAll((GluiAgentBase agent) => agentKeys.Find((AgentKey key) => key.hash == agent.ID) != null);
+		List<GluiAgentBase> list = new List<GluiAgentBase>();
+		for (int i = 0; i < agents.Count; i++)
+		{
+			if (agents[i] != null && ContainsKey(agentKeys, agents[i].ID))
+			{
+				list.Add(agents[i]);
+			}
+		}
+		return list;
 	}
 
 	public List<GluiAgentBase> Find(List<AgentKey> agentKeys, out List<GluiAgentBase> agentsNotMatching)
 	{
-		List<GluiAgentBase> agents = new List<GluiAgentBase>();
+		List<GluiAgentBase> matched = new List<GluiAgentBase>();
 		List<GluiAgentBase> agentsFalse = new List<GluiAgentBase>();
-		agents.ForEach(delegate(GluiAgentBase agent)
+		for (int i = 0; i < this.agents.Count; i++)
 		{
-			if (agentKeys.Find((AgentKey key) => key.hash == agent.ID) != null)
+			GluiAgentBase agent = this.agents[i];
+			if (agent == null) continue;
+			if (ContainsKey(agentKeys, agent.ID))
 			{
-				agents.Add(agent);
+				matched.Add(agent);
 			}
 			else
 			{
 				agentsFalse.Add(agent);
 			}
-		});
+		}
 		agentsNotMatching = agentsFalse;
-		return agents;
+		return matched;
 	}
 
 	public List<GluiAgentBase> Find(List<string> agentIDList)
 	{
-		return agents.FindAll((GluiAgentBase agent) => agentIDList.Contains(agent.ID));
+		List<GluiAgentBase> list = new List<GluiAgentBase>();
+		for (int i = 0; i < agents.Count; i++)
+		{
+			if (agents[i] != null && agentIDList != null && agentIDList.Contains(agents[i].ID))
+			{
+				list.Add(agents[i]);
+			}
+		}
+		return list;
 	}
 
 	public List<GluiAgentBase> Find(List<string> agentIDList, out List<GluiAgentBase> agentsNotMatching)
 	{
-		List<GluiAgentBase> agents = new List<GluiAgentBase>();
+		List<GluiAgentBase> matched = new List<GluiAgentBase>();
 		List<GluiAgentBase> agentsFalse = new List<GluiAgentBase>();
-		agents.ForEach(delegate(GluiAgentBase agent)
+		for (int i = 0; i < this.agents.Count; i++)
 		{
-			if (agentIDList.Contains(agent.ID))
+			GluiAgentBase agent = this.agents[i];
+			if (agent == null) continue;
+			if (agentIDList != null && agentIDList.Contains(agent.ID))
 			{
-				agents.Add(agent);
+				matched.Add(agent);
 			}
 			else
 			{
 				agentsFalse.Add(agent);
 			}
-		});
+		}
 		agentsNotMatching = agentsFalse;
-		return agents;
+		return matched;
 	}
 
 	public List<GluiAgentBase> Find(AgentFilter filter)
@@ -130,6 +164,14 @@ public class GluiAgency
 
 	public List<GluiAgentBase> FindNot(List<GluiAgentBase> agentList)
 	{
-		return agents.FindAll((GluiAgentBase agent) => !agentList.Contains(agent));
+		List<GluiAgentBase> list = new List<GluiAgentBase>();
+		for (int i = 0; i < agents.Count; i++)
+		{
+			if (agents[i] != null && (agentList == null || !agentList.Contains(agents[i])))
+			{
+				list.Add(agents[i]);
+			}
+		}
+		return list;
 	}
 }

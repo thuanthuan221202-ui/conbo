@@ -25,72 +25,115 @@ public class IndexSortedObjectList
 		}
 	}
 
+	public void PruneDestroyed()
+	{
+		for (int i = indexedObjectList.Count - 1; i >= 0; i--)
+		{
+			IndexedObjectList entry = indexedObjectList[i];
+			if (entry == null || entry.objects == null)
+			{
+				indexedObjectList.RemoveAt(i);
+				continue;
+			}
+			for (int j = entry.objects.Count - 1; j >= 0; j--)
+			{
+				if (entry.objects[j] == null)
+				{
+					entry.objects.RemoveAt(j);
+				}
+			}
+			if (entry.objects.Count == 0)
+			{
+				indexedObjectList.RemoveAt(i);
+			}
+		}
+	}
+
 	public void Add(GameObject newObject, int index)
 	{
-		IndexedObjectList indexedObjectList = Find(index);
-		if (indexedObjectList == null)
+		IndexedObjectList entry = Find(index);
+		if (entry == null)
 		{
-			indexedObjectList = Add(index);
+			entry = Add(index);
 		}
-		if (!indexedObjectList.objects.Contains(newObject))
+		if (!entry.objects.Contains(newObject))
 		{
-			indexedObjectList.objects.Add(newObject);
+			entry.objects.Add(newObject);
 		}
 	}
 
 	private IndexedObjectList Add(int index)
 	{
-		IndexedObjectList indexedObjectList = new IndexedObjectList();
-		indexedObjectList.index = index;
-		int num = this.indexedObjectList.FindIndex((IndexedObjectList thisList) => thisList.index > index);
+		IndexedObjectList entry = new IndexedObjectList();
+		entry.index = index;
+		int num = -1;
+		for (int i = 0; i < indexedObjectList.Count; i++)
+		{
+			if (indexedObjectList[i].index > index)
+			{
+				num = i;
+				break;
+			}
+		}
 		if (num == -1)
 		{
-			this.indexedObjectList.Add(indexedObjectList);
+			indexedObjectList.Add(entry);
 		}
 		else
 		{
-			this.indexedObjectList.Insert(num, indexedObjectList);
+			indexedObjectList.Insert(num, entry);
 		}
-		return indexedObjectList;
+		return entry;
 	}
 
 	public void Remove(GameObject newObject)
 	{
-		List<IndexedObjectList> list2 = new List<IndexedObjectList>();
-		foreach (IndexedObjectList indexedObject in indexedObjectList)
+		for (int i = indexedObjectList.Count - 1; i >= 0; i--)
 		{
-			indexedObject.objects.Remove(newObject);
-			if (indexedObject.objects.Count == 0)
+			IndexedObjectList entry = indexedObjectList[i];
+			entry.objects.Remove(newObject);
+			if (entry.objects.Count == 0)
 			{
-				list2.Add(indexedObject);
+				indexedObjectList.RemoveAt(i);
 			}
 		}
-		list2.ForEach(delegate(IndexedObjectList list)
-		{
-			indexedObjectList.Remove(list);
-		});
 	}
 
 	public void Remove(GameObject newObject, int index)
 	{
-		IndexedObjectList indexedObjectList = Find(index);
-		if (indexedObjectList != null)
+		IndexedObjectList entry = Find(index);
+		if (entry != null)
 		{
-			indexedObjectList.objects.Remove(newObject);
-			if (indexedObjectList.objects.Count == 0)
+			entry.objects.Remove(newObject);
+			if (entry.objects.Count == 0)
 			{
-				this.indexedObjectList.Remove(indexedObjectList);
+				indexedObjectList.Remove(entry);
 			}
 		}
 	}
 
 	public IndexedObjectList Find(int index)
 	{
-		return indexedObjectList.Find((IndexedObjectList indexedList) => indexedList.index == index);
+		for (int i = 0; i < indexedObjectList.Count; i++)
+		{
+			if (indexedObjectList[i].index == index)
+			{
+				return indexedObjectList[i];
+			}
+		}
+		return null;
 	}
 
 	public List<IndexedObjectList> HigherOrEqual(int index)
 	{
-		return indexedObjectList.FindAll((IndexedObjectList list) => list.index >= index);
+		List<IndexedObjectList> result = new List<IndexedObjectList>();
+		for (int i = 0; i < indexedObjectList.Count; i++)
+		{
+			if (indexedObjectList[i].index >= index)
+			{
+				result.Add(indexedObjectList[i]);
+			}
+		}
+		return result;
 	}
 }

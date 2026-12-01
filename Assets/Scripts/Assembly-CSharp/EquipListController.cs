@@ -141,7 +141,13 @@ public class EquipListController : GluiSimpleCollectionController
 	private object[] GetCharms()
 	{
 		List<CharmSchema> list = new List<CharmSchema>(Singleton<CharmsDatabase>.Instance.AllPlayerAvailableCharms);
-		list.RemoveAll((CharmSchema c) => c.hideInEquipMenu);
+		for (int ci = list.Count - 1; ci >= 0; ci--)
+		{
+			if (list[ci] == null || list[ci].hideInEquipMenu)
+			{
+				list.RemoveAt(ci);
+			}
+		}
 		List<CharmSchema> list2 = new List<CharmSchema>();
 		foreach (CharmSchema item in list)
 		{

@@ -49,7 +49,10 @@ public class InputCrawl
 		handledBy = new List<GameObject>();
 		queuedSubCrawls = new List<InputCrawl>();
 		originalHits = new List<InputTrace.HitInfo>();
-		originalHits.AddRange(hits);
+		if (hits != null)
+		{
+			originalHits.AddRange(hits);
+		}
 	}
 
 	public void QueueSubCrawl(InputEvent.EEventType inputEventType, List<InputTrace.HitInfo> hits, List<InputTrace.HitInfo> originalHits, Transform sender)
@@ -73,11 +76,37 @@ public class InputCrawl
 
 	public List<InputTrace.HitInfo> Find_OriginalHits_ChildrenOf(GameObject parent)
 	{
-		return originalHits.FindAll((InputTrace.HitInfo hit) => hit.target.transform.IsChildOf(parent.transform));
+		List<InputTrace.HitInfo> result = new List<InputTrace.HitInfo>();
+		if (parent == null || originalHits == null)
+		{
+			return result;
+		}
+		Transform parentTransform = parent.transform;
+		for (int i = 0; i < originalHits.Count; i++)
+		{
+			InputTrace.HitInfo hit = originalHits[i];
+			if (hit != null && hit.target != null && hit.target.transform.IsChildOf(parentTransform))
+			{
+				result.Add(hit);
+			}
+		}
+		return result;
 	}
 
 	public InputTrace.HitInfo Find_OriginalHits(GameObject target)
 	{
-		return originalHits.Find((InputTrace.HitInfo hit) => hit.target == target);
+		if (originalHits == null)
+		{
+			return null;
+		}
+		for (int i = 0; i < originalHits.Count; i++)
+		{
+			InputTrace.HitInfo hit = originalHits[i];
+			if (hit != null && hit.target == target)
+			{
+				return hit;
+			}
+		}
+		return null;
 	}
 }

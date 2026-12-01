@@ -13,12 +13,17 @@ public class InputExcluder
 	{
 		get
 		{
+			exclusiveInputContainers.PruneDestroyed();
 			return exclusiveInputContainers.IsEmpty;
 		}
 	}
 
 	public void AddExclusiveInputContainer(GameObject container, int exclusiveLayer, InputLayerType layerType)
 	{
+		if (container == null)
+		{
+			return;
+		}
 		switch (layerType)
 		{
 		case InputLayerType.Exclusive:
@@ -50,9 +55,15 @@ public class InputExcluder
 
 	private bool TestAllowInput(InputTrace.HitInfo hit, List<GameObject> allowedList)
 	{
-		foreach (GameObject allowed in allowedList)
+		if (hit == null || hit.target == null || allowedList == null)
 		{
-			if (hit.target.transform.IsChildOf(allowed.transform))
+			return false;
+		}
+		Transform targetTransform = hit.target.transform;
+		for (int i = 0; i < allowedList.Count; i++)
+		{
+			GameObject allowed = allowedList[i];
+			if (allowed != null && targetTransform.IsChildOf(allowed.transform))
 			{
 				return true;
 			}
@@ -63,22 +74,44 @@ public class InputExcluder
 	public List<GameObject> BuildAllowedInputGroups()
 	{
 		List<GameObject> allowedInputList = new List<GameObject>();
+		exclusiveInputContainers.PruneDestroyed();
+		inclusiveInputContainers.PruneDestroyed();
 		IndexedObjectList highest = exclusiveInputContainers.Highest;
+		if (highest == null)
+		{
+			return allowedInputList;
+		}
 		allowedInputList.AddRange(highest.objects);
 		List<IndexedObjectList> list2 = inclusiveInputContainers.HigherOrEqual(highest.index);
-		list2.ForEach(delegate(IndexedObjectList list)
+		for (int i = 0; i < list2.Count; i++)
 		{
-			allowedInputList.AddRange(list.objects);
-		});
+			if (list2[i] != null && list2[i].objects != null)
+			{
+				allowedInputList.AddRange(list2[i].objects);
+			}
+		}
 		return allowedInputList;
 	}
 
 	public void FilterInput(ref List<InputTrace.HitInfo> hits)
 	{
-		if (!IsEmpty)
+		if (IsEmpty || hits == null)
 		{
-			List<GameObject> allowedList = BuildAllowedInputGroups();
-			hits = hits.FindAll((InputTrace.HitInfo hit) => TestAllowInput(hit, allowedList));
+			return;
 		}
+		List<GameObject> allowedList = BuildAllowedInputGroups();
+		if (allowedList.Count == 0)
+		{
+			return;
+		}
+		List<InputTrace.HitInfo> filtered = new List<InputTrace.HitInfo>(hits.Count);
+		for (int i = 0; i < hits.Count; i++)
+		{
+			if (TestAllowInput(hits[i], allowedList))
+			{
+				filtered.Add(hits[i]);
+			}
+		}
+		hits = filtered;
 	}
 }

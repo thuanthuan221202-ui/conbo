@@ -311,13 +311,14 @@ public class StoreMenuImpl : SingletonMonoBehaviour<StoreMenuImpl>, IGluiActionH
 	private void GetData_Heroes(List<object> results)
 	{
 		List<DataBundleRecordHandle<HeroSchema>> list = new List<DataBundleRecordHandle<HeroSchema>>(Singleton<HeroesDatabase>.Instance.AllHeroes);
-		if (SingletonSpawningMonoBehaviour<DesignerVariables>.Instance.GetVariable("HideUnpurchasedHeroes", false))
+		bool hideUnpurchased = SingletonSpawningMonoBehaviour<DesignerVariables>.Instance.GetVariable("HideUnpurchasedHeroes", false);
+		for (int hi = list.Count - 1; hi >= 0; hi--)
 		{
-			list.RemoveAll((DataBundleRecordHandle<HeroSchema> h) => h.Data.disabled || (h.Data.hideUntilUnlocked && h.Data.Locked));
-		}
-		else
-		{
-			list.RemoveAll((DataBundleRecordHandle<HeroSchema> h) => h.Data.disabled);
+			DataBundleRecordHandle<HeroSchema> h = list[hi];
+			if (h == null || h.Data == null || h.Data.disabled || (hideUnpurchased && h.Data.hideUntilUnlocked && h.Data.Locked))
+			{
+				list.RemoveAt(hi);
+			}
 		}
 		list.Sort(delegate(DataBundleRecordHandle<HeroSchema> x, DataBundleRecordHandle<HeroSchema> y)
 		{
@@ -348,8 +349,19 @@ public class StoreMenuImpl : SingletonMonoBehaviour<StoreMenuImpl>, IGluiActionH
 			}
 			return y.Data.purchaseToUnlock ? 1 : (-1);
 		});
-		int num = list.FindIndex((DataBundleRecordHandle<HeroSchema> s) => s.Data.Locked);
-		results.AddRange(list.ConvertAll((Converter<DataBundleRecordHandle<HeroSchema>, object>)((DataBundleRecordHandle<HeroSchema> s) => s)));
+		int num = -1;
+		for (int li = 0; li < list.Count; li++)
+		{
+			if (list[li] != null && list[li].Data != null && list[li].Data.Locked)
+			{
+				num = li;
+				break;
+			}
+		}
+		for (int li = 0; li < list.Count; li++)
+		{
+			results.Add(list[li]);
+		}
 		if (num > 0)
 		{
 			results.Insert(num, StringUtils.GetStringFromStringRef("MenuFixedStrings", "store_items_global"));

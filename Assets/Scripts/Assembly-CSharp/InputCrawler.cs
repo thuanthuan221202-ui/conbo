@@ -107,45 +107,58 @@ public class InputCrawler : MonoBehaviour
 
 	public void Send()
 	{
-		foreach (InputEvent item in eventsToSend)
+		if (eventsToSend.Count == 0)
 		{
-			if (SendCallbackOnNewEvent(item))
+			return;
+		}
+		List<InputEvent> batch = new List<InputEvent>(eventsToSend);
+		eventsToSend.Clear();
+		for (int i = 0; i < batch.Count; i++)
+		{
+			InputEvent item = batch[i];
+			try
 			{
-				continue;
-			}
-			List<InputTrace.HitInfo> hits;
-			if (inputFocus.HasFocusedObject)
-			{
-				hits = new List<InputTrace.HitInfo>();
-				hits.Add(inputFocus.CreateFocusedHit());
-			}
-			else
-			{
-				hits = inputTrace.Trace(item.Position);
-				inputExcluder.FilterInput(ref hits);
-			}
-			InputCrawl inputCrawl = new InputCrawl(item, hits);
-			inputActive.Update_Pre_Crawl(this, inputCrawl);
-			if (inputFocus.HasFocusedObject)
-			{
-				inputCrawl.containerCannotStopInput = true;
-			}
-			bool flag = Send(inputCrawl);
-			SendAnyQueuedSubCrawls(inputCrawl);
-			inputActive.Update_After_Crawl(this, inputCrawl);
-			if (!flag)
-			{
-				if (eventImmediacy == InputEventImmediacy.Immediate)
+				if (SendCallbackOnNewEvent(item))
 				{
-					SingletonMonoBehaviour<InputManager>.Instance.OnInputEventUnhandled(item);
+					continue;
+				}
+				List<InputTrace.HitInfo> hits;
+				if (inputFocus.HasFocusedObject)
+				{
+					hits = new List<InputTrace.HitInfo>();
+					hits.Add(inputFocus.CreateFocusedHit());
 				}
 				else
 				{
-					unhandledEvents.Add(item);
+					hits = inputTrace.Trace(item.Position);
+					inputExcluder.FilterInput(ref hits);
+				}
+				InputCrawl inputCrawl = new InputCrawl(item, hits);
+				inputActive.Update_Pre_Crawl(this, inputCrawl);
+				if (inputFocus.HasFocusedObject)
+				{
+					inputCrawl.containerCannotStopInput = true;
+				}
+				bool flag = Send(inputCrawl);
+				SendAnyQueuedSubCrawls(inputCrawl);
+				inputActive.Update_After_Crawl(this, inputCrawl);
+				if (!flag)
+				{
+					if (eventImmediacy == InputEventImmediacy.Immediate)
+					{
+						SingletonMonoBehaviour<InputManager>.Instance.OnInputEventUnhandled(item);
+					}
+					else
+					{
+						unhandledEvents.Add(item);
+					}
 				}
 			}
+			catch (System.Exception ex)
+			{
+				Debug.LogWarning("[InputCrawler] Error handling input event: " + ex);
+			}
 		}
-		eventsToSend.Clear();
 	}
 
 	public bool SendCallbackOnNewEvent(InputEvent thisEvent)

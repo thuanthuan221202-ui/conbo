@@ -1,5 +1,8 @@
 name: Build SvZ2 iOS IPA
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
     inputs:
@@ -347,3 +350,15 @@ jobs:
           name: SvZ2-iOS-16.1-IPA
           path: xcode-project/SvZ2-iOS-16.1-unsigned.ipa
           retention-days: 14
+
+      - name: Publish IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="ios-build-${{ github.run_number }}"
+          gh release create "$TAG" \
+            xcode-project/SvZ2-iOS-16.1-unsigned.ipa \
+            --repo "${{ github.repository }}" \
+            --title "SvZ2 iOS 16.1 Build #${{ github.run_number }}" \
+            --notes "Automated iOS 16.1 unsigned IPA build from commit ${{ github.sha }} (install via TrollStore / Sideloadly)." \
+            --latest
