@@ -102,6 +102,9 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 				es.canMeleeFliers = hs.canMeleeFliers;
 				es.blocksHeroMovement = true;
 				es.previewScale = 1f;
+				es.award = Mathf.Clamp(Mathf.RoundToInt(es.health * 0.08f), 60, 250);
+				es.resourceDropMin = 4;
+				es.resourceDropMax = 7;
 				es.lane = new DataBundleRecordKey("Lane.any");
 				if (hs.MeleeWeapon != null && hs.MeleeWeapon.Levels != null && hs.MeleeWeapon.Levels.Length > 0)
 				{
@@ -176,6 +179,11 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 					es.projectile = hl.projectile;
 					es.lane = !DataBundleRecordKey.IsNullOrEmpty(h.lane) ? h.lane : new DataBundleRecordKey("Lane.any");
 					es.previewScale = 1f;
+					es.award = (h.award > 0) ? h.award : Mathf.Clamp(Mathf.RoundToInt(h.resourcesCost * 0.8f) + (h.unique ? 30 : 0), 5, 100);
+					int minDrop = (h.resourceDropMin > 0) ? h.resourceDropMin : (h.unique ? 2 : (h.resourcesCost >= 35f ? 1 : 0));
+					int maxDrop = (h.resourceDropMax > 0) ? h.resourceDropMax : (h.unique ? 4 : (h.resourcesCost >= 35f ? 3 : 2));
+					es.resourceDropMin = minDrop;
+					es.resourceDropMax = Mathf.Max(Mathf.Max(1, minDrop), maxDrop);
 					mHeroEnemies[es.id] = es;
 					addedAny = true;
 				}
