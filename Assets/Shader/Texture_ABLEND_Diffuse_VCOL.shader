@@ -11,7 +11,7 @@ Shader "Griptonite/Texture/ABLEND/Diffuse_VCOL"
         LOD 200
     
     CGPROGRAM
-    #pragma surface surf Lambert forwardadd alpha:fade
+    #pragma surface surf Lambert nolightmap alpha:fade
     
     sampler2D _MainTex;
     fixed4 _Color;
