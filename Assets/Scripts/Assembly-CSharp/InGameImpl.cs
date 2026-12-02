@@ -716,7 +716,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		WeakGlobalMonoBehavior<BannerManager>.Instance.Init();
 		SingletonMonoBehaviour<TutorialMain>.Instance.Init();
 		mTimeStarted = Time.time;
-		if (!Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive() && !Singleton<Profile>.Instance.inDailyChallenge && SingletonMonoBehaviour<TutorialMain>.Instance.TutorialStartIfNeeded("Tutorial_Game01_ProtectGate"))
+		if (!CustomWaveConfig.IsCustomWaveActive && !Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive() && !Singleton<Profile>.Instance.inDailyChallenge && SingletonMonoBehaviour<TutorialMain>.Instance.TutorialStartIfNeeded("Tutorial_Game01_ProtectGate"))
 		{
 			WeakGlobalMonoBehavior<HUD>.Instance.abilitiesEnabled = false;
 			WeakGlobalMonoBehavior<HUD>.Instance.alliesEnabled = false;
@@ -1231,7 +1231,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	private void onFinishGameRequest()
 	{
-		if (Singleton<Profile>.Instance.waveTypeToPlay == WaveManager.WaveType.Wave_SinglePlayer && Singleton<PlayStatistics>.Instance.data.victory)
+		if (!CustomWaveConfig.IsCustomWaveActive && Singleton<Profile>.Instance.waveTypeToPlay == WaveManager.WaveType.Wave_SinglePlayer && Singleton<PlayStatistics>.Instance.data.victory)
 		{
 			Singleton<Achievements>.Instance.CheckThresholdAchievement("CompleteWave1", Singleton<PlayStatistics>.Instance.data.wavePlayed);
 			Singleton<Achievements>.Instance.CheckThresholdAchievement("CompleteWave2", Singleton<PlayStatistics>.Instance.data.wavePlayed);
@@ -1360,7 +1360,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			Singleton<Profile>.Instance.bonusWaveToBeat++;
 			Singleton<Profile>.Instance.wavesSinceLastBonusWave = 0;
 		}
-		else if (!Singleton<Profile>.Instance.inMultiplayerWave && !Singleton<Profile>.Instance.inDailyChallenge)
+		else if (!CustomWaveConfig.IsCustomWaveActive && !Singleton<Profile>.Instance.inMultiplayerWave && !Singleton<Profile>.Instance.inDailyChallenge)
 		{
 			Singleton<Profile>.Instance.SetWaveLevel(Singleton<Profile>.Instance.wave_SinglePlayerGame, Singleton<Profile>.Instance.GetWaveLevel(Singleton<Profile>.Instance.wave_SinglePlayerGame) + 1);
 			Singleton<Profile>.Instance.wave_SinglePlayerGame++;

@@ -271,6 +271,7 @@ public class GlobalActions : GluiGlobalActionHandler
 			}
 			if (selectedGameMode == "Button_DailyChallenge")
 			{
+				CustomWaveConfig.IsCustomWaveActive = false;
 				ClearMultiplayerGameSession();
 				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
 				Singleton<Profile>.Instance.RefreshDailyChallenge();
@@ -278,15 +279,12 @@ public class GlobalActions : GluiGlobalActionHandler
 			}
 			else if (selectedGameMode == "Button_Multiplayer")
 			{
-				if (Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.LocalPlayerLoadout != null)
-				{
-					Singleton<Profile>.Instance.MultiplayerData.LocalPlayerLoadout.UpdateLocalProfile();
-				}
-				GluiActionSender.SendGluiAction("ALERT_MULTIPLAYER_LOGIN", sender, data);
-				FrontEnd_HUD.SetDefenseRatingMode(true);
+				ClearMultiplayerGameSession();
+				CustomWaveMenuOverlay.Open();
 			}
 			else
 			{
+				CustomWaveConfig.IsCustomWaveActive = false;
 				ClearMultiplayerGameSession();
 				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
 				FrontEnd_HUD.SetDefenseRatingMode(false);

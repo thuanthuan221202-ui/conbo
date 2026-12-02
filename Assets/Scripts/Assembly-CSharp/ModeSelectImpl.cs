@@ -25,6 +25,7 @@ public class ModeSelectImpl : MonoBehaviour
 
 	private void Start()
 	{
+		CustomWaveConfig.IsCustomWaveActive = false;
 		bool flag = Singleton<Profile>.Instance.JustUnlockedDailyChallenge();
 		smInstance = this;
 		if (flag && !Singleton<Profile>.Instance.DisplayedDailyChallengeUnlock)

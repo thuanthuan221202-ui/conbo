@@ -116,7 +116,7 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		base.Start();
 		SingletonMonoBehaviour<FrontEnd>.Instance.OnEquipScreen = true;
 		mCommonInfoText = base.gameObject.FindChildComponent<GluiText>("Text_Info");
-		if (!Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive() && !Singleton<Profile>.Instance.ChangingDefenseLoadout)
+		if (!CustomWaveConfig.IsCustomWaveActive && !Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive() && !Singleton<Profile>.Instance.ChangingDefenseLoadout)
 		{
 			if (Singleton<Profile>.Instance.inDailyChallenge)
 			{
@@ -229,8 +229,14 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		}
 		else
 		{
+			bool reopenCustomWave = CustomWaveConfig.IsCustomWaveActive;
+			CustomWaveConfig.IsCustomWaveActive = false;
 			ClearPage();
 			GluiActionSender.SendGluiAction("MENU_MAIN_MODESELECT_BACK", base.gameObject, null);
+			if (reopenCustomWave)
+			{
+				CustomWaveMenuOverlay.Open();
+			}
 		}
 	}
 

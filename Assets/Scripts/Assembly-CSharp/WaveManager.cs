@@ -270,6 +270,10 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 
 	public void AddSpecialRewardsToCollectables()
 	{
+		if (CustomWaveConfig.IsCustomWaveActive)
+		{
+			return;
+		}
 		if (waveRootData.Rewards != null && Singleton<Profile>.Instance.GetWaveLevel(mWaveIndex) == 1)
 		{
 			WeakGlobalInstance<CollectableManager>.Instance.GiveResource(ECollectableType.coin, waveRootData.Rewards.coins);
@@ -307,6 +311,10 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 
 	public static WaveSchema GetWaveData(int waveID, WaveType waveType)
 	{
+		if (CustomWaveConfig.IsCustomWaveActive && waveType == WaveType.Wave_SinglePlayer)
+		{
+			return CustomWaveConfig.BuildWaveSchema();
+		}
 		switch (waveType)
 		{
 		case WaveType.Wave_Multiplayer:
@@ -427,6 +435,13 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 
 	private void LoadLevelMultipliers()
 	{
+		if (CustomWaveConfig.IsCustomWaveActive)
+		{
+			mLevelMultipliers.enemiesHealth = CustomWaveConfig.HealthMultiplier;
+			mLevelMultipliers.enemiesDamages = CustomWaveConfig.DamageMultiplier;
+			mLevelMultipliers.drops = 1f;
+			return;
+		}
 		if (Singleton<Profile>.Instance.inDailyChallenge || Singleton<Profile>.Instance.inMultiplayerWave)
 		{
 			return;
@@ -705,7 +720,7 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 			{
 			case CommandType.Spawn:
 				mTotalNumEnemies++;
-				if (Singleton<EnemiesDatabase>.Instance.Contains(data) && !mAllDifferentEnemies.Exists((string element) => element == data))
+				if (Singleton<EnemiesDatabase>.Instance.Contains(data) && !mAllDifferentEnemies.Contains(data))
 				{
 					mAllDifferentEnemies.Add(data);
 				}
@@ -752,7 +767,14 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 
 	public bool HasCorruptionEnemy()
 	{
-		return allDifferentEnemies.Find((string s) => s.Contains("Amanojaku")) != null;
+		for (int i = 0; i < allDifferentEnemies.Count; i++)
+		{
+			if (allDifferentEnemies[i] != null && allDifferentEnemies[i].Contains("Amanojaku"))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public void UnloadData()

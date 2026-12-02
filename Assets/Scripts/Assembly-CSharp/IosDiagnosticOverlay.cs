@@ -115,40 +115,11 @@ public class IosDiagnosticOverlay : MonoBehaviour
 
 	private void OnGUI()
 	{
-		EnsureStyles();
-
-		// Small unobtrusive DBG toggle button in bottom-left corner
-		float dbgW = Mathf.Max(80f, Screen.width * 0.06f);
-		float dbgH = Mathf.Max(40f, Screen.height * 0.055f);
-		if (GUI.Button(new Rect(8f, Screen.height - dbgH - 8f, dbgW, dbgH), debugPanelOpen ? "X" : "DBG", buttonStyle))
-		{
-			debugPanelOpen = !debugPanelOpen;
-		}
-
-		if (debugPanelOpen)
-		{
-			bool inpEn = SingletonMonoBehaviour<InputManager>.Exists && SingletonMonoBehaviour<InputManager>.Instance.InputEnabled;
-			int tc = Input.touchCount;
-			string gInst = (GluiGlobalActionHandler.Instance != null) ? GluiGlobalActionHandler.Instance.GetType().Name : "NULL";
-			string info = "Screen: " + Screen.width + "x" + Screen.height + " | InpEn=" + inpEn + " | Glob=" + gInst
-				+ "\nLastAction: " + lastAction
-				+ "\nTrace: " + lastTrace
-				+ "\nAct: " + lastActionTrace
-				+ (string.IsNullOrEmpty(lastError) ? "" : ("\nErr: " + lastError));
-			float w = Screen.width * 0.92f;
-			float h = Screen.height * 0.34f;
-			Color prev = GUI.color;
-			GUI.color = Color.white;
-			GUI.Box(new Rect(Screen.width * 0.04f, Screen.height * 0.03f, w, h), GUIContent.none, boxStyle);
-			GUI.Label(new Rect(Screen.width * 0.04f + 12f, Screen.height * 0.03f + 10f, w - 24f, h - 20f), info, labelStyle);
-			GUI.color = prev;
-			return;
-		}
-
 		if (!visible || string.IsNullOrEmpty(lastError))
 		{
 			return;
 		}
+		EnsureStyles();
 
 		float ew = Screen.width * 0.94f;
 		float eh = Screen.height * 0.30f;
