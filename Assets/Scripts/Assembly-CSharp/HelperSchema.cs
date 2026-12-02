@@ -114,6 +114,8 @@ public class HelperSchema
 
 	public HelperLevelSchema[] Levels { get; set; }
 
+	public string monsterEnemyId { get; set; }
+
 	public HelperLevelSchema CurLevel
 	{
 		get
@@ -214,6 +216,14 @@ public class HelperSchema
 
 	public Texture2D TryGetHUDIcon()
 	{
+		if (!string.IsNullOrEmpty(monsterEnemyId))
+		{
+			if (HUDIcon == null)
+			{
+				HUDIcon = EnemyPortraitCache.GetCircleBadge(monsterEnemyId);
+			}
+			return HUDIcon;
+		}
 		if (Singleton<Profile>.Instance.GetHelperLevel(id) > Helper.kPlatinumLevel)
 		{
 			return TryGetPlatinumIcon();

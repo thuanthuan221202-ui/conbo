@@ -279,8 +279,10 @@ public class GlobalActions : GluiGlobalActionHandler
 			}
 			else if (selectedGameMode == "Button_Multiplayer")
 			{
+				CustomWaveConfig.IsCustomWaveActive = true;
 				ClearMultiplayerGameSession();
-				CustomWaveMenuOverlay.Open();
+				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
+				FrontEnd_HUD.SetDefenseRatingMode(false);
 			}
 			else
 			{

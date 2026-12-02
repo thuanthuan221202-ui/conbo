@@ -18,6 +18,10 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	private DataBundleTableHandle<HelperSchema> mData;
 
+	private HelperSchema[] mAllHelpersCombined;
+
+	private bool mMonsterAlliesBuilt;
+
 	private string[] mAllIDs;
 
 	private Dictionary<string, CharacterObjectRedirect> characterObjects = new Dictionary<string, CharacterObjectRedirect>();
@@ -36,6 +40,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 	{
 		get
 		{
+			EnsureMonsterAlliesBuilt();
 			return mAllIDs;
 		}
 	}
@@ -44,7 +49,8 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 	{
 		get
 		{
-			return mData.Data;
+			EnsureMonsterAlliesBuilt();
+			return (mAllHelpersCombined != null) ? mAllHelpersCombined : ((mData != null) ? mData.Data : new HelperSchema[0]);
 		}
 	}
 
@@ -90,12 +96,80 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			{
 				helperSchema.Initialize(UdamanTableName);
 			}
+			mAllHelpersCombined = null;
+			mMonsterAlliesBuilt = false;
 			CacheSimpleIDList();
 		}
 	}
 
+	private void EnsureMonsterAlliesBuilt()
+	{
+		if (mMonsterAlliesBuilt || mData == null || mData.Data == null)
+		{
+			return;
+		}
+		if (!Singleton<EnemiesDatabase>.Exists || Singleton<EnemiesDatabase>.Instance.allIDs == null || Singleton<EnemiesDatabase>.Instance.allIDs.Length == 0)
+		{
+			return;
+		}
+		mMonsterAlliesBuilt = true;
+		List<HelperSchema> combined = new List<HelperSchema>(mData.Data);
+		string[] enemyIds = Singleton<EnemiesDatabase>.Instance.allIDs;
+		for (int i = 0; i < enemyIds.Length; i++)
+		{
+			string eid = enemyIds[i];
+			if (string.IsNullOrEmpty(eid))
+			{
+				continue;
+			}
+			EnemySchema es = Singleton<EnemiesDatabase>.Instance[eid];
+			if (es == null || DataBundleRecordKey.IsNullOrEmpty(es.resources) || es.health <= 0)
+			{
+				continue;
+			}
+			float effectiveDmg = Mathf.Max(es.meleeDamage, es.bowDamage);
+			float freq = (es.attackFrequency > 0.1f) ? es.attackFrequency : 1.5f;
+			float dps = effectiveDmg / freq;
+			if (es.exploseOnMelee)
+			{
+				dps *= 0.35f;
+			}
+			float power = es.health * 0.05f + dps * 0.8f + (es.boss ? 25f : 0f) + (es.flying ? 10f : 0f) + (es.exploseOnMelee ? 10f : 0f);
+			int cost = Mathf.Clamp(Mathf.RoundToInt(power / 5f) * 5, 5, 100);
+			float cd = Mathf.Clamp(cost * 0.15f, 2f, 15f);
+
+			HelperSchema hs = new HelperSchema();
+			hs.id = "MonsterAlly_" + es.id;
+			hs.monsterEnemyId = es.id;
+			hs.displayName = !DataBundleRecordKey.IsNullOrEmpty(es.displayName) ? es.displayName : new DataBundleRecordKey();
+			hs.desc = hs.displayName;
+			hs.resources = es.resources;
+			hs.lane = (es.lane != null) ? es.lane : new DataBundleRecordKey();
+			hs.requiredHero = new DataBundleRecordKey();
+			hs.levelMatchOtherHelper = new DataBundleRecordKey();
+			hs.upgradeAchievement = new DataBundleRecordKey();
+			hs.waveToUnlock = 0;
+			hs.availableAtWave = 1000 + cost;
+			hs.resourcesCost = cost;
+			hs.cooldownTimer = cd;
+			hs.attackFrequency = es.attackFrequency;
+			hs.usesBladeWeapon = es.usesBladeWeapon;
+			hs.exploseOnMelee = es.exploseOnMelee;
+			hs.enemyIgnoresMe = es.enemyIgnoresMe;
+			hs.canMeleeFliers = es.canMeleeFliers;
+			hs.blocksHeroMovement = es.blocksHeroMovement;
+			hs.meleeWeaponPrefab = es.meleeWeaponPrefab;
+			hs.rangedWeaponPrefab = es.rangedWeaponPrefab;
+			hs.Levels = null;
+			combined.Add(hs);
+		}
+		mAllHelpersCombined = combined.ToArray();
+		CacheSimpleIDList();
+	}
+
 	public bool Contains(string id)
 	{
+		EnsureMonsterAlliesBuilt();
 		string[] array = mAllIDs;
 		foreach (string strA in array)
 		{
@@ -112,7 +186,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		HelperSchema helperSchema = Seek(helperID);
 		if (helperSchema != null)
 		{
-			if (helperSchema.Levels == null)
+			if (helperSchema.Levels == null || helperSchema.Levels.Length == 0)
 			{
 				return 1;
 			}
@@ -184,6 +258,11 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	private void AddCharacterObjects(string id, string upgradedFrom)
 	{
+		HelperSchema helperSchemaCheck = Seek(id);
+		if (helperSchemaCheck != null && !string.IsNullOrEmpty(helperSchemaCheck.monsterEnemyId))
+		{
+			return;
+		}
 		CharacterObjectRedirect value = null;
 		if (characterObjects.TryGetValue(id, out value))
 		{
@@ -443,10 +522,10 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	private void CacheSimpleIDList()
 	{
-		mAllIDs = new string[mData.Data.Length];
+		HelperSchema[] src = (mAllHelpersCombined != null) ? mAllHelpersCombined : mData.Data;
+		mAllIDs = new string[src.Length];
 		int num = 0;
-		HelperSchema[] data = mData.Data;
-		foreach (HelperSchema helperSchema in data)
+		foreach (HelperSchema helperSchema in src)
 		{
 			mAllIDs[num++] = helperSchema.id;
 		}
@@ -454,10 +533,19 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	private HelperSchema Seek(string helperID)
 	{
-		HelperSchema[] data = mData.Data;
-		foreach (HelperSchema helperSchema in data)
+		if (string.IsNullOrEmpty(helperID))
 		{
-			if (helperSchema.id.Equals(helperID, StringComparison.OrdinalIgnoreCase))
+			return null;
+		}
+		EnsureMonsterAlliesBuilt();
+		HelperSchema[] src = (mAllHelpersCombined != null) ? mAllHelpersCombined : ((mData != null) ? mData.Data : null);
+		if (src == null)
+		{
+			return null;
+		}
+		foreach (HelperSchema helperSchema in src)
+		{
+			if (helperSchema != null && helperSchema.id.Equals(helperID, StringComparison.OrdinalIgnoreCase))
 			{
 				return helperSchema;
 			}
@@ -467,9 +555,10 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	public int SeekIndex(string helperID)
 	{
+		EnsureMonsterAlliesBuilt();
+		HelperSchema[] src = (mAllHelpersCombined != null) ? mAllHelpersCombined : mData.Data;
 		int num = 0;
-		HelperSchema[] data = mData.Data;
-		foreach (HelperSchema helperSchema in data)
+		foreach (HelperSchema helperSchema in src)
 		{
 			if (helperSchema.id.Equals(helperID, StringComparison.OrdinalIgnoreCase))
 			{

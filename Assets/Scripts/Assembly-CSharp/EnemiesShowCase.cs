@@ -59,6 +59,8 @@ public class EnemiesShowCase : WeakGlobalInstance<EnemiesShowCase>
 
 	private int mCurrentWaveNum = -1;
 
+	private int mCustomWaveVersion = -1;
+
 	public bool highlight
 	{
 		get
@@ -103,12 +105,13 @@ public class EnemiesShowCase : WeakGlobalInstance<EnemiesShowCase>
 
 	public void Reload(WaveManager.WaveType waveType, int waveNum)
 	{
-		if (mCurrentWaveType == waveType && mCurrentWaveNum == waveNum)
+		if (mCurrentWaveType == waveType && mCurrentWaveNum == waveNum && (!CustomWaveConfig.IsCustomWaveActive || mCustomWaveVersion == CustomWaveConfig.Version))
 		{
 			return;
 		}
 		mCurrentWaveType = waveType;
 		mCurrentWaveNum = waveNum;
+		mCustomWaveVersion = CustomWaveConfig.Version;
 		Clear();
 		if (mOrigin == null)
 		{

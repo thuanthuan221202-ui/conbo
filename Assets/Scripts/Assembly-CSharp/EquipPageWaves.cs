@@ -42,6 +42,25 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 		mButtonInc_10 = uiParent.FindChildComponent<GluiStandardButtonContainer>("Button_WaveUp_10");
 		mLabel = ((!Singleton<Profile>.Instance.inDailyChallenge) ? uiParent.FindChildComponent<GluiText>("SwapText_Digit") : uiParent.FindChildComponent<GluiText>("SwapText_Title"));
 		mTimesCompleted = uiParent.FindChildComponent<GluiText>("Text_TimesCompleted");
+		if (CustomWaveConfig.IsCustomWaveActive)
+		{
+			if (mButtonDec != null) mButtonDec.gameObject.SetActive(false);
+			if (mButtonInc != null) mButtonInc.gameObject.SetActive(false);
+			if (mButtonDec_10 != null) mButtonDec_10.gameObject.SetActive(false);
+			if (mButtonInc_10 != null) mButtonInc_10.gameObject.SetActive(false);
+			if (mTimesCompleted != null)
+			{
+				mTimesCompleted.Enabled = false;
+				mTimesCompleted.Visible = false;
+			}
+			if (mLabel != null)
+			{
+				mLabel.Enabled = false;
+				mLabel.Visible = false;
+			}
+			CustomWaveMenuOverlay.Open();
+			return;
+		}
 		SelectWave(Singleton<Profile>.Instance.waveToPlay);
 		SetDefaultHero(true);
 		RefreshButtonStates();

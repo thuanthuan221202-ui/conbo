@@ -12,7 +12,7 @@ public class Enemy : Character
 
 	public Enemy(CharacterData data, float zTarget, Vector3 pos, int playerId)
 	{
-		base.isEnemy = true;
+		base.isEnemy = (playerId != 0);
 		base.ownerId = playerId;
 		mIsLeftToRightGameplay = Singleton<PlayModesManager>.Instance.gameDirection == PlayModesManager.GameDirection.LeftToRight;
 		if (playerId != 0)

@@ -41,6 +41,44 @@ public class EquipListController : GluiSimpleCollectionController
 		}
 	}
 
+	private static int CompareHelper(HelperSchema a, HelperSchema b)
+	{
+		if (object.ReferenceEquals(a, b))
+		{
+			return 0;
+		}
+		bool aLocked = a.Locked;
+		bool bLocked = b.Locked;
+		if (aLocked != bLocked)
+		{
+			return aLocked ? 1 : -1;
+		}
+		bool aMon = !string.IsNullOrEmpty(a.monsterEnemyId);
+		bool bMon = !string.IsNullOrEmpty(b.monsterEnemyId);
+		if (aMon != bMon)
+		{
+			return aMon ? 1 : -1;
+		}
+		if (aMon && bMon)
+		{
+			int c = a.resourcesCost.CompareTo(b.resourcesCost);
+			if (c != 0)
+			{
+				return c;
+			}
+			return string.Compare(a.id, b.id, StringComparison.Ordinal);
+		}
+		if (a.waveToUnlock != b.waveToUnlock)
+		{
+			return a.waveToUnlock.CompareTo(b.waveToUnlock);
+		}
+		if (a.availableAtWave != b.availableAtWave)
+		{
+			return a.availableAtWave.CompareTo(b.availableAtWave);
+		}
+		return string.Compare(a.id, b.id, StringComparison.Ordinal);
+	}
+
 	private object[] GetHelpers()
 	{
 		HelperSchema[] allHelpers = Singleton<HelpersDatabase>.Instance.AllHelpers;
@@ -48,24 +86,23 @@ public class EquipListController : GluiSimpleCollectionController
 		HelperSchema[] array = allHelpers;
 		foreach (HelperSchema helperSchema in array)
 		{
-			string text = helperSchema.requiredHero.Key.ToString();
+			string text = (helperSchema.requiredHero != null) ? helperSchema.requiredHero.Key.ToString() : string.Empty;
 			if (!helperSchema.hideInEquip && (string.IsNullOrEmpty(text) || text == Singleton<Profile>.Instance.heroID))
 			{
 				list.Add(helperSchema);
 			}
 		}
-		list.Sort(delegate(HelperSchema a, HelperSchema b)
+		for (int i = 1; i < list.Count; i++)
 		{
-			if (a.Locked == b.Locked)
+			HelperSchema key = list[i];
+			int j = i - 1;
+			while (j >= 0 && CompareHelper(list[j], key) > 0)
 			{
-				if (a.waveToUnlock == b.waveToUnlock)
-				{
-					return a.availableAtWave - b.availableAtWave;
-				}
-				return a.waveToUnlock - b.waveToUnlock;
+				list[j + 1] = list[j];
+				j--;
 			}
-			return a.Locked ? 1 : (-1);
-		});
+			list[j + 1] = key;
+		}
 		mFirstToShow = 0;
 		foreach (HelperSchema item in list)
 		{

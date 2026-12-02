@@ -121,6 +121,10 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 
 	public GameObject GetCharacterObject(string id)
 	{
+		if (id != null && id.StartsWith("MonsterAlly_"))
+		{
+			id = id.Substring("MonsterAlly_".Length);
+		}
 		GameObject value = null;
 		characterObjects.TryGetValue(id, out value);
 		return value;
@@ -128,6 +132,10 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 
 	public string ModelName(string id)
 	{
+		if (id != null && id.StartsWith("MonsterAlly_"))
+		{
+			id = id.Substring("MonsterAlly_".Length);
+		}
 		GameObject characterObject = GetCharacterObject(id);
 		if (characterObject != null)
 		{

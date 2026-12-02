@@ -101,6 +101,10 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 		{
 			HelperSchema helperSchema = (HelperSchema)data;
 			text = StringUtils.GetStringFromStringRef(helperSchema.displayName);
+			if (string.IsNullOrEmpty(text) && !string.IsNullOrEmpty(helperSchema.monsterEnemyId))
+			{
+				text = helperSchema.monsterEnemyId;
+			}
 			num = (int)helperSchema.resourcesCost;
 			if (Singleton<Profile>.Instance.GetGoldenHelperUnlocked(helperSchema.id))
 			{

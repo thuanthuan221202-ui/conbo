@@ -5,6 +5,8 @@ public static class CustomWaveConfig
 {
 	public static bool IsCustomWaveActive;
 
+	public static int Version = 1;
+
 	public static string SelectedScene = "MountainOutlook";
 
 	public static float HealthMultiplier = 1f;
@@ -59,6 +61,7 @@ public static class CustomWaveConfig
 		{
 			EnemyCounts[enemyId] = Mathf.Min(count, 99);
 		}
+		Version++;
 	}
 
 	public static int GetTotalEnemies()

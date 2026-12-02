@@ -61,6 +61,14 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 
 	private GameObject mEnemyInfoPanel;
 
+	public bool IsShowingEnemyInfo
+	{
+		get
+		{
+			return mEnemyInfoPanel != null && mEnemyInfoPanel.activeInHierarchy;
+		}
+	}
+
 	public object commonInfoDisplay
 	{
 		get
@@ -80,7 +88,19 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 			}
 			else if (value is HelperSchema)
 			{
-				mCommonInfoText.Text = StringUtils.GetStringFromStringRef(((HelperSchema)value).desc);
+				HelperSchema hs = (HelperSchema)value;
+				if (!string.IsNullOrEmpty(hs.monsterEnemyId) && Singleton<EnemiesDatabase>.Exists && Singleton<EnemiesDatabase>.Instance[hs.monsterEnemyId] != null)
+				{
+					EnemySchema es = Singleton<EnemiesDatabase>.Instance[hs.monsterEnemyId];
+					string mName = StringUtils.GetStringFromStringRef(hs.displayName);
+					if (string.IsNullOrEmpty(mName)) mName = es.id;
+					int dmg = Mathf.Max(es.meleeDamage, es.bowDamage);
+					mCommonInfoText.Text = mName + "  |  HP: " + es.health + "  |  DMG: " + dmg + "  |  Triệu hồi: " + (int)hs.resourcesCost;
+				}
+				else
+				{
+					mCommonInfoText.Text = StringUtils.GetStringFromStringRef(hs.desc);
+				}
 			}
 			else if (value is AbilitySchema)
 			{
@@ -116,7 +136,7 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		base.Start();
 		SingletonMonoBehaviour<FrontEnd>.Instance.OnEquipScreen = true;
 		mCommonInfoText = base.gameObject.FindChildComponent<GluiText>("Text_Info");
-		if (!CustomWaveConfig.IsCustomWaveActive && !Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive() && !Singleton<Profile>.Instance.ChangingDefenseLoadout)
+		if (!Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive() && !Singleton<Profile>.Instance.ChangingDefenseLoadout)
 		{
 			if (Singleton<Profile>.Instance.inDailyChallenge)
 			{
@@ -173,6 +193,7 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 
 	private void OnDestroy()
 	{
+		CustomWaveMenuOverlay.Close();
 		if (!ApplicationUtilities.HasShutdown)
 		{
 			Singleton<Profile>.Instance.ChangingDefenseLoadout = false;
@@ -229,14 +250,10 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		}
 		else
 		{
-			bool reopenCustomWave = CustomWaveConfig.IsCustomWaveActive;
+			CustomWaveMenuOverlay.Close();
 			CustomWaveConfig.IsCustomWaveActive = false;
 			ClearPage();
 			GluiActionSender.SendGluiAction("MENU_MAIN_MODESELECT_BACK", base.gameObject, null);
-			if (reopenCustomWave)
-			{
-				CustomWaveMenuOverlay.Open();
-			}
 		}
 	}
 
@@ -273,6 +290,7 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 
 	private void GoStore()
 	{
+		CustomWaveMenuOverlay.Close();
 		ClearPage();
 		GluiActionSender.SendGluiAction("MENU_MAIN_STORE_BACK", base.gameObject, null);
 	}
@@ -304,6 +322,10 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		if (pageIndex == mActivePageIndex)
 		{
 			return;
+		}
+		if (pageIndex != 0)
+		{
+			CustomWaveMenuOverlay.Close();
 		}
 		bool flag = pageIndex > mActivePageIndex;
 		if (mActivePageUI != null)

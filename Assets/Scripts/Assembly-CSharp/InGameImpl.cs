@@ -477,7 +477,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 				}
 			}
 		}
-		if (Singleton<Profile>.Instance.GetSelectedAbilities().Contains("DivineIntervention") && Singleton<Profile>.Instance.GetSelectedHelpers().FindIndex((string s) => !Singleton<HelpersDatabase>.Instance[s].unique) < 0)
+		if (Singleton<Profile>.Instance.GetSelectedAbilities().Contains("DivineIntervention") && Singleton<Profile>.Instance.GetSelectedHelpers().FindIndex((string s) => Singleton<HelpersDatabase>.Instance[s] != null && !Singleton<HelpersDatabase>.Instance[s].unique) < 0)
 		{
 			helpersToLoad.Add("Farmer");
 		}
@@ -626,6 +626,14 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 				{
 					allEnemyKeys.Add(swapSchema.swapTo.Key.ToString());
 				}
+			}
+		}
+		foreach (string selHelper in Singleton<Profile>.Instance.GetSelectedHelpers())
+		{
+			HelperSchema hs = Singleton<HelpersDatabase>.Instance[selHelper];
+			if (hs != null && !string.IsNullOrEmpty(hs.monsterEnemyId) && !allEnemyKeys.Contains(hs.monsterEnemyId))
+			{
+				allEnemyKeys.Add(hs.monsterEnemyId);
 			}
 		}
 		Singleton<EnemiesDatabase>.Instance.LoadInGameData(allEnemyKeys);

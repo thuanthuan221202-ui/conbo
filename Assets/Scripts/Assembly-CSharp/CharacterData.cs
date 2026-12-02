@@ -202,6 +202,19 @@ public class CharacterData
 
 	private void Load(HelperSchema data, int level)
 	{
+		if (!string.IsNullOrEmpty(data.monsterEnemyId) && Singleton<EnemiesDatabase>.Exists && Singleton<EnemiesDatabase>.Instance[data.monsterEnemyId] != null)
+		{
+			Load(Singleton<EnemiesDatabase>.Instance[data.monsterEnemyId]);
+			id = data.id;
+			displayName = data.displayName;
+			HUDIcon = data.TryGetHUDIcon();
+			championIcon = null;
+			leadershipCost = new Leadership.LeadershipCost(data.resourcesCost);
+			currentCooldown = data.cooldownTimer;
+			totalCooldown = data.cooldownTimer;
+			isEnemy = true;
+			return;
+		}
 		HelperLevelSchema level2 = data.GetLevel(level);
 		id = data.id;
 		displayName = data.displayName;

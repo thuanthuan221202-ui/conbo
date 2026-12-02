@@ -118,6 +118,10 @@ public class InputCrawler : MonoBehaviour
 			InputEvent item = batch[i];
 			try
 			{
+				if (CustomWaveMenuOverlay.IsBlockingScreenPoint(item.Position))
+				{
+					continue;
+				}
 				if (SendCallbackOnNewEvent(item))
 				{
 					continue;
