@@ -45,7 +45,7 @@ Shader "Griptonite/Texture/ABLEND/Diffuse_VCOL"
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.uv = TRANSFORM_TEX(v.texcoord, _MainTex);
                 float3 worldN = UnityObjectToWorldNormal(v.normal);
-                float ndl = saturate(dot(worldN, normalize(_WorldSpaceLightPos0.xyz)));
+                float ndl = saturate(dot(worldN, normalize(_WorldSpaceLightPos0.xyz + float3(0.0, 0.0001, 0.0))));
                 fixed3 amb = max(UNITY_LIGHTMODEL_AMBIENT.rgb, fixed3(0.45, 0.45, 0.45));
                 o.lit = saturate(amb * (0.78 + 0.28 * ndl));
                 return o;

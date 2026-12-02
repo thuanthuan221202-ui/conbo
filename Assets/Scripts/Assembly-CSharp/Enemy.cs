@@ -46,6 +46,10 @@ public class Enemy : Character
 			}
 		}
 		base.controlledObject.SetActive(true);
+		if (!string.IsNullOrEmpty(data.enemyHeroId))
+		{
+			ApplyHeroEnemyMaterial(data.enemyHeroId);
+		}
 		if (!string.IsNullOrEmpty(Singleton<Profile>.Instance.playModeSubSection))
 		{
 			SoundThemePlayer component = base.controlledObject.GetComponent<SoundThemePlayer>();
@@ -91,6 +95,33 @@ public class Enemy : Character
 		bool enemyFacing = !data.usesHeroModelFacing;
 		SetMirroredSkeleton((mIsLeftToRightGameplay && enemyFacing) || (!mIsLeftToRightGameplay && !enemyFacing));
 		SetDefaultFacing();
+	}
+
+	private void ApplyHeroEnemyMaterial(string heroId)
+	{
+		if (base.controlledObject == null || string.IsNullOrEmpty(heroId))
+		{
+			return;
+		}
+		GameObject modelObj = (base.controller != null && base.controller.animPlayer != null && base.controller.animPlayer.jointAnimation != null)
+			? base.controller.animPlayer.jointAnimation.gameObject
+			: base.controlledObject;
+		Renderer rend = modelObj.GetComponentInChildren<Renderer>();
+		if (rend == null)
+		{
+			return;
+		}
+		string key = Hero.MaterialKey(heroId, 0);
+		DataBundleRecordHandle<MaterialLookupSchema> matHandle = new DataBundleRecordHandle<MaterialLookupSchema>(new DataBundleRecordKey(key));
+		matHandle.Load(null);
+		if (matHandle.Data != null && matHandle.Data.material != null)
+		{
+			Material mat = SchemaFieldAdapter.Deserialize(matHandle.Data.material);
+			if (mat != null)
+			{
+				rend.sharedMaterial = SchemaFieldAdapter.Deserialize(mat);
+			}
+		}
 	}
 
 	public override void Update()

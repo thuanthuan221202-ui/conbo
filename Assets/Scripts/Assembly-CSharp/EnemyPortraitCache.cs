@@ -76,6 +76,21 @@ public static class EnemyPortraitCache
 				return hs.icon;
 			}
 		}
+		if (enemyId.StartsWith("EnemyAlly_") && Singleton<HelpersDatabase>.Exists)
+		{
+			HelperSchema helper = Singleton<HelpersDatabase>.Instance[enemyId.Substring("EnemyAlly_".Length)];
+			if (helper != null)
+			{
+				if (helper.HUDIcon != null)
+				{
+					return helper.HUDIcon;
+				}
+				if (helper.championIcon != null)
+				{
+					return helper.championIcon;
+				}
+			}
+		}
 		Texture2D cached;
 		if (rawPortraits.TryGetValue(enemyId, out cached) && cached != null)
 		{

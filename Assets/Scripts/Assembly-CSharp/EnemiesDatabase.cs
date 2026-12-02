@@ -11,7 +11,11 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 
 	private Dictionary<string, EnemySchema> mHeroEnemies = new Dictionary<string, EnemySchema>();
 
+	private Dictionary<string, DataBundleRecordHandle<CharacterSchema>> mCustomCharHandles = new Dictionary<string, DataBundleRecordHandle<CharacterSchema>>();
+
 	private bool mHeroEnemiesBuilt;
+
+	private bool mAllyEnemiesBuilt;
 
 	public string[] allIDs
 	{
@@ -51,7 +55,9 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 	{
 		mData.Clear();
 		mHeroEnemies.Clear();
+		mCustomCharHandles.Clear();
 		mHeroEnemiesBuilt = false;
+		mAllyEnemiesBuilt = false;
 		if (DataBundleRuntime.Instance == null || !DataBundleRuntime.Instance.Initialized)
 		{
 			return;
@@ -66,92 +72,175 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 
 	private void EnsureHeroEnemiesBuilt()
 	{
-		if (mHeroEnemiesBuilt)
+		bool addedAny = false;
+		if (!mHeroEnemiesBuilt && Singleton<HeroesDatabase>.Exists && Singleton<HeroesDatabase>.Instance.AllHeroes != null && Singleton<HeroesDatabase>.Instance.AllHeroes.Count > 0)
 		{
-			return;
-		}
-		if (!Singleton<HeroesDatabase>.Exists || Singleton<HeroesDatabase>.Instance.AllHeroes == null || Singleton<HeroesDatabase>.Instance.AllHeroes.Count == 0)
-		{
-			return;
-		}
-		mHeroEnemiesBuilt = true;
-		List<DataBundleRecordHandle<HeroSchema>> heroes = Singleton<HeroesDatabase>.Instance.AllHeroes;
-		for (int i = 0; i < heroes.Count; i++)
-		{
-			HeroSchema hs = (heroes[i] != null) ? heroes[i].Data : null;
-			if (hs == null || DataBundleRecordKey.IsNullOrEmpty(hs.resources))
+			mHeroEnemiesBuilt = true;
+			List<DataBundleRecordHandle<HeroSchema>> heroes = Singleton<HeroesDatabase>.Instance.AllHeroes;
+			for (int i = 0; i < heroes.Count; i++)
 			{
-				continue;
-			}
-			int hLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetHeroLevel(hs.id)) : 3;
-			int wLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetMeleeWeaponLevel(hs.id)) : 3;
-			int bLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetRangedWeaponLevel(hs.id)) : 3;
-			hs.LoadCachedResources(wLvl, bLvl, 1, true);
+				HeroSchema hs = (heroes[i] != null) ? heroes[i].Data : null;
+				if (hs == null || hs.disabled || DataBundleRecordKey.IsNullOrEmpty(hs.resources))
+				{
+					continue;
+				}
+				int hLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetHeroLevel(hs.id)) : 3;
+				int wLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetMeleeWeaponLevel(hs.id)) : 3;
+				int bLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetRangedWeaponLevel(hs.id)) : 3;
+				hs.LoadCachedResources(wLvl, bLvl, 1, true);
 
-			EnemySchema es = new EnemySchema();
-			es.id = "EnemyHero_" + hs.id;
-			es.enemyHeroId = hs.id;
-			es.displayName = hs.displayName;
-			es.resources = hs.resources;
-			es.boss = true;
-			es.health = Mathf.Max(200, Mathf.RoundToInt(hs.MaxHealth(hLvl)));
-			HeroLevelSchema hl = (hs.Levels != null && hs.Levels.Length > 0) ? hs.GetLevel(hLvl) : null;
-			es.speedMin = (hl != null && hl.speed > 0f) ? hl.speed : 2.5f;
-			es.speedMax = es.speedMin;
-			es.canMeleeFliers = hs.canMeleeFliers;
-			es.blocksHeroMovement = true;
-			es.previewScale = 1f;
-			es.lane = new DataBundleRecordKey("Lane.any");
-			if (hs.MeleeWeapon != null && hs.MeleeWeapon.Levels != null && hs.MeleeWeapon.Levels.Length > 0)
-			{
-				WeaponLevelSchema ml = hs.MeleeWeapon.GetLevel(wLvl);
-				es.meleeRange = ml.attackRange;
-				es.meleeDamage = Mathf.RoundToInt(hs.MeleeWeapon.Damage(wLvl));
-				es.attackFrequency = (ml.attackFrequency > 0.1f) ? ml.attackFrequency : 1.0f;
-				es.knockbackPower = ml.knockbackPower;
-				es.usesBladeWeapon = hs.MeleeWeapon.isBladeWeapon;
-				es.meleeWeaponPrefab = ml.prefab;
+				EnemySchema es = new EnemySchema();
+				es.id = "EnemyHero_" + hs.id;
+				es.enemyHeroId = hs.id;
+				es.displayName = hs.displayName;
+				es.resources = hs.resources;
+				es.boss = true;
+				es.health = Mathf.Max(200, Mathf.RoundToInt(hs.MaxHealth(hLvl)));
+				HeroLevelSchema hl = (hs.Levels != null && hs.Levels.Length > 0) ? hs.GetLevel(hLvl) : null;
+				es.speedMin = (hl != null && hl.speed > 0f) ? hl.speed : 2.5f;
+				es.speedMax = es.speedMin;
+				es.canMeleeFliers = hs.canMeleeFliers;
+				es.blocksHeroMovement = true;
+				es.previewScale = 1f;
+				es.lane = new DataBundleRecordKey("Lane.any");
+				if (hs.MeleeWeapon != null && hs.MeleeWeapon.Levels != null && hs.MeleeWeapon.Levels.Length > 0)
+				{
+					WeaponLevelSchema ml = hs.MeleeWeapon.GetLevel(wLvl);
+					es.meleeRange = ml.attackRange;
+					es.meleeDamage = Mathf.RoundToInt(hs.MeleeWeapon.Damage(wLvl));
+					es.attackFrequency = (ml.attackFrequency > 0.1f) ? ml.attackFrequency : 1.0f;
+					es.knockbackPower = ml.knockbackPower;
+					es.usesBladeWeapon = hs.MeleeWeapon.isBladeWeapon;
+					es.meleeWeaponPrefab = ml.prefab;
+				}
+				else
+				{
+					es.meleeRange = 1.5f;
+					es.meleeDamage = 40;
+					es.attackFrequency = 1.0f;
+				}
+				if (hs.RangedWeapon != null && hs.RangedWeapon.Levels != null && hs.RangedWeapon.Levels.Length > 0)
+				{
+					WeaponLevelSchema rl = hs.RangedWeapon.GetLevel(bLvl);
+					es.bowRange = rl.attackRange;
+					es.bowDamage = Mathf.RoundToInt(hs.RangedWeapon.Damage(bLvl));
+					es.rangedWeaponPrefab = rl.prefab;
+					es.projectile = rl.projectile;
+				}
+				mHeroEnemies[es.id] = es;
+				addedAny = true;
 			}
-			else
-			{
-				es.meleeRange = 1.5f;
-				es.meleeDamage = 40;
-				es.attackFrequency = 1.0f;
-			}
-			if (hs.RangedWeapon != null && hs.RangedWeapon.Levels != null && hs.RangedWeapon.Levels.Length > 0)
-			{
-				WeaponLevelSchema rl = hs.RangedWeapon.GetLevel(bLvl);
-				es.bowRange = rl.attackRange;
-				es.bowDamage = Mathf.RoundToInt(hs.RangedWeapon.Damage(bLvl));
-				es.rangedWeaponPrefab = rl.prefab;
-				es.projectile = rl.projectile;
-			}
-			mHeroEnemies[es.id] = es;
 		}
-		CacheSimpleIDList();
+
+		if (!mAllyEnemiesBuilt && Singleton<HelpersDatabase>.Exists)
+		{
+			HelperSchema[] rawHelpers = Singleton<HelpersDatabase>.Instance.RawHelpers;
+			if (rawHelpers != null && rawHelpers.Length > 0)
+			{
+				mAllyEnemiesBuilt = true;
+				for (int i = 0; i < rawHelpers.Length; i++)
+				{
+					HelperSchema h = rawHelpers[i];
+					if (h == null || h.isMount || !string.IsNullOrEmpty(h.monsterEnemyId) || DataBundleRecordKey.IsNullOrEmpty(h.resources) || h.Levels == null || h.Levels.Length == 0)
+					{
+						continue;
+					}
+					int lvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetHelperLevel(h.id)) : 3;
+					HelperLevelSchema hl = h.GetLevel(lvl);
+					if (hl == null || hl.health <= 0)
+					{
+						continue;
+					}
+					EnemySchema es = new EnemySchema();
+					es.id = "EnemyAlly_" + h.id;
+					es.enemyAllyId = h.id;
+					es.displayName = h.displayName;
+					es.resources = h.resources;
+					es.boss = h.unique;
+					es.health = hl.health;
+					es.speedMin = (hl.speedMin > 0f) ? hl.speedMin : 2.0f;
+					es.speedMax = (hl.speedMax > 0f) ? hl.speedMax : es.speedMin;
+					es.meleeRange = hl.meleeRange;
+					es.meleeDamage = hl.meleeDamage;
+					es.bowRange = hl.bowRange;
+					es.bowDamage = hl.bowDamage;
+					es.attackFrequency = (h.attackFrequency > 0.1f) ? h.attackFrequency : 1.2f;
+					es.knockbackPower = hl.knockbackPower;
+					es.knockbackResistance = hl.knockbackResistance;
+					es.usesBladeWeapon = h.usesBladeWeapon;
+					es.exploseOnMelee = h.exploseOnMelee;
+					es.canMeleeFliers = h.canMeleeFliers;
+					es.blocksHeroMovement = h.blocksHeroMovement;
+					es.meleeWeaponPrefab = h.meleeWeaponPrefab;
+					es.rangedWeaponPrefab = h.rangedWeaponPrefab;
+					es.projectile = hl.projectile;
+					es.lane = !DataBundleRecordKey.IsNullOrEmpty(h.lane) ? h.lane : new DataBundleRecordKey("Lane.any");
+					es.previewScale = 1f;
+					mHeroEnemies[es.id] = es;
+					addedAny = true;
+				}
+			}
+		}
+
+		if (addedAny)
+		{
+			CacheSimpleIDList();
+		}
 	}
 
-	private void SyncHeroEnemyWeapons(EnemySchema es)
+	private void EnsureCustomCharLoaded(EnemySchema es, DataBundleResourceGroup groupToLoad)
 	{
-		if (es == null || string.IsNullOrEmpty(es.enemyHeroId) || !Singleton<HeroesDatabase>.Exists)
+		if (es == null || DataBundleRecordKey.IsNullOrEmpty(es.resources))
 		{
 			return;
 		}
-		HeroSchema hs = Singleton<HeroesDatabase>.Instance[es.enemyHeroId];
-		if (hs == null)
+		DataBundleRecordHandle<CharacterSchema> handle;
+		if (!mCustomCharHandles.TryGetValue(es.id, out handle) || handle == null)
+		{
+			handle = new DataBundleRecordHandle<CharacterSchema>(es.resources);
+			mCustomCharHandles[es.id] = handle;
+		}
+		if ((handle.LoadedGroup & groupToLoad) == 0)
+		{
+			handle.Load(groupToLoad, true, null);
+		}
+	}
+
+	private void SyncHeroEnemyWeapons(EnemySchema es, DataBundleResourceGroup groupToLoad)
+	{
+		if (es == null)
 		{
 			return;
 		}
-		int wLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetMeleeWeaponLevel(hs.id)) : 3;
-		int bLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetRangedWeaponLevel(hs.id)) : 3;
-		Singleton<HeroesDatabase>.Instance.LoadInGameData(hs.id, 0);
-		if (hs.MeleeWeapon != null && hs.MeleeWeapon.Levels != null && hs.MeleeWeapon.Levels.Length > 0)
+		if (!string.IsNullOrEmpty(es.enemyHeroId) && Singleton<HeroesDatabase>.Exists)
 		{
-			es.meleeWeaponPrefab = hs.MeleeWeapon.GetLevel(wLvl).prefab;
+			HeroSchema hs = Singleton<HeroesDatabase>.Instance[es.enemyHeroId];
+			if (hs != null)
+			{
+				int wLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetMeleeWeaponLevel(hs.id)) : 3;
+				int bLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetRangedWeaponLevel(hs.id)) : 3;
+				Singleton<HeroesDatabase>.Instance.LoadInGameData(hs.id, 0);
+				if (hs.MeleeWeapon != null && hs.MeleeWeapon.Levels != null && hs.MeleeWeapon.Levels.Length > 0)
+				{
+					es.meleeWeaponPrefab = hs.MeleeWeapon.GetLevel(wLvl).prefab;
+				}
+				if (hs.RangedWeapon != null && hs.RangedWeapon.Levels != null && hs.RangedWeapon.Levels.Length > 0)
+				{
+					es.rangedWeaponPrefab = hs.RangedWeapon.GetLevel(bLvl).prefab;
+				}
+			}
+			EnsureCustomCharLoaded(es, groupToLoad);
 		}
-		if (hs.RangedWeapon != null && hs.RangedWeapon.Levels != null && hs.RangedWeapon.Levels.Length > 0)
+		else if (!string.IsNullOrEmpty(es.enemyAllyId) && Singleton<HelpersDatabase>.Exists)
 		{
-			es.rangedWeaponPrefab = hs.RangedWeapon.GetLevel(bLvl).prefab;
+			Singleton<HelpersDatabase>.Instance.LoadInGameData(es.enemyAllyId);
+			HelperSchema helper = Singleton<HelpersDatabase>.Instance[es.enemyAllyId];
+			if (helper != null)
+			{
+				es.meleeWeaponPrefab = helper.meleeWeaponPrefab;
+				es.rangedWeaponPrefab = helper.rangedWeaponPrefab;
+			}
+			EnsureCustomCharLoaded(es, groupToLoad);
 		}
 	}
 
@@ -167,10 +256,11 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 	public void LoadInGameData(string id)
 	{
 		EnsureHeroEnemiesBuilt();
+		DataBundleResourceGroup dataBundleResourceGroup = ((!WeakGlobalMonoBehavior<InGameImpl>.Exists) ? DataBundleResourceGroup.Preview : DataBundleResourceGroup.InGame);
 		EnemySchema heroEs;
 		if (mHeroEnemies.TryGetValue(id, out heroEs))
 		{
-			SyncHeroEnemyWeapons(heroEs);
+			SyncHeroEnemyWeapons(heroEs, dataBundleResourceGroup);
 			if (WeakGlobalMonoBehavior<InGameImpl>.Exists && !characterObjects.ContainsKey(id))
 			{
 				GameObject go = CharacterSchema.Deserialize(heroEs.resources);
@@ -179,7 +269,6 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 			}
 			return;
 		}
-		DataBundleResourceGroup dataBundleResourceGroup = ((!WeakGlobalMonoBehavior<InGameImpl>.Exists) ? DataBundleResourceGroup.Preview : DataBundleResourceGroup.InGame);
 		if ((mData[id].LoadedGroup & dataBundleResourceGroup) == 0)
 		{
 			mData[id].Load(dataBundleResourceGroup, true, null);
@@ -207,6 +296,14 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 				value.UnloadExcept(DataBundleResourceGroup.FrontEnd);
 			}
 		}
+		foreach (string id in ids)
+		{
+			EnemySchema heroEs;
+			if (mHeroEnemies.TryGetValue(id, out heroEs))
+			{
+				SyncHeroEnemyWeapons(heroEs, groupToLoad);
+			}
+		}
 		if (!WeakGlobalMonoBehavior<InGameImpl>.Exists)
 		{
 			return;
@@ -216,7 +313,6 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 			EnemySchema heroEs;
 			if (mHeroEnemies.TryGetValue(id, out heroEs))
 			{
-				SyncHeroEnemyWeapons(heroEs);
 				GameObject hGo = CharacterSchema.Deserialize(heroEs.resources);
 				hGo.SetActive(false);
 				characterObjects[id] = hGo;
@@ -243,6 +339,14 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 			value.Unload();
 		}
 		characterObjects.Clear();
+		foreach (DataBundleRecordHandle<CharacterSchema> h in mCustomCharHandles.Values)
+		{
+			if (h != null)
+			{
+				h.Unload();
+			}
+		}
+		mCustomCharHandles.Clear();
 	}
 
 	public bool Contains(string id)

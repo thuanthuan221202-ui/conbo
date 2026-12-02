@@ -111,7 +111,10 @@ public class CharacterSchema
 				if (componentInChildren != null)
 				{
 					Material sharedMaterial = schema.material;
-					componentInChildren.sharedMaterial = sharedMaterial;
+					if (sharedMaterial != null)
+					{
+						componentInChildren.sharedMaterial = sharedMaterial;
+					}
 				}
 			}
 			TaggedAnimPlayer component = gameObject.GetComponent<TaggedAnimPlayer>();

@@ -114,6 +114,10 @@ public class CharacterData
 
 	public bool isDualWieldMelee;
 
+	public string enemyHeroId;
+
+	public string enemyAllyId;
+
 	public bool isMount;
 
 	public bool isMounted;
@@ -288,6 +292,7 @@ public class CharacterData
 		record = data.resources;
 		if (!string.IsNullOrEmpty(data.enemyHeroId))
 		{
+			enemyHeroId = data.enemyHeroId;
 			usesHeroModelFacing = true;
 			if (Singleton<HeroesDatabase>.Exists && Singleton<HeroesDatabase>.Instance[data.enemyHeroId] != null)
 			{
@@ -297,6 +302,11 @@ public class CharacterData
 					isDualWieldMelee = true;
 				}
 			}
+		}
+		else if (!string.IsNullOrEmpty(data.enemyAllyId))
+		{
+			enemyAllyId = data.enemyAllyId;
+			usesHeroModelFacing = true;
 		}
 		health = data.health;
 		speedMin = (baseSpeedMin = data.speedMin);

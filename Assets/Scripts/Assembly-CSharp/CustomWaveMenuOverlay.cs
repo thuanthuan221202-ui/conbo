@@ -49,6 +49,8 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 	private GUIStyle pmActiveBtnStyle;
 	private GUIStyle rowBgStyle;
 	private GUIStyle rowSelBgStyle;
+	private GUIStyle vScrollBarStyle;
+	private GUIStyle vScrollThumbStyle;
 	private int lastScreenH;
 
 	public static bool IsOpen
@@ -160,39 +162,33 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		mapPreviews = new Texture2D[CustomWaveConfig.AvailableScenes.Length];
 		Color[] skyTops = new Color[]
 		{
-			new Color(0.24f, 0.56f, 0.85f),
-			new Color(0.06f, 0.08f, 0.22f),
+			new Color(0.45f, 0.18f, 0.14f),
 			new Color(0.32f, 0.68f, 0.88f),
 			new Color(0.08f, 0.12f, 0.28f),
 			new Color(0.75f, 0.48f, 0.24f),
 			new Color(0.14f, 0.09f, 0.26f),
 			new Color(0.28f, 0.60f, 0.82f),
-			new Color(0.05f, 0.09f, 0.20f),
-			new Color(0.45f, 0.18f, 0.14f)
+			new Color(0.05f, 0.09f, 0.20f)
 		};
 		Color[] skyBots = new Color[]
 		{
-			new Color(0.75f, 0.88f, 0.96f),
-			new Color(0.18f, 0.22f, 0.42f),
+			new Color(0.78f, 0.42f, 0.22f),
 			new Color(0.84f, 0.92f, 0.85f),
 			new Color(0.15f, 0.24f, 0.40f),
 			new Color(0.95f, 0.78f, 0.52f),
 			new Color(0.26f, 0.18f, 0.42f),
 			new Color(0.80f, 0.90f, 0.95f),
-			new Color(0.12f, 0.20f, 0.35f),
-			new Color(0.78f, 0.42f, 0.22f)
+			new Color(0.12f, 0.20f, 0.35f)
 		};
 		Color[] groundCols = new Color[]
 		{
-			new Color(0.26f, 0.42f, 0.20f),
-			new Color(0.10f, 0.16f, 0.14f),
+			new Color(0.30f, 0.20f, 0.15f),
 			new Color(0.36f, 0.54f, 0.24f),
 			new Color(0.12f, 0.22f, 0.18f),
 			new Color(0.38f, 0.32f, 0.26f),
 			new Color(0.16f, 0.14f, 0.22f),
-			new Color(0.32f, 0.40f, 0.24f),
-			new Color(0.12f, 0.16f, 0.20f),
-			new Color(0.30f, 0.20f, 0.15f)
+			new Color(0.32f, 0.40f, 0.48f),
+			new Color(0.12f, 0.16f, 0.24f)
 		};
 
 		int w = 128;
@@ -343,6 +339,17 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 
 		rowSelBgStyle = new GUIStyle(GUI.skin.box);
 		rowSelBgStyle.normal.background = MakeTex(new Color(0.96f, 0.85f, 0.52f, 1f));
+
+		float scrollBarW = Mathf.Max(40f, Screen.width * 0.038f);
+		vScrollBarStyle = new GUIStyle(GUI.skin.verticalScrollbar);
+		vScrollBarStyle.fixedWidth = scrollBarW;
+		vScrollBarStyle.normal.background = MakeTex(new Color(0.24f, 0.12f, 0.07f, 0.92f));
+
+		vScrollThumbStyle = new GUIStyle(GUI.skin.verticalScrollbarThumb);
+		vScrollThumbStyle.fixedWidth = scrollBarW;
+		vScrollThumbStyle.normal.background = MakeTex(new Color(0.88f, 0.62f, 0.14f, 1f));
+		vScrollThumbStyle.hover.background = MakeTex(new Color(0.96f, 0.72f, 0.20f, 1f));
+		vScrollThumbStyle.active.background = MakeTex(new Color(1f, 0.80f, 0.28f, 1f));
 	}
 
 	private void ReloadShowcase()
@@ -589,14 +596,23 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		}
 
 		Rect viewRect = new Rect(x, y + topBarH + 6f, w, h - topBarH - 6f);
+		float scrollBarW = (vScrollBarStyle != null) ? vScrollBarStyle.fixedWidth : 40f;
 		float rowH = Mathf.Max(58f, Screen.height * 0.088f);
 		int eCount = (cachedEnemyIds != null) ? cachedEnemyIds.Count : 0;
 		float contentH = eCount * (rowH + 6f);
 
-		HandleTouchDragScroll(viewRect, contentH - viewRect.height);
+		Rect dragRect = new Rect(viewRect.x, viewRect.y, viewRect.width - scrollBarW - 6f, viewRect.height);
+		HandleTouchDragScroll(dragRect, contentH - viewRect.height);
 
-		enemyScrollPos = GUI.BeginScrollView(viewRect, enemyScrollPos, new Rect(0f, 0f, w - 20f, contentH));
-		float ew = w - 22f;
+		GUIStyle prevThumb = GUI.skin.verticalScrollbarThumb;
+		GUIStyle prevUp = GUI.skin.verticalScrollbarUpButton;
+		GUIStyle prevDown = GUI.skin.verticalScrollbarDownButton;
+		GUI.skin.verticalScrollbarThumb = vScrollThumbStyle;
+		GUI.skin.verticalScrollbarUpButton = GUIStyle.none;
+		GUI.skin.verticalScrollbarDownButton = GUIStyle.none;
+
+		float ew = w - scrollBarW - 10f;
+		enemyScrollPos = GUI.BeginScrollView(viewRect, enemyScrollPos, new Rect(0f, 0f, ew, contentH), false, true, GUIStyle.none, vScrollBarStyle);
 		float iconSz = rowH - 8f;
 		float pmW = Mathf.Max(70f, ew * 0.085f);
 		float cntW = Mathf.Max(60f, ew * 0.07f);
@@ -628,7 +644,8 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 				GUI.Box(new Rect(6f, ey + 4f, iconSz, iconSz), "...", darkCardStyle);
 			}
 
-			string display = (id.StartsWith("EnemyHero_") ? "[HERO] " : (isBoss ? "[BOSS] " : "")) + name;
+			string prefix = id.StartsWith("EnemyHero_") ? "[HERO] " : (id.StartsWith("EnemyAlly_") ? "[PHE TA] " : (isBoss ? "[BOSS] " : ""));
+			string display = prefix + name;
 			GUI.Label(new Rect(nameX, ey, nameW, rowH), display, darkLabelStyle);
 
 			float bx = nameX + nameW + 6f;
@@ -647,5 +664,9 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			}
 		}
 		GUI.EndScrollView();
+
+		GUI.skin.verticalScrollbarThumb = prevThumb;
+		GUI.skin.verticalScrollbarUpButton = prevUp;
+		GUI.skin.verticalScrollbarDownButton = prevDown;
 	}
 }

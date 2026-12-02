@@ -45,6 +45,14 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		}
 	}
 
+	public HelperSchema[] RawHelpers
+	{
+		get
+		{
+			return (mData != null && mData.Data != null) ? mData.Data : new HelperSchema[0];
+		}
+	}
+
 	public HelperSchema[] AllHelpers
 	{
 		get
@@ -118,7 +126,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		for (int i = 0; i < enemyIds.Length; i++)
 		{
 			string eid = enemyIds[i];
-			if (string.IsNullOrEmpty(eid) || eid.StartsWith("EnemyHero_"))
+			if (string.IsNullOrEmpty(eid) || eid.StartsWith("EnemyHero_") || eid.StartsWith("EnemyAlly_"))
 			{
 				continue;
 			}

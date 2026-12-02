@@ -7,7 +7,7 @@ public static class CustomWaveConfig
 
 	public static int Version = 1;
 
-	public static string SelectedScene = "MountainOutlook";
+	public static string SelectedScene = "Battlefield";
 
 	public static float HealthMultiplier = 1f;
 
@@ -17,30 +17,26 @@ public static class CustomWaveConfig
 
 	public static float SpawnDelayMax = 3.0f;
 
-	public static readonly string[] AvailableScenes = new string[9]
+	public static readonly string[] AvailableScenes = new string[7]
 	{
-		"MountainOutlook",
-		"MountainOutlook_Night",
+		"Battlefield",
 		"ZenGarden_day",
 		"ZenGarden_night",
 		"WalledFortress",
 		"WalledFortress_Night",
 		"MountainLookout",
-		"MountainLookout_Night",
-		"Battlefield"
+		"MountainLookout_Night"
 	};
 
-	public static readonly string[] SceneLabels = new string[9]
+	public static readonly string[] SceneLabels = new string[7]
 	{
-		"Mountain Outlook (Day)",
-		"Mountain Outlook (Night)",
+		"Battlefield",
 		"Zen Garden (Day)",
 		"Zen Garden (Night)",
 		"Walled Fortress (Day)",
 		"Walled Fortress (Night)",
 		"Mountain Lookout (Day)",
-		"Mountain Lookout (Night)",
-		"Battlefield"
+		"Mountain Lookout (Night)"
 	};
 
 	public static Dictionary<string, int> EnemyCounts = new Dictionary<string, int>();
@@ -87,7 +83,7 @@ public static class CustomWaveConfig
 
 		WaveSchema custom = new WaveSchema();
 		custom.index = 1;
-		custom.scene = string.IsNullOrEmpty(SelectedScene) ? "MountainOutlook" : SelectedScene;
+		custom.scene = string.IsNullOrEmpty(SelectedScene) ? "Battlefield" : SelectedScene;
 		custom.tutorial = string.Empty;
 		custom.bell = (baseWave != null) ? baseWave.bell : 0;
 		custom.villageArchers = (baseWave != null) ? baseWave.villageArchers : 0;

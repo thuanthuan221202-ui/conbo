@@ -75,6 +75,8 @@ public class EnemySchema
 
 	public string enemyHeroId { get; set; }
 
+	public string enemyAllyId { get; set; }
+
 	[DataBundleSchemaFilter(typeof(DynamicEnum), false)]
 	[DataBundleRecordTableFilter("Lane")]
 	public DataBundleRecordKey lane;
