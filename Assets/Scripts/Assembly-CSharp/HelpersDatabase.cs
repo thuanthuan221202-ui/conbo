@@ -118,7 +118,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		for (int i = 0; i < enemyIds.Length; i++)
 		{
 			string eid = enemyIds[i];
-			if (string.IsNullOrEmpty(eid))
+			if (string.IsNullOrEmpty(eid) || eid.StartsWith("EnemyHero_"))
 			{
 				continue;
 			}
@@ -149,6 +149,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			hs.levelMatchOtherHelper = new DataBundleRecordKey();
 			hs.upgradeAchievement = new DataBundleRecordKey();
 			hs.waveToUnlock = 0;
+			hs.hideInStore = true;
 			hs.availableAtWave = 1000 + cost;
 			hs.resourcesCost = cost;
 			hs.cooldownTimer = cd;

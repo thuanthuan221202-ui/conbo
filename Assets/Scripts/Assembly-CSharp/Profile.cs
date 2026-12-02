@@ -2988,6 +2988,10 @@ public class Profile : Singleton<Profile>
 			}
 		}
 		CalcHighestWave();
+		if (highestUnlockedWave > 1 && GetWaveLevel(1) > 1 && wave_SinglePlayerGame == 1)
+		{
+			wave_SinglePlayerGame = highestUnlockedWave;
+		}
 		if (highestUnlockedWave == 50 && GetWaveLevel(50) > 1)
 		{
 			wave_SinglePlayerGame = 51;

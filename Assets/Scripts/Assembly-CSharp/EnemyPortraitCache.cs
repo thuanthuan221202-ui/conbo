@@ -68,6 +68,14 @@ public static class EnemyPortraitCache
 		{
 			return null;
 		}
+		if (enemyId.StartsWith("EnemyHero_") && Singleton<HeroesDatabase>.Exists)
+		{
+			HeroSchema hs = Singleton<HeroesDatabase>.Instance[enemyId.Substring("EnemyHero_".Length)];
+			if (hs != null && hs.icon != null)
+			{
+				return hs.icon;
+			}
+		}
 		Texture2D cached;
 		if (rawPortraits.TryGetValue(enemyId, out cached) && cached != null)
 		{

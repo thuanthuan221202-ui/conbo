@@ -18,7 +18,7 @@ public class StoreAvailability_Helpers
 
 	public static void Get(HelperSchema helper, bool force, List<StoreData.Item> items)
 	{
-		if (helper.hideInStore && !force)
+		if (helper == null || !string.IsNullOrEmpty(helper.monsterEnemyId) || (helper.hideInStore && !force) || helper.Levels == null || helper.Levels.Length == 0)
 		{
 			return;
 		}

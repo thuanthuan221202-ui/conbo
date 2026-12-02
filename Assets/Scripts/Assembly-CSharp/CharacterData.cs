@@ -110,6 +110,10 @@ public class CharacterData
 
 	public bool isEnemy;
 
+	public bool usesHeroModelFacing;
+
+	public bool isDualWieldMelee;
+
 	public bool isMount;
 
 	public bool isMounted;
@@ -282,6 +286,18 @@ public class CharacterData
 		id = data.id;
 		displayName = data.displayName;
 		record = data.resources;
+		if (!string.IsNullOrEmpty(data.enemyHeroId))
+		{
+			usesHeroModelFacing = true;
+			if (Singleton<HeroesDatabase>.Exists && Singleton<HeroesDatabase>.Instance[data.enemyHeroId] != null)
+			{
+				HeroSchema heroSchema = Singleton<HeroesDatabase>.Instance[data.enemyHeroId];
+				if (heroSchema.MeleeWeapon != null && heroSchema.MeleeWeapon.isDualWield)
+				{
+					isDualWieldMelee = true;
+				}
+			}
+		}
 		health = data.health;
 		speedMin = (baseSpeedMin = data.speedMin);
 		speedMax = (baseSpeedMax = data.speedMax);

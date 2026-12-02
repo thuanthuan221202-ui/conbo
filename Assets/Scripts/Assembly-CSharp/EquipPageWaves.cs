@@ -44,6 +44,7 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 		mTimesCompleted = uiParent.FindChildComponent<GluiText>("Text_TimesCompleted");
 		if (CustomWaveConfig.IsCustomWaveActive)
 		{
+			mSelectedWave = Singleton<Profile>.Instance.waveToPlay;
 			if (mButtonDec != null) mButtonDec.gameObject.SetActive(false);
 			if (mButtonInc != null) mButtonInc.gameObject.SetActive(false);
 			if (mButtonDec_10 != null) mButtonDec_10.gameObject.SetActive(false);
@@ -109,6 +110,10 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 
 	public void Update(bool updateExpensiveVisuals)
 	{
+		if (CustomWaveConfig.IsCustomWaveActive)
+		{
+			return;
+		}
 		if (mTimePushed > 0f)
 		{
 			mTimePushed += Time.deltaTime;

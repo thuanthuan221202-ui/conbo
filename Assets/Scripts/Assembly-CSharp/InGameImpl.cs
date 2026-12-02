@@ -606,6 +606,10 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			foreach (string enemyID in enemiesSoFar)
 			{
 				EnemySchema levelEnemySchema = Singleton<EnemiesDatabase>.Instance[enemyID];
+				if (levelEnemySchema == null)
+				{
+					continue;
+				}
 				DataBundleRecordKey onDeathSpawnKey = levelEnemySchema.spawnOnDeath;
 				if (!DataBundleRecordKey.IsNullOrEmpty(onDeathSpawnKey))
 				{

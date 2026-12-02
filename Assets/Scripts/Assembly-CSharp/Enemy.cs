@@ -88,7 +88,8 @@ public class Enemy : Character
 		}
 		base.BlocksHeroMovement = data.blocksHeroMovement;
 		ActivateHealthBar();
-		SetMirroredSkeleton((mIsLeftToRightGameplay && data.isEnemy) || (!mIsLeftToRightGameplay && !data.isEnemy));
+		bool enemyFacing = !data.usesHeroModelFacing;
+		SetMirroredSkeleton((mIsLeftToRightGameplay && enemyFacing) || (!mIsLeftToRightGameplay && !enemyFacing));
 		SetDefaultFacing();
 	}
 
@@ -205,6 +206,10 @@ public class Enemy : Character
 					base.meleeWeaponPrefab = cachedResource.Resource as GameObject;
 				}
 			}
+		}
+		else if (data.isDualWieldMelee && data.meleeWeaponPrefab != null)
+		{
+			base.meleeWeaponPrefabAsList = new List<GameObject> { data.meleeWeaponPrefab, data.meleeWeaponPrefab };
 		}
 		else
 		{

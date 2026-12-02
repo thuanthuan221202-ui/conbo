@@ -73,6 +73,8 @@ public class EnemySchema
 
 	public float previewScale;
 
+	public string enemyHeroId { get; set; }
+
 	[DataBundleSchemaFilter(typeof(DynamicEnum), false)]
 	[DataBundleRecordTableFilter("Lane")]
 	public DataBundleRecordKey lane;

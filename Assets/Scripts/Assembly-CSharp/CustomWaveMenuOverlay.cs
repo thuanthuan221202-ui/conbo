@@ -101,7 +101,12 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 
 	private void RefreshEnemyList()
 	{
-		if (cachedEnemyIds != null && cachedEnemyIds.Count > 0)
+		if (!Singleton<EnemiesDatabase>.Exists || Singleton<EnemiesDatabase>.Instance.allIDs == null)
+		{
+			return;
+		}
+		string[] ids = Singleton<EnemiesDatabase>.Instance.allIDs;
+		if (cachedEnemyIds != null && cachedEnemyIds.Count >= ids.Length)
 		{
 			return;
 		}
@@ -109,11 +114,6 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		cachedEnemyNames.Clear();
 		cachedEnemyBoss.Clear();
 		thumbBuildCursor = 0;
-		if (!Singleton<EnemiesDatabase>.Exists || Singleton<EnemiesDatabase>.Instance.allIDs == null)
-		{
-			return;
-		}
-		string[] ids = Singleton<EnemiesDatabase>.Instance.allIDs;
 		for (int i = 0; i < ids.Length; i++)
 		{
 			string id = ids[i];
@@ -628,7 +628,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 				GUI.Box(new Rect(6f, ey + 4f, iconSz, iconSz), "...", darkCardStyle);
 			}
 
-			string display = (isBoss ? "[BOSS] " : "") + name;
+			string display = (id.StartsWith("EnemyHero_") ? "[HERO] " : (isBoss ? "[BOSS] " : "")) + name;
 			GUI.Label(new Rect(nameX, ey, nameW, rowH), display, darkLabelStyle);
 
 			float bx = nameX + nameW + 6f;
