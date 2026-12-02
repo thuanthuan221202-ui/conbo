@@ -123,6 +123,10 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		mMonsterAlliesBuilt = true;
 		List<HelperSchema> combined = new List<HelperSchema>(mData.Data);
 		string[] enemyIds = Singleton<EnemiesDatabase>.Instance.allIDs;
+		List<EnemySchema> validEnemies = new List<EnemySchema>();
+		List<float> logPowers = new List<float>();
+		float minLogP = float.MaxValue;
+		float maxLogP = float.MinValue;
 		for (int i = 0; i < enemyIds.Length; i++)
 		{
 			string eid = enemyIds[i];
@@ -142,9 +146,33 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			{
 				dps *= 0.35f;
 			}
-			float power = es.health * 0.05f + dps * 0.8f + (es.boss ? 25f : 0f) + (es.flying ? 10f : 0f) + (es.exploseOnMelee ? 10f : 0f);
-			int cost = Mathf.Clamp(Mathf.RoundToInt(power / 5f) * 5, 5, 100);
-			float cd = Mathf.Clamp(cost * 0.15f, 2f, 15f);
+			float rawPower = es.health + dps * 12f;
+			if (es.boss)
+			{
+				rawPower *= 1.45f;
+			}
+			if (es.flying)
+			{
+				rawPower *= 1.15f;
+			}
+			if (es.exploseOnMelee)
+			{
+				rawPower *= 1.15f;
+			}
+			float logP = Mathf.Log(1f + Mathf.Max(1f, rawPower));
+			if (logP < minLogP) minLogP = logP;
+			if (logP > maxLogP) maxLogP = logP;
+			validEnemies.Add(es);
+			logPowers.Add(logP);
+		}
+		float logSpan = Mathf.Max(0.001f, maxLogP - minLogP);
+		for (int i = 0; i < validEnemies.Count; i++)
+		{
+			EnemySchema es = validEnemies[i];
+			float t = Mathf.Clamp01((logPowers[i] - minLogP) / logSpan);
+			float scaledCost = Mathf.Lerp(5f, 60f, t);
+			int cost = Mathf.Clamp(Mathf.RoundToInt(scaledCost / 5f) * 5, 5, 60);
+			float cd = Mathf.Clamp(cost * 0.18f, 2f, 12f);
 
 			HelperSchema hs = new HelperSchema();
 			hs.id = "MonsterAlly_" + es.id;
