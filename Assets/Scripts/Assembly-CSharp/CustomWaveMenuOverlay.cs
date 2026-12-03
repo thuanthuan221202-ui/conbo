@@ -19,8 +19,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 	private float dragLastY;
 	private float dragTotalMoved;
 	private int activeSliderIndex = -1;
-	private Rect slider1ScreenRect;
-	private Rect slider2ScreenRect;
+	private readonly Rect[] sliderScreenRects = new Rect[5];
 
 	// Enemy data
 	private List<string> cachedEnemyIds;
@@ -365,6 +364,22 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		}
 	}
 
+	private bool IsPointInAnySlider(Vector2 screenPos)
+	{
+		if (currentStep != 0 || isCollapsed)
+		{
+			return false;
+		}
+		for (int i = 0; i < sliderScreenRects.Length; i++)
+		{
+			if (sliderScreenRects[i].Contains(screenPos))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private void HandleTouchDragScroll(Rect viewRect, float maxScrollY, ref Vector2 scrollPos)
 	{
 		Event e = Event.current;
@@ -374,7 +389,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		}
 		if (e.type == EventType.MouseDown && viewRect.Contains(e.mousePosition))
 		{
-			if (currentStep == 0 && !isCollapsed && (slider1ScreenRect.Contains(e.mousePosition) || slider2ScreenRect.Contains(e.mousePosition)))
+			if (IsPointInAnySlider(e.mousePosition))
 			{
 				isDraggingScroll = false;
 				return;
@@ -402,6 +417,10 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		else if (e.type == EventType.MouseUp)
 		{
 			isDraggingScroll = false;
+			if (activeSliderIndex >= 0 && !viewRect.Contains(e.mousePosition))
+			{
+				activeSliderIndex = -1;
+			}
 		}
 	}
 
@@ -553,10 +572,11 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 
 		float defW = Mathf.Max(52f, innerW * 0.16f);
 		float trackW = innerW - defW - 6f;
-		float s1Y = sViewRect.y - settingsScrollPos.y + 2f + rowStep * 3f + labelH + 2f;
-		float s2Y = sViewRect.y - settingsScrollPos.y + 2f + rowStep * 4f + labelH + 2f;
-		slider1ScreenRect = new Rect(sViewRect.x, s1Y, trackW, rowBtnH);
-		slider2ScreenRect = new Rect(sViewRect.x, s2Y, trackW, rowBtnH);
+		for (int i = 0; i < sliderScreenRects.Length; i++)
+		{
+			float sy = sViewRect.y - settingsScrollPos.y + 2f + rowStep * i + labelH + 2f;
+			sliderScreenRects[i] = new Rect(sViewRect.x, sy, trackW, rowBtnH);
+		}
 
 		Rect sDragRect = new Rect(sViewRect.x, sViewRect.y, sViewRect.width - scrollBarW - 4f, sViewRect.height);
 		HandleTouchDragScroll(sDragRect, contentH - sViewRect.height, ref settingsScrollPos);
@@ -571,14 +591,11 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		settingsScrollPos = GUI.BeginScrollView(sViewRect, settingsScrollPos, new Rect(0f, 0f, innerW, contentH), false, true, GUIStyle.none, vScrollBarStyle);
 		float cyRight = 2f;
 
-		float[] mults = new float[5] { 0.5f, 1f, 2f, 3f, 5f };
-		string[] multLabels = new string[5] { "0.5x", "1x", "2x", "3x", "5x" };
-
-		DrawOptionRow(ref cyRight, innerW, labelH, rowBtnH, "Máu Quái (HP):", mults, multLabels, ref CustomWaveConfig.HealthMultiplier);
-		DrawOptionRow(ref cyRight, innerW, labelH, rowBtnH, "Sát Thương Quái (DMG):", mults, multLabels, ref CustomWaveConfig.DamageMultiplier);
-		DrawOptionRow(ref cyRight, innerW, labelH, rowBtnH, "Sức Mạnh Quân Phe Ta:", mults, multLabels, ref CustomWaveConfig.AllyStrengthMultiplier);
-		DrawPercentSliderRow(0, ref cyRight, innerW, labelH, rowBtnH, "Tỷ Lệ Rớt Xu Vàng (Boss/Hero):", ref CustomWaveConfig.BossGemDropRate);
-		DrawPercentSliderRow(1, ref cyRight, innerW, labelH, rowBtnH, "Tỷ Lệ Rớt Hộp Quà (Boss/Hero):", ref CustomWaveConfig.BossPresentDropRate);
+		DrawSliderRow(0, ref cyRight, innerW, labelH, rowBtnH, "Máu Quái (HP):", 5f, 0.1f, 1f, "1x", false, ref CustomWaveConfig.HealthMultiplier);
+		DrawSliderRow(1, ref cyRight, innerW, labelH, rowBtnH, "Sát Thương Quái (DMG):", 5f, 0.1f, 1f, "1x", false, ref CustomWaveConfig.DamageMultiplier);
+		DrawSliderRow(2, ref cyRight, innerW, labelH, rowBtnH, "Sức Mạnh Quân Phe Ta:", 5f, 0.1f, 1f, "1x", false, ref CustomWaveConfig.AllyStrengthMultiplier);
+		DrawSliderRow(3, ref cyRight, innerW, labelH, rowBtnH, "Tỷ Lệ Rớt Xu Vàng (Boss/Hero):", 1f, 0.01f, -1f, "M.Đ", true, ref CustomWaveConfig.BossGemDropRate);
+		DrawSliderRow(4, ref cyRight, innerW, labelH, rowBtnH, "Tỷ Lệ Rớt Hộp Quà (Boss/Hero):", 1f, 0.01f, -1f, "M.Đ", true, ref CustomWaveConfig.BossPresentDropRate);
 
 		GUI.Label(new Rect(0f, cyRight, innerW, labelH), "Tốc Độ Ra Quái:", sectionStyle);
 		cyRight += labelH + 2f;
@@ -613,26 +630,10 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		}
 	}
 
-	private void DrawOptionRow(ref float cyRight, float innerW, float labelH, float rowBtnH, string label, float[] values, string[] labels, ref float target)
+	private void DrawSliderRow(int sliderIndex, ref float cyRight, float innerW, float labelH, float rowBtnH, string label, float maxVal, float step, float resetVal, string resetLabel, bool isPercent, ref float target)
 	{
-		float mw = (innerW - 4f * (values.Length - 1)) / values.Length;
-		GUI.Label(new Rect(0f, cyRight, innerW, labelH), label, sectionStyle);
-		cyRight += labelH + 2f;
-		for (int i = 0; i < values.Length; i++)
-		{
-			bool sel = Mathf.Approximately(target, values[i]);
-			if (GUI.Button(new Rect(i * (mw + 4f), cyRight, mw, rowBtnH), labels[i], sel ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
-			{
-				target = values[i];
-			}
-		}
-		cyRight += rowBtnH + 8f;
-	}
-
-	private void DrawPercentSliderRow(int sliderIndex, ref float cyRight, float innerW, float labelH, float rowBtnH, string label, ref float target)
-	{
-		bool isDefault = target < 0f;
-		string valText = isDefault ? "M.Định" : (Mathf.RoundToInt(target * 100f) + "%");
+		bool isDefault = isPercent && target < 0f;
+		string valText = isDefault ? "M.Định" : (isPercent ? (Mathf.RoundToInt(target * 100f) + "%") : (target.ToString("0.0") + "x"));
 		GUI.Label(new Rect(0f, cyRight, innerW, labelH), label + "  " + valText, sectionStyle);
 		cyRight += labelH + 2f;
 
@@ -641,7 +642,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		Rect trackRect = new Rect(0f, cyRight, trackW, rowBtnH);
 
 		GUI.Box(trackRect, GUIContent.none, darkCardStyle);
-		float fillRatio = isDefault ? 0f : Mathf.Clamp01(target);
+		float fillRatio = isDefault ? 0f : Mathf.Clamp01(target / Mathf.Max(0.001f, maxVal));
 		if (fillRatio > 0f)
 		{
 			GUI.Box(new Rect(trackRect.x + 2f, trackRect.y + 2f, Mathf.Max(4f, (trackRect.width - 4f) * fillRatio), trackRect.height - 4f), GUIContent.none, goldBorderStyle);
@@ -652,7 +653,8 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			float knobX = trackRect.x + Mathf.Clamp((trackRect.width - knobW) * fillRatio, 0f, trackRect.width - knobW);
 			GUI.Box(new Rect(knobX, trackRect.y, knobW, trackRect.height), GUIContent.none, activeBtnStyle);
 		}
-		GUI.Label(trackRect, isDefault ? "Kéo để chỉnh (0% - 100%)" : (Mathf.RoundToInt(fillRatio * 100f) + "%"), lightLabelStyle);
+		string trackHint = isDefault ? "Kéo để chỉnh (0% - 100%)" : (isPercent ? valText : (valText + "  (0 - " + maxVal.ToString("0") + ")"));
+		GUI.Label(trackRect, trackHint, lightLabelStyle);
 
 		Event e = Event.current;
 		if (e != null)
@@ -661,13 +663,13 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			{
 				activeSliderIndex = sliderIndex;
 				float p = Mathf.Clamp01((e.mousePosition.x - trackRect.x) / Mathf.Max(1f, trackRect.width));
-				target = Mathf.Round(p * 100f) / 100f;
+				target = Mathf.Round((p * maxVal) / step) * step;
 				e.Use();
 			}
 			else if (e.type == EventType.MouseDrag && activeSliderIndex == sliderIndex)
 			{
 				float p = Mathf.Clamp01((e.mousePosition.x - trackRect.x) / Mathf.Max(1f, trackRect.width));
-				target = Mathf.Round(p * 100f) / 100f;
+				target = Mathf.Round((p * maxVal) / step) * step;
 				e.Use();
 			}
 			else if (e.type == EventType.MouseUp && activeSliderIndex == sliderIndex)
@@ -677,9 +679,10 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			}
 		}
 
-		if (GUI.Button(new Rect(trackW + 6f, cyRight, defW, rowBtnH), "M.Đ", isDefault ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
+		bool resetSelected = isPercent ? isDefault : Mathf.Approximately(target, resetVal);
+		if (GUI.Button(new Rect(trackW + 6f, cyRight, defW, rowBtnH), resetLabel, resetSelected ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
 		{
-			target = -1f;
+			target = resetVal;
 		}
 		cyRight += rowBtnH + 8f;
 	}

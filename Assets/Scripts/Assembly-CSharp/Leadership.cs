@@ -706,7 +706,7 @@ public class Leadership : WeakGlobalInstance<Leadership>
 		}
 		if (CustomWaveConfig.IsCustomWaveActive && mOwnerId == 0 && !Mathf.Approximately(CustomWaveConfig.AllyStrengthMultiplier, 1f))
 		{
-			float allyMult = Mathf.Max(0.1f, CustomWaveConfig.AllyStrengthMultiplier);
+			float allyMult = Mathf.Max(0f, CustomWaveConfig.AllyStrengthMultiplier);
 			character.maxHealth *= allyMult;
 			character.health = character.maxHealth;
 			character.meleeDamage *= allyMult;
