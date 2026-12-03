@@ -15,6 +15,10 @@ public class ModeSelectImpl : MonoBehaviour
 
 	private static ModeSelectImpl smInstance;
 
+	private int mLastCheckedDailyDay = -1;
+
+	private float mNextDailyCheckTime;
+
 	public static ModeSelectImpl Instance
 	{
 		get
@@ -40,10 +44,7 @@ public class ModeSelectImpl : MonoBehaviour
 			gameObject2.transform.localPosition = Vector3.zero;
 			EffectKiller.AddKiller(gameObject2, GameObjectPool.DefaultObjectPool);
 		}
-		if (DailyChallengeCollectedParent != null)
-		{
-			DailyChallengeCollectedParent.SetActive(Singleton<Profile>.Instance.CompletedTodaysDailyChallenge);
-		}
+		RefreshDailyChallengeStatus();
 		UpdateModeButtons();
 		/*if (Singleton<Profile>.Instance.souls == Singleton<Profile>.Instance.GetMaxSouls() && !Singleton<Profile>.Instance.HasSeenSoulJarFullPopup && !flag)
 		{
@@ -51,6 +52,51 @@ public class ModeSelectImpl : MonoBehaviour
 			Singleton<Profile>.Instance.HasSeenSoulJarFullPopup = true;
 		}*/
 		UpdateShield();
+	}
+
+	private void OnEnable()
+	{
+		smInstance = this;
+		if (Singleton<Profile>.Exists && Singleton<Profile>.Instance.Initialized)
+		{
+			RefreshDailyChallengeStatus();
+			UpdateModeButtons();
+			UpdateShield();
+		}
+	}
+
+	private void OnApplicationPause(bool paused)
+	{
+		if (!paused && Singleton<Profile>.Exists && Singleton<Profile>.Instance.Initialized)
+		{
+			RefreshDailyChallengeStatus();
+			UpdateModeButtons();
+			UpdateShield();
+		}
+	}
+
+	private void Update()
+	{
+		if (Time.unscaledTime < mNextDailyCheckTime)
+		{
+			return;
+		}
+		mNextDailyCheckTime = Time.unscaledTime + 1f;
+		int currentDay = Profile.GetDailyChallengeDaysSinceStart();
+		if (currentDay != mLastCheckedDailyDay && Singleton<Profile>.Exists && Singleton<Profile>.Instance.Initialized)
+		{
+			RefreshDailyChallengeStatus();
+			UpdateModeButtons();
+		}
+	}
+
+	public void RefreshDailyChallengeStatus()
+	{
+		mLastCheckedDailyDay = Profile.GetDailyChallengeDaysSinceStart();
+		if (DailyChallengeCollectedParent != null && Singleton<Profile>.Exists && Singleton<Profile>.Instance.Initialized)
+		{
+			DailyChallengeCollectedParent.SetActive(Singleton<Profile>.Instance.CompletedTodaysDailyChallenge);
+		}
 	}
 
 	public void UpdateModeButtons()
@@ -88,7 +134,6 @@ public class ModeSelectImpl : MonoBehaviour
 		else
 		{
 			MPShieldParent.SetActive(false);
-			base.enabled = false;
 		}
 	}
 }

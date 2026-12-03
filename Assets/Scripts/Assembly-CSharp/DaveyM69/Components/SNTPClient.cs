@@ -124,8 +124,19 @@ namespace DaveyM69.Components
 			if (!IsBusy)
 			{
 				IsBusy = true;
-				asyncOperation = AsyncOperationManager.CreateOperation(null);
-				threadStart.BeginInvoke(null, null);
+				try
+				{
+					asyncOperation = AsyncOperationManager.CreateOperation(null);
+				}
+				catch (Exception)
+				{
+					asyncOperation = null;
+				}
+				if (!ThreadPool.QueueUserWorkItem(delegate { WorkerThreadStart(); }))
+				{
+					IsBusy = false;
+					return false;
+				}
 				result = true;
 			}
 			return result;
@@ -158,71 +169,80 @@ namespace DaveyM69.Components
 		{
 			QueryServerCompletedEventArgs queryServerCompletedEventArgs = new QueryServerCompletedEventArgs();
 			Initialize();
-			UdpClient udpClient = null;
-			bool flag = false;
-			try
+			int maxAttempts = Math.Min(4, RemoteSNTPServer.TimeServerList.Length);
+			int attemptTimeout = Math.Min(Timeout, 2000);
+			for (int attempt = 0; attempt < maxAttempts; attempt++)
 			{
-				udpClient = new UdpClient();
-				IPEndPoint remoteEP = RemoteSNTPServer.GetIPEndPoint();
-				udpClient.Client.SendTimeout = Timeout;
-				udpClient.Client.ReceiveTimeout = Timeout;
-				udpClient.Connect(remoteEP);
-				SNTPData clientRequestPacket = SNTPData.GetClientRequestPacket(VersionNumber);
-				udpClient.Send(clientRequestPacket, clientRequestPacket.Length);
-				queryServerCompletedEventArgs.Data = udpClient.Receive(ref remoteEP);
-				queryServerCompletedEventArgs.Data.DestinationDateTime = DateTime.Now.ToUniversalTime();
-				if (queryServerCompletedEventArgs.Data.Mode == Mode.Server)
+				UdpClient udpClient = null;
+				bool failed = false;
+				try
 				{
-					queryServerCompletedEventArgs.Succeeded = true;
-				}
-				else
-				{
-					flag = true;
-				}
-				return queryServerCompletedEventArgs;
-			}
-			catch (Exception exception)
-			{
-				queryServerCompletedEventArgs.ErrorData = new ErrorData(exception);
-				flag = true;
-			}
-			finally
-			{
-				if (flag)
-				{
-					CurrentServerIndex++;
-					if (CurrentServerIndex == RemoteSNTPServer.TimeServerList.Length)
+					udpClient = new UdpClient();
+					IPEndPoint remoteEP = RemoteSNTPServer.GetIPEndPoint();
+					udpClient.Client.SendTimeout = attemptTimeout;
+					udpClient.Client.ReceiveTimeout = attemptTimeout;
+					udpClient.Connect(remoteEP);
+					SNTPData clientRequestPacket = SNTPData.GetClientRequestPacket(VersionNumber);
+					udpClient.Send(clientRequestPacket, clientRequestPacket.Length);
+					queryServerCompletedEventArgs.Data = udpClient.Receive(ref remoteEP);
+					queryServerCompletedEventArgs.Data.DestinationDateTime = DateTime.Now.ToUniversalTime();
+					if (queryServerCompletedEventArgs.Data.Mode == Mode.Server)
 					{
-						queryServerCompletedEventArgs.ErrorData = new ErrorData("The response from the server was invalid.");
+						queryServerCompletedEventArgs.Succeeded = true;
+						return queryServerCompletedEventArgs;
 					}
-					else
-					{
-						RemoteSNTPServer = RemoteSNTPServer.TimeServerList[CurrentServerIndex];
-						queryServerCompletedEventArgs = QueryServer();
-					}
+					failed = true;
 				}
-				if (udpClient != null)
+				catch (Exception exception)
 				{
-					udpClient.Close();
+					queryServerCompletedEventArgs.ErrorData = new ErrorData(exception);
+					failed = true;
 				}
+				finally
+				{
+					if (udpClient != null)
+					{
+						try
+						{
+							udpClient.Close();
+						}
+						catch (Exception)
+						{
+						}
+					}
+				}
+				if (failed)
+				{
+					CurrentServerIndex = (CurrentServerIndex + 1) % RemoteSNTPServer.TimeServerList.Length;
+					RemoteSNTPServer = RemoteSNTPServer.TimeServerList[CurrentServerIndex];
+				}
+			}
+			if (queryServerCompletedEventArgs.ErrorData == null)
+			{
+				queryServerCompletedEventArgs.ErrorData = new ErrorData("The response from the server was invalid.");
 			}
 			return queryServerCompletedEventArgs;
 		}
 
 		private void WorkerThreadStart()
 		{
-			lock (this)
+			QueryServerCompletedEventArgs queryServerCompletedEventArgs = null;
+			try
 			{
-				QueryServerCompletedEventArgs queryServerCompletedEventArgs = null;
-				try
-				{
-					queryServerCompletedEventArgs = QueryServer();
-				}
-				catch (Exception ex)
-				{
-					throw ex;
-				}
+				queryServerCompletedEventArgs = QueryServer();
+			}
+			catch (Exception ex)
+			{
+				queryServerCompletedEventArgs = new QueryServerCompletedEventArgs();
+				queryServerCompletedEventArgs.ErrorData = new ErrorData(ex);
+			}
+			if (asyncOperation != null)
+			{
 				asyncOperation.PostOperationCompleted(operationCompleted, queryServerCompletedEventArgs);
+			}
+			else
+			{
+				AsyncOperationCompleted(queryServerCompletedEventArgs);
 			}
 		}
 	}

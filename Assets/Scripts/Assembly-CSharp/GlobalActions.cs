@@ -273,8 +273,8 @@ public class GlobalActions : GluiGlobalActionHandler
 			{
 				CustomWaveConfig.IsCustomWaveActive = false;
 				ClearMultiplayerGameSession();
-				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
 				Singleton<Profile>.Instance.RefreshDailyChallenge();
+				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
 				FrontEnd_HUD.SetDefenseRatingMode(false);
 			}
 			else if (selectedGameMode == "Button_Multiplayer")

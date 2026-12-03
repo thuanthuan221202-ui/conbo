@@ -222,6 +222,10 @@ public class ApplicationUtilities : SingletonSpawningMonoBehaviour<ApplicationUt
 				ANotificationManager.ClearActiveNotifications();
 				StringUtils.ClearCultureInfo();
 			}
+			if (mSNTPTime != null)
+			{
+				mSNTPTime.UpdateTimeOffset();
+			}
 		}
 		else
 		{

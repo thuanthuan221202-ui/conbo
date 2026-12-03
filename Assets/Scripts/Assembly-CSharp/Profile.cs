@@ -100,7 +100,7 @@ public class Profile : Singleton<Profile>
 	{
 		get
 		{
-			return SntpTime.UniversalTime.AddHours(-8.0);
+			return SntpTime.CurrentTime;
 		}
 		set
 		{
@@ -1832,7 +1832,7 @@ public class Profile : Singleton<Profile>
 
 	public static int GetDailyChallengeDaysSinceStart()
 	{
-		return CurrentTime.DayOfYear;
+		return Mathf.Max(1, (int)(CurrentTime.Date - new DateTime(2013, 1, 1)).TotalDays);
 	}
 
 	public void RefreshDailyChallenge()
@@ -1845,7 +1845,7 @@ public class Profile : Singleton<Profile>
 		if (Singleton<Profile>.Instance.waveTypeToPlay == WaveManager.WaveType.Wave_DailyChallenge)
 		{
 			int dailyChallengeDaysSinceStart = GetDailyChallengeDaysSinceStart();
-			if (dailyRandomizer == null || dailyRandomizer.seed != dailyChallengeDaysSinceStart)
+			if (dailyRandomizer == null || dailyRandomizer.seed != dailyChallengeDaysSinceStart || dailyChallengeProceduralWaveSchema == null)
 			{
 				dailyRandomizer = new SeededRandomizer(dailyChallengeDaysSinceStart);
 				dailyRandomizer.PushRandomSession(this);
@@ -1854,8 +1854,13 @@ public class Profile : Singleton<Profile>
 				int day = currentTime.Day;
 				DataBundleRecordTable dataBundleRecordTable = new DataBundleRecordTable("DailyChallengeSchedule");
 				ProceduralWaveSelectionSchema proceduralWaveSelectionSchema = null;
+				ProceduralWaveSelectionSchema fallbackSelectionSchema = null;
 				foreach (ProceduralWaveSelectionSchema item in dataBundleRecordTable.EnumerateRecords<ProceduralWaveSelectionSchema>())
 				{
+					if (fallbackSelectionSchema == null)
+					{
+						fallbackSelectionSchema = item;
+					}
 					int num = DynamicEnum.ToIndex(item.startMonth);
 					if (num >= 0)
 					{
@@ -1871,6 +1876,10 @@ public class Profile : Singleton<Profile>
 						proceduralWaveSelectionSchema = item;
 					}
 				}
+				if (proceduralWaveSelectionSchema == null)
+				{
+					proceduralWaveSelectionSchema = fallbackSelectionSchema;
+				}
 				DataBundleRecordTable proceduralWavePool = proceduralWaveSelectionSchema.proceduralWavePool;
 				ProceduralWaveListSchema[] array = proceduralWavePool.InitializeRecords<ProceduralWaveListSchema>();
 				List<ProceduralWaveSchema> list = new List<ProceduralWaveSchema>();
@@ -1878,16 +1887,19 @@ public class Profile : Singleton<Profile>
 				foreach (ProceduralWaveListSchema proceduralWaveListSchema in array2)
 				{
 					ProceduralWaveSchema proceduralWaveSchema = proceduralWaveListSchema.proceduralWave.InitializeRecord<ProceduralWaveSchema>();
-					if (!proceduralWaveSchema.disabled)
+					if (proceduralWaveSchema != null && !proceduralWaveSchema.disabled)
 					{
 						list.Add(proceduralWaveSchema);
 					}
 				}
-				dailyChallengeProceduralWaveSchema = list[dailyChallengeDaysSinceStart % list.Count];
-				RefreshDailyChallengeHero();
-				RefreshDailyChallengeHelpers();
-				RefreshDailyChallengeAbilities();
-				RefreshDailyChallengeEnemies();
+				if (list.Count > 0)
+				{
+					dailyChallengeProceduralWaveSchema = list[dailyChallengeDaysSinceStart % list.Count];
+					RefreshDailyChallengeHero();
+					RefreshDailyChallengeHelpers();
+					RefreshDailyChallengeAbilities();
+					RefreshDailyChallengeEnemies();
+				}
 				dailyRandomizer.PopRandomSession(this);
 			}
 		}
@@ -1895,10 +1907,16 @@ public class Profile : Singleton<Profile>
 		{
 			dailyChallengeProceduralWaveSchema = null;
 			dailyChallengeHeroSchema = null;
-			dailyChallengeHelpers.Clear();
-			dailyChallengeHelpers = null;
-			dailyChallengeAbilities.Clear();
-			dailyChallengeAbilities = null;
+			if (dailyChallengeHelpers != null)
+			{
+				dailyChallengeHelpers.Clear();
+				dailyChallengeHelpers = null;
+			}
+			if (dailyChallengeAbilities != null)
+			{
+				dailyChallengeAbilities.Clear();
+				dailyChallengeAbilities = null;
+			}
 			dailyRandomizer = null;
 		}
 		mRefreshingDailyChallenge = false;

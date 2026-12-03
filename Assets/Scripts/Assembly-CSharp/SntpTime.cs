@@ -46,9 +46,9 @@ public class SntpTime
 
 	private void TimeServerCallback(object sntpClient, QueryServerCompletedEventArgs args)
 	{
-		if (args.Succeeded)
+		if (args != null && args.Succeeded && args.Data != null && !double.IsNaN(args.Data.LocalClockOffset) && !double.IsInfinity(args.Data.LocalClockOffset) && Math.Abs(args.Data.LocalClockOffset) < 315360000.0)
 		{
-			mTimeOffset = new TimeSpan(0, 0, 0, (int)args.Data.LocalClockOffset);
+			mTimeOffset = TimeSpan.FromSeconds(args.Data.LocalClockOffset);
 			mSNTPSuccessful = true;
 		}
 		else
