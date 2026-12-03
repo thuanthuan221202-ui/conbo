@@ -704,6 +704,14 @@ public class Leadership : WeakGlobalInstance<Leadership>
 		{
 			mCharManagerRef.AddCharacter(character);
 		}
+		if (CustomWaveConfig.IsCustomWaveActive && mOwnerId == 0 && !Mathf.Approximately(CustomWaveConfig.AllyStrengthMultiplier, 1f))
+		{
+			float allyMult = Mathf.Max(0.1f, CustomWaveConfig.AllyStrengthMultiplier);
+			character.maxHealth *= allyMult;
+			character.health = character.maxHealth;
+			character.meleeDamage *= allyMult;
+			character.bowDamage *= allyMult;
+		}
 		if (mOwnerId != 0 && WeakGlobalMonoBehavior<InGameImpl>.Instance.HasPeaceCharm())
 		{
 			CharmSchema charmSchema = Singleton<CharmsDatabase>.Instance[WeakGlobalMonoBehavior<InGameImpl>.Instance.activeCharm];

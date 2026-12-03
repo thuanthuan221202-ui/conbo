@@ -22,12 +22,32 @@ public static class TaggedAnimPlayerAdapter
 			text += "/";
 		}
 		List<AnimationClip> list = new List<AnimationClip>();
+		component.enabled = true;
+		component2.enabled = true;
 		foreach (AnimationState item in component2)
 		{
 			if (item != null)
 			{
 				string text2 = text + item.name;
-				AnimationClip animationClip = ((!Application.isPlaying) ? (Resources.Load(text2) as AnimationClip) : (ResourceCache.GetCachedResource(string.Format("Assets/Game/Resources/{0}.anim", text2), 1).Resource as AnimationClip));
+				AnimationClip animationClip = null;
+				if (!Application.isPlaying)
+				{
+					animationClip = Resources.Load(text2) as AnimationClip;
+					if (animationClip == null)
+					{
+						animationClip = Resources.Load(text2.ToLowerInvariant()) as AnimationClip;
+					}
+				}
+				else
+				{
+					SharedResourceLoader.SharedResource res = ResourceCache.GetCachedResource(string.Format("Assets/Game/Resources/{0}.anim", text2), 1);
+					animationClip = (res != null) ? (res.Resource as AnimationClip) : null;
+					if (animationClip == null)
+					{
+						res = ResourceCache.GetCachedResource(string.Format("Assets/Game/Resources/{0}.anim", text2.ToLowerInvariant()), 1);
+						animationClip = (res != null) ? (res.Resource as AnimationClip) : null;
+					}
+				}
 				if (animationClip != null)
 				{
 					component.AddClip(animationClip, item.name);

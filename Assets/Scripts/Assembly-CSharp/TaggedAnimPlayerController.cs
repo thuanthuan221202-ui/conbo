@@ -306,6 +306,12 @@ public class TaggedAnimPlayerController : MonoBehaviour
 		baseAnim = string.Empty;
 	}
 
+	protected void ResetAnimGroups()
+	{
+		mCurrentAnimGroup = null;
+		mBaseAnimGroup = null;
+	}
+
 	public virtual void PlayAnimation(string anim)
 	{
 		PlayAnimGroupRandom(anim, WrapMode.Once);

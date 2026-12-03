@@ -271,9 +271,9 @@ public class Helper : Character
 			Transform transform = gameObject.transform;
 			int childCount = transform.GetChildCount();
 			string text = Singleton<HelpersDatabase>.Instance.ModelName(base.id, base.ownerId);
-			for (int i = 0; i < childCount; i++)
+			for (int i = transform.childCount - 1; i >= 0; i--)
 			{
-				Transform child = transform.GetChild(0);
+				Transform child = transform.GetChild(i);
 				if (child.name != text)
 				{
 					GameObjectPool.DefaultObjectPool.Release(child.gameObject);

@@ -122,8 +122,14 @@ public class CharacterSchema
 			if (string.IsNullOrEmpty(schema.animTagRoot))
 			{
 				string assetPath = SchemaFieldAdapter.GetAssetPath(typeof(CharacterSchema), schema.Table, schema.id, "model");
-				string text = Path.GetDirectoryName(assetPath) + "/" + Path.GetFileNameWithoutExtension(assetPath) + "_anim_tags";
-				resourcePath = FileUtil.GetResourcePath(assetPath);
+				if (!string.IsNullOrEmpty(assetPath) && assetPath.IndexOf("Takeda/TakedaPF", System.StringComparison.OrdinalIgnoreCase) != -1)
+				{
+					resourcePath = "Characters/TakedaHorse/takedahorse";
+				}
+				else
+				{
+					resourcePath = FileUtil.GetResourcePath(assetPath);
+				}
 			}
 			else
 			{

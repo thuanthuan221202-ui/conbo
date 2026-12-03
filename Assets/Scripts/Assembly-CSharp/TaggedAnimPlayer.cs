@@ -469,6 +469,14 @@ public class TaggedAnimPlayer : MonoBehaviour
 		extraAnimPlayers.Clear();
 		extraTaggedAnimPlayers.Clear();
 		mTaggedAnimation = base.GetComponent<Animation>();
+		if (mTaggedAnimation != null)
+		{
+			mTaggedAnimation.enabled = true;
+		}
+		if (jointAnimation != null)
+		{
+			jointAnimation.enabled = true;
+		}
 		mBaseAnim = null;
 		mBaseJointAnim = null;
 		mActionAnim = null;

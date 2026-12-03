@@ -181,6 +181,15 @@ public class CollectableManager : WeakGlobalInstance<CollectableManager>
 
 	public void SpawnResources(ResourceDrops drops, Vector3 position)
 	{
+		SpawnResources(drops, position, true, true);
+	}
+
+	public void SpawnResources(ResourceDrops drops, Vector3 position, bool allowCoins, bool allowPresents)
+	{
+		if (mResourceTemplates == null)
+		{
+			return;
+		}
 		int num = drops.amountDropped.randInRange();
 		if (num <= 0)
 		{
@@ -196,8 +205,16 @@ public class CollectableManager : WeakGlobalInstance<CollectableManager>
 				num2 -= mResourceTemplates[j].weight;
 				if (mResourceTemplates[j].prefab != null && num2 < 0f && mResourceTemplates[j].weight > 0f)
 				{
+					if (eCollectableType == ECollectableType.coin && !allowCoins)
+					{
+						break;
+					}
 					if (eCollectableType >= ECollectableType.presentA && eCollectableType <= ECollectableType.presentD)
 					{
+						if (!allowPresents)
+						{
+							break;
+						}
 						mCollectables.Add(new Collectable(eCollectableType, mResourceTemplates[(int)eCollectableType], position, FindNewCollectableFinalPosition(position)));
 						return;
 					}
@@ -213,6 +230,41 @@ public class CollectableManager : WeakGlobalInstance<CollectableManager>
 				mCollectables.Add(new Collectable(item, mResourceTemplates[(int)item], position, FindNewCollectableFinalPosition(position)));
 			}
 		}
+	}
+
+	public void SpawnCustomPresent(Vector3 position)
+	{
+		if (mResourceTemplates == null)
+		{
+			return;
+		}
+		List<ECollectableType> valid = new List<ECollectableType>();
+		float totalW = 0f;
+		for (int i = (int)ECollectableType.presentA; i <= (int)ECollectableType.presentC; i++)
+		{
+			if (mResourceTemplates[i].prefab != null)
+			{
+				valid.Add((ECollectableType)i);
+				totalW += Mathf.Max(1f, mResourceTemplates[i].weight);
+			}
+		}
+		if (valid.Count == 0)
+		{
+			return;
+		}
+		float roll = UnityEngine.Random.Range(0f, totalW);
+		ECollectableType chosen = valid[0];
+		for (int i = 0; i < valid.Count; i++)
+		{
+			float w = Mathf.Max(1f, mResourceTemplates[(int)valid[i]].weight);
+			roll -= w;
+			if (roll <= 0f)
+			{
+				chosen = valid[i];
+				break;
+			}
+		}
+		mCollectables.Add(new Collectable(chosen, mResourceTemplates[(int)chosen], position, FindNewCollectableFinalPosition(position)));
 	}
 
 	public void ForceSpawnResourceType(string dropType, Vector3 position)

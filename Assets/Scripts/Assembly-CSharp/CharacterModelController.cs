@@ -464,6 +464,8 @@ public class CharacterModelController : TaggedAnimPlayerController
 		mUseCowerIdle = false;
 		mPlayingHurtAnim = false;
 		mPlayingVictoryAnim = false;
+		attackActive = false;
+		mAttacking = false;
 		mStunnedTimer = 0f;
 		mKnockbackTime = 0f;
 		mProjectileInstance = null;
@@ -493,6 +495,11 @@ public class CharacterModelController : TaggedAnimPlayerController
 		isCharging = false;
 		mMaterialSwitchIgnoreObjects.Clear();
 		Init();
+		ResetAnimGroups();
+		if (base.animPlayer != null)
+		{
+			base.paused = false;
+		}
 	}
 
 	public void ResetPaperdoll()
@@ -1289,6 +1296,10 @@ public class CharacterModelController : TaggedAnimPlayerController
 
 	private void ClearAttackCallback()
 	{
+		if (mAttacking && !isInHurtState && mOnAttackDelivery != null && !mAttackDeliveryTriggered && base.IsDone())
+		{
+			DeliverAttack();
+		}
 		mOnAttackDelivery = null;
 		isAttacking = false;
 		if (onMeleeAttack != null)

@@ -13,6 +13,12 @@ public static class CustomWaveConfig
 
 	public static float DamageMultiplier = 1f;
 
+	public static float AllyStrengthMultiplier = 1f;
+
+	public static float BossCoinDropRate = -1f;
+
+	public static float BossPresentDropRate = -1f;
+
 	public static float SpawnDelayMin = 1.5f;
 
 	public static float SpawnDelayMax = 3.0f;

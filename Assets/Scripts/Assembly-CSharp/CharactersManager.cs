@@ -556,13 +556,21 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 			{
 				if (character2.ownerId != 0)
 				{
-					Singleton<Profile>.Instance.coins += character2.resourceDrops.guaranteedCoinsAward;
+					bool customBossOrHero = CustomWaveConfig.IsCustomWaveActive && (character2.isBoss || (character2.charData != null && !string.IsNullOrEmpty(character2.charData.enemyHeroId)));
+					bool allowCoinDrops = !customBossOrHero || CustomWaveConfig.BossCoinDropRate != 0f;
+					bool allowPresentDrops = !customBossOrHero || CustomWaveConfig.BossPresentDropRate != 0f;
+					int coinAward = character2.resourceDrops.guaranteedCoinsAward;
+					if (customBossOrHero && CustomWaveConfig.BossCoinDropRate >= 0f)
+					{
+						coinAward = Mathf.RoundToInt((float)coinAward * CustomWaveConfig.BossCoinDropRate);
+					}
+					Singleton<Profile>.Instance.coins += coinAward;
 					Vector3 jointPosition = character2.controller.autoPaperdoll.GetJointPosition("impact_target");
 					if (flag || (WeakGlobalInstance<WaveManager>.Instance != null && WeakGlobalInstance<WaveManager>.Instance.isDone && enemiesCount <= 1))
 					{
 						character2.resourceDrops.amountDropped.min = Mathf.Max(character2.resourceDrops.amountDropped.min, 1);
 						character2.resourceDrops.amountDropped.max = Mathf.Max(character2.resourceDrops.amountDropped.min, character2.resourceDrops.amountDropped.max);
-						WeakGlobalInstance<CollectableManager>.Instance.SpawnResources(character2.resourceDrops, jointPosition);
+						WeakGlobalInstance<CollectableManager>.Instance.SpawnResources(character2.resourceDrops, jointPosition, allowCoinDrops, allowPresentDrops);
 						if (flag)
 						{
 							SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/Confetti.prefab", 1);
@@ -572,7 +580,37 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 							}
 						}
 					}
-					WeakGlobalInstance<CollectableManager>.Instance.SpawnResources(character2.resourceDrops, jointPosition);
+					WeakGlobalInstance<CollectableManager>.Instance.SpawnResources(character2.resourceDrops, jointPosition, allowCoinDrops, allowPresentDrops);
+					if (customBossOrHero)
+					{
+						if (CustomWaveConfig.BossCoinDropRate > 0f)
+						{
+							int coinWhole = Mathf.FloorToInt(CustomWaveConfig.BossCoinDropRate);
+							float coinFrac = CustomWaveConfig.BossCoinDropRate - (float)coinWhole;
+							int coinSpawns = coinWhole * 2;
+							if (UnityEngine.Random.value < coinFrac)
+							{
+								coinSpawns += 2;
+							}
+							for (int ci = 0; ci < coinSpawns; ci++)
+							{
+								WeakGlobalInstance<CollectableManager>.Instance.ForceSpawnResourceType("coin", jointPosition);
+							}
+						}
+						if (CustomWaveConfig.BossPresentDropRate > 0f)
+						{
+							int presCount = Mathf.FloorToInt(CustomWaveConfig.BossPresentDropRate);
+							float presFrac = CustomWaveConfig.BossPresentDropRate - (float)presCount;
+							if (UnityEngine.Random.value < presFrac)
+							{
+								presCount++;
+							}
+							for (int pi = 0; pi < presCount; pi++)
+							{
+								WeakGlobalInstance<CollectableManager>.Instance.SpawnCustomPresent(jointPosition);
+							}
+						}
+					}
 				}
 				if (character2.ownerId != 0 && !character2.dynamicSpawn)
 				{

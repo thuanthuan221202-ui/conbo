@@ -14,6 +14,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 
 	// Touch-drag scroll state
 	private Vector2 enemyScrollPos;
+	private Vector2 settingsScrollPos;
 	private bool isDraggingScroll;
 	private float dragLastY;
 	private float dragTotalMoved;
@@ -361,7 +362,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		}
 	}
 
-	private void HandleTouchDragScroll(Rect viewRect, float maxScrollY)
+	private void HandleTouchDragScroll(Rect viewRect, float maxScrollY, ref Vector2 scrollPos)
 	{
 		Event e = Event.current;
 		if (e == null)
@@ -379,7 +380,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			float dy = e.mousePosition.y - dragLastY;
 			dragLastY = e.mousePosition.y;
 			dragTotalMoved += Mathf.Abs(dy);
-			enemyScrollPos.y = Mathf.Clamp(enemyScrollPos.y - dy, 0f, Mathf.Max(0f, maxScrollY));
+			scrollPos.y = Mathf.Clamp(scrollPos.y - dy, 0f, Mathf.Max(0f, maxScrollY));
 			if (dragTotalMoved > 12f)
 			{
 				e.Use();
@@ -518,70 +519,91 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			}
 		}
 
-		// Right: Multipliers & Spawn speed
+		// Right: Multipliers, Ally Strength, Boss/Hero Drop Rates & Spawn speed
 		GUI.Box(new Rect(rightX, y, rightW, h), GUIContent.none, rowBgStyle);
-		float innerX = rightX + 10f;
-		float innerW = rightW - 20f;
-		float rowBtnH = Mathf.Max(32f, h * 0.14f);
-		float cyRight = y + 6f;
+		float nextH = Mathf.Max(36f, h * 0.13f);
+		float nextY = y + h - nextH - 6f;
+		float scrollAreaH = Mathf.Max(40f, nextY - (y + 10f));
+		float scrollBarW = (vScrollBarStyle != null) ? vScrollBarStyle.fixedWidth : 40f;
+		Rect sViewRect = new Rect(rightX + 6f, y + 6f, rightW - 12f, scrollAreaH);
+
+		float rowBtnH = Mathf.Max(30f, h * 0.115f);
+		float labelH = 22f;
+		float rowStep = labelH + rowBtnH + 10f;
+		float contentH = rowStep * 6f + 6f;
+		float innerW = sViewRect.width - scrollBarW - 8f;
+
+		Rect sDragRect = new Rect(sViewRect.x, sViewRect.y, sViewRect.width - scrollBarW - 4f, sViewRect.height);
+		HandleTouchDragScroll(sDragRect, contentH - sViewRect.height, ref settingsScrollPos);
+
+		GUIStyle prevSThumb = GUI.skin.verticalScrollbarThumb;
+		GUIStyle prevSUp = GUI.skin.verticalScrollbarUpButton;
+		GUIStyle prevSDown = GUI.skin.verticalScrollbarDownButton;
+		GUI.skin.verticalScrollbarThumb = vScrollThumbStyle;
+		GUI.skin.verticalScrollbarUpButton = GUIStyle.none;
+		GUI.skin.verticalScrollbarDownButton = GUIStyle.none;
+
+		settingsScrollPos = GUI.BeginScrollView(sViewRect, settingsScrollPos, new Rect(0f, 0f, innerW, contentH), false, true, GUIStyle.none, vScrollBarStyle);
+		float cyRight = 2f;
 
 		float[] mults = new float[5] { 0.5f, 1f, 2f, 3f, 5f };
-		float mw = (innerW - 16f) / 5f;
+		string[] multLabels = new string[5] { "0.5x", "1x", "2x", "3x", "5x" };
+		float[] dropRates = new float[5] { -1f, 0f, 0.5f, 1f, 2f };
+		string[] dropLabels = new string[5] { "M.Định", "0%", "50%", "100%", "200%" };
 
-		GUI.Label(new Rect(innerX, cyRight, innerW, 24f), "Máu Quái (HP):", sectionStyle);
-		cyRight += 26f;
-		for (int i = 0; i < mults.Length; i++)
-		{
-			bool sel = Mathf.Approximately(CustomWaveConfig.HealthMultiplier, mults[i]);
-			if (GUI.Button(new Rect(innerX + i * (mw + 4f), cyRight, mw, rowBtnH), mults[i].ToString("0.#") + "x", sel ? activeBtnStyle : btnStyle))
-			{
-				CustomWaveConfig.HealthMultiplier = mults[i];
-			}
-		}
-		cyRight += rowBtnH + 8f;
+		DrawOptionRow(ref cyRight, innerW, labelH, rowBtnH, "Máu Quái (HP):", mults, multLabels, ref CustomWaveConfig.HealthMultiplier);
+		DrawOptionRow(ref cyRight, innerW, labelH, rowBtnH, "Sát Thương Quái (DMG):", mults, multLabels, ref CustomWaveConfig.DamageMultiplier);
+		DrawOptionRow(ref cyRight, innerW, labelH, rowBtnH, "Sức Mạnh Quân Phe Ta:", mults, multLabels, ref CustomWaveConfig.AllyStrengthMultiplier);
+		DrawOptionRow(ref cyRight, innerW, labelH, rowBtnH, "Tỷ Lệ Xu Vàng (Boss/Hero):", dropRates, dropLabels, ref CustomWaveConfig.BossCoinDropRate);
+		DrawOptionRow(ref cyRight, innerW, labelH, rowBtnH, "Tỷ Lệ Hộp Quà (Boss/Hero):", dropRates, dropLabels, ref CustomWaveConfig.BossPresentDropRate);
 
-		GUI.Label(new Rect(innerX, cyRight, innerW, 24f), "Sát Thương (DMG):", sectionStyle);
-		cyRight += 26f;
-		for (int i = 0; i < mults.Length; i++)
-		{
-			bool sel = Mathf.Approximately(CustomWaveConfig.DamageMultiplier, mults[i]);
-			if (GUI.Button(new Rect(innerX + i * (mw + 4f), cyRight, mw, rowBtnH), mults[i].ToString("0.#") + "x", sel ? activeBtnStyle : btnStyle))
-			{
-				CustomWaveConfig.DamageMultiplier = mults[i];
-			}
-		}
-		cyRight += rowBtnH + 8f;
-
-		GUI.Label(new Rect(innerX, cyRight, innerW, 24f), "Tốc Độ Ra Quái:", sectionStyle);
-		cyRight += 26f;
+		GUI.Label(new Rect(0f, cyRight, innerW, labelH), "Tốc Độ Ra Quái:", sectionStyle);
+		cyRight += labelH + 2f;
 		float sw = (innerW - 8f) / 3f;
 		bool fastSel = Mathf.Approximately(CustomWaveConfig.SpawnDelayMin, 0.5f);
 		bool normSel = Mathf.Approximately(CustomWaveConfig.SpawnDelayMin, 1.5f);
 		bool slowSel = Mathf.Approximately(CustomWaveConfig.SpawnDelayMin, 3.0f);
-		if (GUI.Button(new Rect(innerX, cyRight, sw, rowBtnH), "Nhanh", fastSel ? activeBtnStyle : btnStyle))
+		if (GUI.Button(new Rect(0f, cyRight, sw, rowBtnH), "Nhanh", fastSel ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
 		{
 			CustomWaveConfig.SpawnDelayMin = 0.5f;
 			CustomWaveConfig.SpawnDelayMax = 1.2f;
 		}
-		if (GUI.Button(new Rect(innerX + sw + 4f, cyRight, sw, rowBtnH), "Vừa", normSel ? activeBtnStyle : btnStyle))
+		if (GUI.Button(new Rect(sw + 4f, cyRight, sw, rowBtnH), "Vừa", normSel ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
 		{
 			CustomWaveConfig.SpawnDelayMin = 1.5f;
 			CustomWaveConfig.SpawnDelayMax = 3.0f;
 		}
-		if (GUI.Button(new Rect(innerX + (sw + 4f) * 2f, cyRight, sw, rowBtnH), "Chậm", slowSel ? activeBtnStyle : btnStyle))
+		if (GUI.Button(new Rect((sw + 4f) * 2f, cyRight, sw, rowBtnH), "Chậm", slowSel ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
 		{
 			CustomWaveConfig.SpawnDelayMin = 3.0f;
 			CustomWaveConfig.SpawnDelayMax = 5.0f;
 		}
 
-		float nextH = Mathf.Max(36f, y + h - (cyRight + rowBtnH + 14f));
-		if (nextH >= 28f)
+		GUI.EndScrollView();
+		GUI.skin.verticalScrollbarThumb = prevSThumb;
+		GUI.skin.verticalScrollbarUpButton = prevSUp;
+		GUI.skin.verticalScrollbarDownButton = prevSDown;
+
+		if (GUI.Button(new Rect(rightX + 10f, nextY, rightW - 20f, nextH), "TIẾP: CHỌN QUÁI >>", activeBtnStyle))
 		{
-			if (GUI.Button(new Rect(innerX, y + h - nextH - 6f, innerW, nextH), "TIẾP: CHỌN QUÁI >>", activeBtnStyle))
+			currentStep = 1;
+		}
+	}
+
+	private void DrawOptionRow(ref float cyRight, float innerW, float labelH, float rowBtnH, string label, float[] values, string[] labels, ref float target)
+	{
+		float mw = (innerW - 4f * (values.Length - 1)) / values.Length;
+		GUI.Label(new Rect(0f, cyRight, innerW, labelH), label, sectionStyle);
+		cyRight += labelH + 2f;
+		for (int i = 0; i < values.Length; i++)
+		{
+			bool sel = Mathf.Approximately(target, values[i]);
+			if (GUI.Button(new Rect(i * (mw + 4f), cyRight, mw, rowBtnH), labels[i], sel ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
 			{
-				currentStep = 1;
+				target = values[i];
 			}
 		}
+		cyRight += rowBtnH + 8f;
 	}
 
 	private void DrawStep2Enemies(float x, float y, float w, float h)
@@ -602,7 +624,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		float contentH = eCount * (rowH + 6f);
 
 		Rect dragRect = new Rect(viewRect.x, viewRect.y, viewRect.width - scrollBarW - 6f, viewRect.height);
-		HandleTouchDragScroll(dragRect, contentH - viewRect.height);
+		HandleTouchDragScroll(dragRect, contentH - viewRect.height, ref enemyScrollPos);
 
 		GUIStyle prevThumb = GUI.skin.verticalScrollbarThumb;
 		GUIStyle prevUp = GUI.skin.verticalScrollbarUpButton;

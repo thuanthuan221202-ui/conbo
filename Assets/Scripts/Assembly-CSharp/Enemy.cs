@@ -85,6 +85,7 @@ public class Enemy : Character
 				base.controller.constraintLeft = zTarget;
 				base.controller.constraintRight = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(playerId).helperSpawnArea.transform.position.z;
 			}
+			StartWalkingTowardGoal();
 		}
 		if (base.bowAttackRange > 0f && base.meleeAttackRange == 0f)
 		{
@@ -202,9 +203,9 @@ public class Enemy : Character
 			Transform transform = gameObject.transform;
 			int childCount = transform.GetChildCount();
 			string text = Singleton<EnemiesDatabase>.Instance.ModelName(base.id);
-			for (int i = 0; i < childCount; i++)
+			for (int i = transform.childCount - 1; i >= 0; i--)
 			{
-				Transform child = transform.GetChild(0);
+				Transform child = transform.GetChild(i);
 				if (child.name != text)
 				{
 					GameObjectPool.DefaultObjectPool.Release(child.gameObject);
