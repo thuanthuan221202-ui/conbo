@@ -15,7 +15,7 @@ public static class CustomWaveConfig
 
 	public static float AllyStrengthMultiplier = 1f;
 
-	public static float BossCoinDropRate = -1f;
+	public static float BossGemDropRate = -1f;
 
 	public static float BossPresentDropRate = -1f;
 

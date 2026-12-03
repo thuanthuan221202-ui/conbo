@@ -184,7 +184,7 @@ public class CollectableManager : WeakGlobalInstance<CollectableManager>
 		SpawnResources(drops, position, true, true);
 	}
 
-	public void SpawnResources(ResourceDrops drops, Vector3 position, bool allowCoins, bool allowPresents)
+	public void SpawnResources(ResourceDrops drops, Vector3 position, bool allowGems, bool allowPresents)
 	{
 		if (mResourceTemplates == null)
 		{
@@ -205,7 +205,7 @@ public class CollectableManager : WeakGlobalInstance<CollectableManager>
 				num2 -= mResourceTemplates[j].weight;
 				if (mResourceTemplates[j].prefab != null && num2 < 0f && mResourceTemplates[j].weight > 0f)
 				{
-					if (eCollectableType == ECollectableType.coin && !allowCoins)
+					if (eCollectableType == ECollectableType.gem && !allowGems)
 					{
 						break;
 					}
