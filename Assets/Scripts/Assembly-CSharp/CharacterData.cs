@@ -108,6 +108,10 @@ public class CharacterData
 
 	public DOTInfo dotInfo;
 
+	public float criticalChance;
+
+	public float criticalMultiplier;
+
 	public bool isEnemy;
 
 	public bool usesHeroModelFacing;
