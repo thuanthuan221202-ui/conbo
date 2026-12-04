@@ -133,7 +133,7 @@ public class PlayModesManager : Singleton<PlayModesManager>
 
 	public void DetermineGameDirection()
 	{
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave && Attacking)
+		if (CustomWaveConfig.IsCustomReverseActive || (Singleton<Profile>.Instance.inVSMultiplayerWave && Attacking))
 		{
 			mGameDirection = GameDirection.RightToLeft;
 		}

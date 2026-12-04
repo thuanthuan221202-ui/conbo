@@ -35,7 +35,8 @@ public class DaggerBarrageHandler : AbilityHandlerComponent
 		mDaggerVelocity.z = (num3 - schema.spawnOffsetHorizontal) / num;
 		daggerFX = schema.prop;
 		mSpawnPos = base.transform.position;
-		mSpawnPos.z += schema.spawnOffsetHorizontal;
+		float hOffset = (mExecutor != null && !mExecutor.LeftToRight) ? (0f - schema.spawnOffsetHorizontal) : schema.spawnOffsetHorizontal;
+		mSpawnPos.z += hOffset;
 		mSpawnPos.x += schema.spawnOffsetVertical;
 		for (int i = 0; i < mDaggers.Capacity; i++)
 		{
@@ -61,8 +62,11 @@ public class DaggerBarrageHandler : AbilityHandlerComponent
 			{
 				continue;
 			}
-			float z = mDagger.transform.position.z;
-			float zMax = mDagger.transform.position.z + num + mDaggerVelocity.z * Time.deltaTime;
+			float step = mDaggerVelocity.z * Time.deltaTime;
+			float zCur = mDagger.transform.position.z;
+			bool reverseDir = mExecutor != null && !mExecutor.LeftToRight;
+			float z = reverseDir ? (zCur - num - step) : zCur;
+			float zMax = reverseDir ? (zCur + num * 0.5f) : (zCur + num + step);
 			List<Character> charactersInRange = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(z, zMax, 1 - base.handlerObject.activatingPlayer);
 			foreach (Character item in charactersInRange)
 			{
@@ -81,7 +85,8 @@ public class DaggerBarrageHandler : AbilityHandlerComponent
 				}
 				if (flag)
 				{
-					item.RecievedAttack(EAttackType.Blade, mDamagePerHit, WeakGlobalMonoBehavior<InGameImpl>.Instance.hero);
+					Character attacker = (mExecutor != null) ? mExecutor : WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(base.handlerObject.activatingPlayer);
+					item.RecievedAttack(EAttackType.Blade, mDamagePerHit, attacker);
 					break;
 				}
 			}

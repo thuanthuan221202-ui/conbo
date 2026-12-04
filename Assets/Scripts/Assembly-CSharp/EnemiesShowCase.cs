@@ -117,6 +117,10 @@ public class EnemiesShowCase : WeakGlobalInstance<EnemiesShowCase>
 		{
 			return;
 		}
+		if (CustomWaveConfig.IsCustomWaveActive && Singleton<EnemiesDatabase>.Exists)
+		{
+			Singleton<EnemiesDatabase>.Instance.RefreshCustomEnemyStats();
+		}
 		mWaveManager = new WaveManager(waveType, waveNum, null, 0f);
 		List<string> list;
 		if (Singleton<Profile>.Instance.inVSMultiplayerWave)
@@ -144,6 +148,14 @@ public class EnemiesShowCase : WeakGlobalInstance<EnemiesShowCase>
 		else
 		{
 			list = Prioritize(mWaveManager.allDifferentEnemies);
+			if (CustomWaveConfig.HasEnemyHero)
+			{
+				string customHeroKey = "EnemyHero_" + CustomWaveConfig.SelectedEnemyHeroId;
+				if (!list.Contains(customHeroKey) && Singleton<EnemiesDatabase>.Instance.Contains(customHeroKey))
+				{
+					list.Insert(0, customHeroKey);
+				}
+			}
 			Singleton<EnemiesDatabase>.Instance.LoadInGameData(list);
 			mPreviouslySeenEnemies = Singleton<Profile>.Instance.alreadySeenEnemies;
 		}

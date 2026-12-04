@@ -45,6 +45,8 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 	private GUIStyle sectionStyle;
 	private GUIStyle darkLabelStyle;
 	private GUIStyle lightLabelStyle;
+	private GUIStyle smallHintStyle;
+	private GUIStyle smallSubStyle;
 	private GUIStyle countStyle;
 	private GUIStyle btnStyle;
 	private GUIStyle activeBtnStyle;
@@ -75,6 +77,10 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 	public static void Open()
 	{
 		EnsureInstance();
+		if (Singleton<EnemiesDatabase>.Exists)
+		{
+			Singleton<EnemiesDatabase>.Instance.RefreshCustomEnemyStats();
+		}
 		instance.RefreshEnemyList();
 		instance.isCollapsed = false;
 		isOpen = true;
@@ -309,6 +315,19 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		lightLabelStyle.normal.textColor = Color.white;
 		lightLabelStyle.alignment = TextAnchor.MiddleCenter;
 
+		smallHintStyle = new GUIStyle(GUI.skin.label);
+		smallHintStyle.fontSize = Mathf.Max(13, Screen.height / 48);
+		smallHintStyle.fontStyle = FontStyle.Bold;
+		smallHintStyle.normal.textColor = new Color(0.22f, 0.08f, 0.03f);
+		smallHintStyle.alignment = TextAnchor.MiddleLeft;
+		smallHintStyle.wordWrap = true;
+
+		smallSubStyle = new GUIStyle(GUI.skin.label);
+		smallSubStyle.fontSize = Mathf.Max(12, Screen.height / 52);
+		smallSubStyle.normal.textColor = new Color(0.92f, 0.90f, 0.84f);
+		smallSubStyle.alignment = TextAnchor.MiddleCenter;
+		smallSubStyle.wordWrap = true;
+
 		countStyle = new GUIStyle(GUI.skin.label);
 		countStyle.fontSize = Mathf.Max(20, Screen.height / 30);
 		countStyle.fontStyle = FontStyle.Bold;
@@ -478,16 +497,118 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		}
 	}
 
+	private static readonly string[] kEnemyHeroIds = new string[6]
+	{
+		string.Empty,
+		"HeroBalanced",
+		"HeroAttack",
+		"HeroDefense",
+		"HeroAbility",
+		"HeroLeadership"
+	};
+
+	private static readonly string[] kEnemyHeroNames = new string[6]
+	{
+		"Không",
+		"Samurai",
+		"Kunoichi",
+		"Ronin",
+		"Pháp Sư",
+		"Daimyo"
+	};
+
+	private static readonly string[] kEnemyCharmIds = new string[10]
+	{
+		string.Empty,
+		"haste",
+		"power",
+		"peace",
+		"command",
+		"magic",
+		"Invincibility",
+		"Destruction",
+		"friendship",
+		"TagTeam"
+	};
+
+	private static readonly string[] kEnemyCharmNames = new string[10]
+	{
+		"Không",
+		"Nhanh",
+		"Chí Mạng",
+		"Hòa Bình",
+		"Chỉ Huy",
+		"Phép",
+		"Bất Tử",
+		"Hủy Diệt",
+		"Tình Bạn",
+		"Song Hành"
+	};
+
+	private static string GetHeroDisplayLabel(string heroId)
+	{
+		for (int i = 0; i < kEnemyHeroIds.Length; i++)
+		{
+			if (kEnemyHeroIds[i] == heroId)
+			{
+				return kEnemyHeroNames[i];
+			}
+		}
+		return "Không";
+	}
+
+	private static string GetCharmDisplayLabel(string charmId)
+	{
+		for (int i = 0; i < kEnemyCharmIds.Length; i++)
+		{
+			if (kEnemyCharmIds[i] == charmId)
+			{
+				return kEnemyCharmNames[i];
+			}
+		}
+		return "Không";
+	}
+
+	private static string GetCharmEffectHint(string charmId)
+	{
+		switch (charmId)
+		{
+		case "haste":
+			return "Địch chạy & đánh nhanh x1.5";
+		case "power":
+			return "Địch +25% chí mạng (x1.5 DMG)";
+		case "peace":
+			return "Quân bạn bị giảm 50% sát thương";
+		case "command":
+			return "Giảm giá triệu hồi của tướng địch (-5)";
+		case "magic":
+			return "Tướng địch hồi chiêu nhanh hơn 20%";
+		case "Invincibility":
+			return "Tướng địch bật khiên bất tử khi giao tranh";
+		case "Destruction":
+			return "Tướng địch gọi mưa nổ hủy diệt phe bạn";
+		case "friendship":
+			return "Gọi thêm 1 đồng minh ngẫu nhiên cho địch";
+		case "TagTeam":
+			return "Tướng địch gọi thêm 1 tướng hỗ trợ song hành";
+		default:
+			return "Không dùng bùa lợi phe địch";
+		}
+	}
+
 	private void DrawHeader(float x, float y, float fullW, float topH)
 	{
 		int mapIdx = Array.IndexOf(CustomWaveConfig.AvailableScenes, CustomWaveConfig.SelectedScene);
 		if (mapIdx < 0) mapIdx = 0;
 		string shortMap = CustomWaveConfig.SceneLabels[mapIdx];
 		int total = CustomWaveConfig.GetTotalEnemies();
+		string modeTag = CustomWaveConfig.IsReverseMode ? "ĐỐI NGƯỢC" : "THỦ CỔNG";
+		string heroTag = string.IsNullOrEmpty(CustomWaveConfig.SelectedEnemyHeroId) ? string.Empty : (" | Tướng: " + GetHeroDisplayLabel(CustomWaveConfig.SelectedEnemyHeroId));
+		string charmTag = string.IsNullOrEmpty(CustomWaveConfig.EnemyCharm) ? string.Empty : (" | Bùa: " + GetCharmDisplayLabel(CustomWaveConfig.EnemyCharm));
 
 		string summary = isCollapsed
-			? ("CUSTOM WAVE: " + shortMap + "  |  " + total + " quái  (Chạm quái ở dưới để xem chỉ số)")
-			: ("CUSTOM WAVE  (" + total + " quái)");
+			? (modeTag + ": " + shortMap + " | " + total + " quái" + heroTag + charmTag)
+			: ("CUSTOM WAVE (" + modeTag + " | " + total + " quái)");
 		GUI.Label(new Rect(x, y, fullW * 0.44f, topH), summary, titleStyle);
 
 		if (!isCollapsed)
@@ -517,11 +638,11 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 
 	private void DrawStep1Map(float x, float y, float w, float h)
 	{
-		float leftW = w * 0.63f;
-		float rightX = x + leftW + 12f;
-		float rightW = w - leftW - 12f;
+		float leftW = w * 0.57f;
+		float rightX = x + leftW + 10f;
+		float rightW = w - leftW - 10f;
 
-		// Left: 3x3 scenic Map cards
+		// Left: 3x3 grid (7 scenic Maps + 2 Game Mode cards)
 		int cols = 3;
 		int rows = 3;
 		float gap = 8f;
@@ -556,7 +677,34 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			}
 		}
 
-		// Right: Multipliers, Ally Strength, Boss/Hero Drop Rates & Spawn speed
+		// Slots 7 & 8: Mode cards (Defend Gate vs Reverse / Attack Enemy Gate)
+		for (int m = 0; m < 2; m++)
+		{
+			int slot = 7 + m;
+			int r = slot / cols;
+			int c = slot % cols;
+			float cx = x + c * (cardW + gap);
+			float cy = y + r * (cardH + gap);
+			bool isRevCard = (m == 1);
+			bool selected = CustomWaveConfig.IsReverseMode == isRevCard;
+
+			if (selected)
+			{
+				GUI.Box(new Rect(cx - 3f, cy - 3f, cardW + 6f, cardH + 6f), GUIContent.none, goldBorderStyle);
+			}
+			GUI.Box(new Rect(cx, cy, cardW, cardH), GUIContent.none, selected ? activeBtnStyle : darkCardStyle);
+			string modeTitle = isRevCard ? ((selected ? "[✓] " : "") + "ĐỐI NGƯỢC") : ((selected ? "[✓] " : "") + "THỦ CỔNG");
+			string modeSub = isRevCard ? "Bạn đi công cổng địch\nChuông/Cầu/Tháp của địch" : "Bạn thủ cổng mình\nQuái & Tướng địch tấn công";
+			GUI.Label(new Rect(cx + 4f, cy + 4f, cardW - 8f, 24f), modeTitle, lightLabelStyle);
+			GUI.Label(new Rect(cx + 4f, cy + 28f, cardW - 8f, cardH - 32f), modeSub, smallSubStyle);
+			if (GUI.Button(new Rect(cx, cy, cardW, cardH), GUIContent.none, GUIStyle.none))
+			{
+				CustomWaveConfig.IsReverseMode = isRevCard;
+				CustomWaveConfig.Version++;
+			}
+		}
+
+		// Right: Enemy Commander, Enemy Charm, Multipliers, Ally Strength, Drop Rates & Spawn speed
 		GUI.Box(new Rect(rightX, y, rightW, h), GUIContent.none, rowBgStyle);
 		float nextH = Mathf.Max(36f, h * 0.13f);
 		float nextY = y + h - nextH - 6f;
@@ -564,17 +712,21 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		float scrollBarW = (vScrollBarStyle != null) ? vScrollBarStyle.fixedWidth : 40f;
 		Rect sViewRect = new Rect(rightX + 6f, y + 6f, rightW - 12f, scrollAreaH);
 
-		float rowBtnH = Mathf.Max(30f, h * 0.115f);
+		float rowBtnH = Mathf.Max(28f, h * 0.11f);
 		float labelH = 22f;
 		float rowStep = labelH + rowBtnH + 10f;
-		float contentH = rowStep * 6f + 6f;
+		float smallGap = 4f;
+		float heroSectionH = (labelH + 2f) + (rowBtnH * 2f + smallGap) + (labelH + 6f);
+		float charmSectionH = (labelH + 2f) + (rowBtnH * 2f + smallGap) + (labelH + 8f);
+		float slidersStartY = 2f + heroSectionH + charmSectionH;
+		float contentH = slidersStartY + rowStep * 6f + 6f;
 		float innerW = sViewRect.width - scrollBarW - 8f;
 
 		float defW = Mathf.Max(52f, innerW * 0.16f);
 		float trackW = innerW - defW - 6f;
 		for (int i = 0; i < sliderScreenRects.Length; i++)
 		{
-			float sy = sViewRect.y - settingsScrollPos.y + 2f + rowStep * i + labelH + 2f;
+			float sy = sViewRect.y - settingsScrollPos.y + slidersStartY + rowStep * i + labelH + 2f;
 			sliderScreenRects[i] = new Rect(sViewRect.x, sy, trackW, rowBtnH);
 		}
 
@@ -590,6 +742,58 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 
 		settingsScrollPos = GUI.BeginScrollView(sViewRect, settingsScrollPos, new Rect(0f, 0f, innerW, contentH), false, true, GUIStyle.none, vScrollBarStyle);
 		float cyRight = 2f;
+
+		// Enemy Commander Hero selector (2 rows x 3 buttons)
+		GUI.Label(new Rect(0f, cyRight, innerW, labelH), "Chủ Tướng Đội Địch:", sectionStyle);
+		cyRight += labelH + 2f;
+		float hw = (innerW - 8f) / 3f;
+		for (int i = 0; i < kEnemyHeroIds.Length; i++)
+		{
+			int hr = i / 3;
+			int hc = i % 3;
+			bool sel = CustomWaveConfig.SelectedEnemyHeroId == kEnemyHeroIds[i];
+			Rect bRect = new Rect(hc * (hw + 4f), cyRight + hr * (rowBtnH + smallGap), hw, rowBtnH);
+			if (GUI.Button(bRect, kEnemyHeroNames[i], sel ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
+			{
+				CustomWaveConfig.SelectedEnemyHeroId = kEnemyHeroIds[i];
+				CustomWaveConfig.Version++;
+			}
+		}
+		cyRight += rowBtnH * 2f + smallGap;
+		string heroInfo;
+		if (string.IsNullOrEmpty(CustomWaveConfig.SelectedEnemyHeroId) || !Singleton<Profile>.Exists)
+		{
+			heroInfo = "Không có chủ tướng (chỉ quái wave" + (CustomWaveConfig.IsReverseMode ? " + triệu hồi + công trình)" : ")");
+		}
+		else
+		{
+			Profile prof = Singleton<Profile>.Instance;
+			string eh = CustomWaveConfig.SelectedEnemyHeroId;
+			int abCnt = CustomWaveConfig.GetPlayerCombatAbilities().Count;
+			heroInfo = string.Format("Lv.{0} | Kiếm {1} | Cung {2} | {3} chiêu ngẫu nhiên (= bạn)",
+				prof.GetHeroLevel(eh), prof.GetMeleeWeaponLevel(eh), prof.GetRangedWeaponLevel(eh), abCnt);
+		}
+		GUI.Label(new Rect(0f, cyRight, innerW, labelH), heroInfo, smallHintStyle);
+		cyRight += labelH + 6f;
+
+		// Enemy Charm selector (2 rows x 5 buttons)
+		GUI.Label(new Rect(0f, cyRight, innerW, labelH), "Bùa Lợi Đội Địch:", sectionStyle);
+		cyRight += labelH + 2f;
+		float cw = (innerW - 16f) / 5f;
+		for (int i = 0; i < kEnemyCharmIds.Length; i++)
+		{
+			int cr = i / 5;
+			int cc = i % 5;
+			bool sel = CustomWaveConfig.EnemyCharm == kEnemyCharmIds[i];
+			Rect cRect = new Rect(cc * (cw + 4f), cyRight + cr * (rowBtnH + smallGap), cw, rowBtnH);
+			if (GUI.Button(cRect, kEnemyCharmNames[i], sel ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
+			{
+				CustomWaveConfig.EnemyCharm = kEnemyCharmIds[i];
+			}
+		}
+		cyRight += rowBtnH * 2f + smallGap;
+		GUI.Label(new Rect(0f, cyRight, innerW, labelH), GetCharmEffectHint(CustomWaveConfig.EnemyCharm), smallHintStyle);
+		cyRight += labelH + 8f;
 
 		DrawSliderRow(0, ref cyRight, innerW, labelH, rowBtnH, "Máu Quái (HP):", 5f, 0.1f, 1f, "1x", false, ref CustomWaveConfig.HealthMultiplier);
 		DrawSliderRow(1, ref cyRight, innerW, labelH, rowBtnH, "Sát Thương Quái (DMG):", 5f, 0.1f, 1f, "1x", false, ref CustomWaveConfig.DamageMultiplier);

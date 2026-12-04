@@ -31,9 +31,16 @@ public class AbilityHandler : IAbilityHandler
 		get
 		{
 			float num = Extrapolate((AbilityLevelSchema als) => als.damage);
-			if (activatingPlayer != 0 && Singleton<Profile>.Instance.MultiplayerData.TweakValues != null)
+			if (activatingPlayer != 0)
 			{
-				num *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroAbilityDamage;
+				if (Singleton<Profile>.Instance.MultiplayerData.TweakValues != null)
+				{
+					num *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroAbilityDamage;
+				}
+				if (CustomWaveConfig.IsCustomWaveActive)
+				{
+					num *= CustomWaveConfig.DamageMultiplier;
+				}
 			}
 			return num;
 		}

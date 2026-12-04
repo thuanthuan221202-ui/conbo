@@ -166,7 +166,7 @@ public class Hero : Character
 		bool flag = Singleton<PlayModesManager>.Instance.selectedModeData.allowBowOnFirstWave1;
 		if (!flag)
 		{
-			flag = Singleton<Profile>.Instance.waveAllowBow;
+			flag = Singleton<Profile>.Instance.waveAllowBow || CustomWaveConfig.IsCustomWaveActive;
 		}
 		if (flag)
 		{
@@ -200,20 +200,58 @@ public class Hero : Character
 			result.criticalChance = charmSchema.criticalChance;
 			result.criticalMultiplier = charmSchema.multiplier;
 		}
+		else if (ownerId != 0 && WeakGlobalMonoBehavior<InGameImpl>.Instance != null && WeakGlobalMonoBehavior<InGameImpl>.Instance.HasEnemyPowerCharm())
+		{
+			CharmSchema enemyPowerCharm = Singleton<CharmsDatabase>.Instance[WeakGlobalMonoBehavior<InGameImpl>.Instance.activeEnemyCharm];
+			if (enemyPowerCharm != null)
+			{
+				result.criticalChance = enemyPowerCharm.criticalChance;
+				result.criticalMultiplier = enemyPowerCharm.multiplier;
+			}
+		}
 		else
 		{
 			result.criticalChance = Singleton<Config>.Instance.data.GetFloat(TextDBSchema.ChildKey("DefaultCriticals", "chance"));
 			result.criticalMultiplier = Singleton<Config>.Instance.data.GetFloat(TextDBSchema.ChildKey("DefaultCriticals", "multiplier"));
 		}
-		result.canMeleeFliers = mainData.canMeleeFliers;
-		if (ownerId != 0 && Singleton<Profile>.Instance.MultiplayerData.TweakValues != null)
+		if (ownerId == 0 && WeakGlobalMonoBehavior<InGameImpl>.Instance != null && WeakGlobalMonoBehavior<InGameImpl>.Instance.HasEnemyPeaceCharm())
 		{
-			result.meleeAttackDamage *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroMeleeDamage;
-			result.bowAttackDamage *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroRangedDamage;
-			result.speed *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroMoveSpeed;
-			result.health *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroHealth;
-			result.maxHealth *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroHealth;
-			result.autoHealthRecovery *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroHealthRegen;
+			CharmSchema enemyPeaceCharm = Singleton<CharmsDatabase>.Instance[WeakGlobalMonoBehavior<InGameImpl>.Instance.activeEnemyCharm];
+			if (enemyPeaceCharm != null && enemyPeaceCharm.multiplier > 0f)
+			{
+				result.meleeAttackDamage *= enemyPeaceCharm.multiplier;
+				result.bowAttackDamage *= enemyPeaceCharm.multiplier;
+			}
+		}
+		result.canMeleeFliers = mainData.canMeleeFliers;
+		if (ownerId != 0)
+		{
+			if (WeakGlobalMonoBehavior<InGameImpl>.Instance != null && WeakGlobalMonoBehavior<InGameImpl>.Instance.HasEnemyHasteCharm())
+			{
+				CharmSchema enemyHasteCharm = Singleton<CharmsDatabase>.Instance[WeakGlobalMonoBehavior<InGameImpl>.Instance.activeEnemyCharm];
+				if (enemyHasteCharm != null && enemyHasteCharm.multiplier > 0f)
+				{
+					result.speed *= enemyHasteCharm.multiplier;
+					result.meleeAttackFrequency /= enemyHasteCharm.multiplier;
+					result.bowAttackFrequency /= enemyHasteCharm.multiplier;
+				}
+			}
+			if (Singleton<Profile>.Instance.MultiplayerData.TweakValues != null)
+			{
+				result.meleeAttackDamage *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroMeleeDamage;
+				result.bowAttackDamage *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroRangedDamage;
+				result.speed *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroMoveSpeed;
+				result.health *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroHealth;
+				result.maxHealth *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroHealth;
+				result.autoHealthRecovery *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroHealthRegen;
+			}
+			if (CustomWaveConfig.IsCustomWaveActive)
+			{
+				result.health *= CustomWaveConfig.HealthMultiplier;
+				result.maxHealth *= CustomWaveConfig.HealthMultiplier;
+				result.meleeAttackDamage *= CustomWaveConfig.DamageMultiplier;
+				result.bowAttackDamage *= CustomWaveConfig.DamageMultiplier;
+			}
 		}
 		return result;
 	}
@@ -233,7 +271,7 @@ public class Hero : Character
 
 	private void AddExtraAnims(string id, GameObject character)
 	{
-		if (!Singleton<Profile>.Instance.inMultiplayerWave)
+		if (!Singleton<Profile>.Instance.inMultiplayerWave && !CustomWaveConfig.HasEnemyHero)
 		{
 			return;
 		}
@@ -356,7 +394,7 @@ public class Hero : Character
 		}
 		mLeftConstraint = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkLeftEdge.position.z;
 		mRightConstraint = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkRightEdge.position.z;
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave)
+		if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyLeadershipAI)
 		{
 			if (base.LeftToRight)
 			{
@@ -757,7 +795,7 @@ public class Hero : Character
 		{
 			base.controller.constraintLeft = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkLeftEdge.position.z;
 			base.controller.constraintRight = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkRightEdge.position.z;
-			if (Singleton<Profile>.Instance.inVSMultiplayerWave)
+			if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyHero)
 			{
 				Hero hero = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(1 - base.ownerId);
 				if (hero != null && hero.health > 0f)
@@ -871,7 +909,7 @@ public class Hero : Character
 
 	public void Revive()
 	{
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave && base.BlocksHeroMovement)
+		if ((Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyLeadershipAI) && base.BlocksHeroMovement)
 		{
 			if (mIsLeftToRightGameplay)
 			{

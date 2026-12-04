@@ -267,6 +267,8 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	public string activeCharm { get; private set; }
 
+	public string activeEnemyCharm { get; private set; }
+
 	public float timeScalar
 	{
 		get
@@ -427,6 +429,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		ApplicationUtilities._allowAutoSave = true;
 		ResourceCache.DefaultCacheLevel = 1;
 		Singleton<Achievements>.Instance.SuppressPartialReporting(true);
+		CustomWaveConfig.PrepareCustomOpponent();
 		fireworksResource = ResourceCache.GetCachedResource("FX/Fireworks", 1).Resource as GameObject;
 		int currentWave = Singleton<Profile>.Instance.wave_SinglePlayerGame;
 		if (!Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive() && !Singleton<Profile>.Instance.inDailyChallenge)
@@ -450,6 +453,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			abilitiesToLoad.Add(ability);
 		}
 		activeCharm = Singleton<Profile>.Instance.selectedCharm;
+		activeEnemyCharm = CustomWaveConfig.IsCustomWaveActive ? CustomWaveConfig.EnemyCharm : string.Empty;
 		if (!string.IsNullOrEmpty(activeCharm))
 		{
 			CharmSchema charm = Singleton<CharmsDatabase>.Instance[activeCharm];
@@ -488,14 +492,18 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 				helpersToLoad.Add(helper);
 			}
 		}
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave)
+		if ((Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasCustomOpponent) && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
 		{
 			foreach (string ability2 in Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList)
 			{
-				if (!string.IsNullOrEmpty(ability2) && abilitiesToLoad.Contains(ability2))
+				if (!string.IsNullOrEmpty(ability2) && !abilitiesToLoad.Contains(ability2))
 				{
 					abilitiesToLoad.Add(ability2);
 				}
+			}
+			if (Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.HasAbilitiy("DivineIntervention") && !helpersToLoad.Contains("Farmer"))
+			{
+				helpersToLoad.Add("Farmer");
 			}
 			string[] aiHelpers = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetSelectedHelperIDs();
 			string[] array = aiHelpers;
@@ -507,8 +515,33 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 				}
 			}
 		}
+		if (!string.IsNullOrEmpty(CustomWaveConfig.ActiveEnemyFriendshipHelperId) && !helpersToLoad.Contains(CustomWaveConfig.ActiveEnemyFriendshipHelperId))
+		{
+			helpersToLoad.Add(CustomWaveConfig.ActiveEnemyFriendshipHelperId);
+		}
 		Singleton<CharmsDatabase>.Instance.LoadInGameData(Singleton<Profile>.Instance.selectedCharm, true);
+		if (!string.IsNullOrEmpty(activeEnemyCharm))
+		{
+			Singleton<CharmsDatabase>.Instance.LoadInGameData(activeEnemyCharm, false);
+			CharmSchema enemyCharmSchema = Singleton<CharmsDatabase>.Instance[activeEnemyCharm];
+			if (enemyCharmSchema != null && !DataBundleRecordKey.IsNullOrEmpty(enemyCharmSchema.abilityToActivate))
+			{
+				string enemyCharmAb = DataBundleRuntime.RecordKey(enemyCharmSchema.abilityToActivate.Key.ToString());
+				if (!string.IsNullOrEmpty(enemyCharmAb) && !abilitiesToLoad.Contains(enemyCharmAb))
+				{
+					abilitiesToLoad.Add(enemyCharmAb);
+				}
+			}
+		}
 		LoadingScreen.LogStep("CharmsDatabase.Instance.LoadInGameData");
+		if (!string.IsNullOrEmpty(CustomWaveConfig.ActiveEnemyTagHeroId))
+		{
+			Singleton<HeroesDatabase>.Instance.LoadInGameData(CustomWaveConfig.ActiveEnemyTagHeroId, 1);
+			Vector3 enemyTagSpawnPos = new Vector3(0f, -100f, 0f);
+			Hero enemyTagHero = new Hero(enemyTagSpawnPos, 1, CustomWaveConfig.ActiveEnemyTagHeroId, false);
+			UnityEngine.Object.Destroy(enemyTagHero.controlledObject);
+			enemyTagHero.Destroy();
+		}
 		if (Singleton<Profile>.Instance.selectedCharm == "TagTeam")
 		{
 			List<string> possibleTag = new List<string>();
@@ -640,23 +673,35 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 				allEnemyKeys.Add(hs.monsterEnemyId);
 			}
 		}
+		if (CustomWaveConfig.IsCustomReverseActive && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
+		{
+			foreach (string oppHelper in Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetSelectedHelperIDs())
+			{
+				HelperSchema ohs = Singleton<HelpersDatabase>.Instance[oppHelper];
+				if (ohs != null && !string.IsNullOrEmpty(ohs.monsterEnemyId) && !allEnemyKeys.Contains(ohs.monsterEnemyId))
+				{
+					allEnemyKeys.Add(ohs.monsterEnemyId);
+				}
+			}
+		}
 		Singleton<EnemiesDatabase>.Instance.LoadInGameData(allEnemyKeys);
 		LoadingScreen.LogStep("EnemiesDatabase.Instance.LoadInGameData");
 		mLeadership[0] = new Leadership(0);
+		bool isReverseBattle = (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking) || CustomWaveConfig.IsCustomReverseActive;
 		int defenderId = 0;
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking)
+		if (isReverseBattle)
 		{
 			defenderId = 1;
 		}
 		mGate[defenderId] = new Gate(enemiesTargetLeft, defenderId);
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave)
+		if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyLeadershipAI)
 		{
 			mLeadership[1] = new EnemyLeadership(1);
 		}
 		mBell = new Bell(bellRingerLocationObject, bellLocationObject, defenderId);
 		mPit = new Pit(pitArea, defenderId);
 		int bannerLevel = Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Banner");
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking)
+		if (isReverseBattle && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
 		{
 			bannerLevel = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bannersCollected;
 		}
@@ -670,7 +715,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			}
 		}
 		int flowerCount = Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Flower");
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking)
+		if (isReverseBattle && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
 		{
 			flowerCount = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.flowersCollected;
 		}
@@ -696,7 +741,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		}
 		LoadingScreen.LogStep("InGame load misc");
 		CreateHero(0, heroSpawnPoint);
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave)
+		if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyHero)
 		{
 			CreateHero(1, enemySpawnPoint);
 		}
@@ -909,6 +954,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	private void OnDestroy()
 	{
+		CustomWaveConfig.ClearCustomOpponent();
 		Time.timeScale = 1f;
 		if (!ApplicationUtilities.HasShutdown)
 		{
@@ -1316,6 +1362,17 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 				Win();
 			}
 		}
+		else if (CustomWaveConfig.IsCustomReverseActive)
+		{
+			if (mGate[1] != null && mGate[1].health <= 0f)
+			{
+				Win();
+				if (mHero[1] != null)
+				{
+					mHero[1].health = 0f;
+				}
+			}
+		}
 		else if (mWaveManager.isDone && mCharactersManager.enemiesCount == 0)
 		{
 			Win();
@@ -1433,6 +1490,21 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		{
 			UseCharm();
 		}
+		if (!string.IsNullOrEmpty(activeEnemyCharm) && Singleton<CharmsDatabase>.Exists)
+		{
+			CharmSchema enemyCharmSchema = Singleton<CharmsDatabase>.Instance[activeEnemyCharm];
+			if (enemyCharmSchema != null && HasEnemyCommandCharm() && mLeadership[1] != null)
+			{
+				mLeadership[1].ApplyLeadershipCostBuff(enemyCharmSchema.leadershipReduction);
+			}
+			if (!CustomWaveConfig.HasEnemyHero && !string.IsNullOrEmpty(CustomWaveConfig.ActiveEnemyFriendshipHelperId))
+			{
+				RunAfterDelay(delegate
+				{
+					SpawnFriendshipHelper(1);
+				}, 3f);
+			}
+		}
 	}
 
 	public void UseCharm()
@@ -1501,20 +1573,61 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		return activeCharm == "magic";
 	}
 
+	private bool HasEnemyCharmId(string charmId)
+	{
+		return CustomWaveConfig.IsCustomWaveActive && !string.IsNullOrEmpty(activeEnemyCharm) && string.Equals(activeEnemyCharm, charmId, StringComparison.OrdinalIgnoreCase);
+	}
+
+	public bool HasEnemyHasteCharm()
+	{
+		return HasEnemyCharmId("haste");
+	}
+
+	public bool HasEnemyPowerCharm()
+	{
+		return HasEnemyCharmId("power");
+	}
+
+	public bool HasEnemyPeaceCharm()
+	{
+		return HasEnemyCharmId("peace");
+	}
+
+	public bool HasEnemyCommandCharm()
+	{
+		return HasEnemyCharmId("command");
+	}
+
+	public bool HasEnemyMagicCharm()
+	{
+		return HasEnemyCharmId("magic");
+	}
+
 	private void ShowReviveDialog()
 	{
 	}
 
 	public bool SpawnFriendshipHelper()
 	{
-		if (!string.IsNullOrEmpty(FriendshipHelperID))
+		return SpawnFriendshipHelper(0);
+	}
+
+	public bool SpawnFriendshipHelper(int ownerId)
+	{
+		string helperId = (ownerId == 0) ? FriendshipHelperID : CustomWaveConfig.ActiveEnemyFriendshipHelperId;
+		Leadership lead = (ownerId == 0) ? WeakGlobalInstance<Leadership>.Instance : GetLeadership(ownerId);
+		if (!string.IsNullOrEmpty(helperId) && lead != null)
 		{
-			Character character = WeakGlobalInstance<Leadership>.Instance.ForceSpawn(FriendshipHelperID);
-			if (character != null && mWaveManager != null)
+			Character character = lead.ForceSpawn(helperId);
+			if (character != null && mWaveManager != null && (!CustomWaveConfig.IsCustomWaveActive || ownerId != 0))
 			{
 				character.maxHealth *= mWaveManager.multipliers.enemiesHealth;
 				character.health = character.maxHealth;
 				character.meleeDamage *= mWaveManager.multipliers.enemiesDamages;
+				character.bowDamage *= mWaveManager.multipliers.enemiesDamages;
+			}
+			if (character != null)
+			{
 				return true;
 			}
 		}
@@ -1523,7 +1636,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	private void HideUnusedGate()
 	{
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave)
+		if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.IsCustomReverseActive)
 		{
 			return;
 		}

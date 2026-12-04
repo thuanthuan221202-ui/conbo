@@ -30,9 +30,12 @@ public class VillageArchers
 	public VillageArchers()
 	{
 		mArcherLevel = Singleton<Profile>.Instance.archerLevel;
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking)
+		if ((Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking) || CustomWaveConfig.IsCustomReverseActive)
 		{
-			mArcherLevel = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.archerLevel;
+			if (Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
+			{
+				mArcherLevel = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.archerLevel;
+			}
 		}
 		if (mArcherLevel == 0)
 		{
@@ -89,6 +92,6 @@ public class VillageArchers
 		mRangedWeaponPrefab[1] = data.rangedWeaponPrefab_2;
 		mArrowType[0] = DataBundleRuntime.RecordKey(data.projectile_1);
 		mArrowType[1] = DataBundleRuntime.RecordKey(data.projectile_2);
-		mAgainstPlayer = !string.IsNullOrEmpty(Singleton<Profile>.Instance.playModeSubSection);
+		mAgainstPlayer = !string.IsNullOrEmpty(Singleton<Profile>.Instance.playModeSubSection) || CustomWaveConfig.IsCustomReverseActive;
 	}
 }

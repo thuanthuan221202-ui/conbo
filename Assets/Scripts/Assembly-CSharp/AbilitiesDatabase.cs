@@ -399,22 +399,40 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 	public void LoadInGameData(List<string> ids, bool unloadNotFound)
 	{
 		List<string> list = ids;
-		if (Singleton<Profile>.Instance.inMultiplayerWave)
+		if (Singleton<Profile>.Instance.inMultiplayerWave || CustomWaveConfig.HasCustomOpponent)
 		{
 			list = new List<string>();
 			foreach (string id in ids)
 			{
 				list.Add(id);
 			}
-			for (int i = 0; i < 4; i++)
+			if (Singleton<Profile>.Instance.inMultiplayerWave)
 			{
-				list.Add(PlayerWaveEventData.LegendaryStrikeID[i]);
+				for (int i = 0; i < 4; i++)
+				{
+					list.Add(PlayerWaveEventData.LegendaryStrikeID[i]);
+				}
 			}
-			if (Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null)
+			if (Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
 			{
 				foreach (string abilityId in Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList)
 				{
-					list.Add(abilityId);
+					if (!string.IsNullOrEmpty(abilityId) && !list.Contains(abilityId))
+					{
+						list.Add(abilityId);
+					}
+				}
+			}
+			if (CustomWaveConfig.HasCustomOpponent && !string.IsNullOrEmpty(CustomWaveConfig.EnemyCharm) && Singleton<CharmsDatabase>.Exists)
+			{
+				CharmSchema eCharm = Singleton<CharmsDatabase>.Instance[CustomWaveConfig.EnemyCharm];
+				if (eCharm != null && !DataBundleRecordKey.IsNullOrEmpty(eCharm.abilityToActivate))
+				{
+					string eCharmAb = DataBundleRuntime.RecordKey(eCharm.abilityToActivate.Key.ToString());
+					if (!string.IsNullOrEmpty(eCharmAb) && !list.Contains(eCharmAb))
+					{
+						list.Add(eCharmAb);
+					}
 				}
 			}
 		}

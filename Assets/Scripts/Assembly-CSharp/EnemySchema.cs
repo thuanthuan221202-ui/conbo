@@ -77,6 +77,14 @@ public class EnemySchema
 
 	public string enemyAllyId { get; set; }
 
+	public float customAutoHealthRecovery { get; set; }
+
+	public float customCriticalChance { get; set; }
+
+	public float customCriticalMultiplier { get; set; }
+
+	public DOTInfo customDotInfo { get; set; }
+
 	[DataBundleSchemaFilter(typeof(DynamicEnum), false)]
 	[DataBundleRecordTableFilter("Lane")]
 	public DataBundleRecordKey lane;

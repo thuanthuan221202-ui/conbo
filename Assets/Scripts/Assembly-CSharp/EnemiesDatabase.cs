@@ -72,10 +72,41 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 
 	private void EnsureHeroEnemiesBuilt()
 	{
+		if (!mHeroEnemiesBuilt || !mAllyEnemiesBuilt)
+		{
+			RefreshCustomEnemyStats();
+		}
+	}
+
+	private static float GetCollectionBonusMultiplier(string collectionKey)
+	{
+		if (!Singleton<Profile>.Exists || Singleton<Profile>.Instance.MultiplayerData == null)
+		{
+			return 1f;
+		}
+		switch (Singleton<Profile>.Instance.MultiplayerData.CollectionLevel(collectionKey))
+		{
+		case 1:
+			return 1.05f;
+		case 2:
+			return 1.1f;
+		case 3:
+			return 1.2f;
+		default:
+			return 1f;
+		}
+	}
+
+	public void RefreshCustomEnemyStats()
+	{
 		bool addedAny = false;
-		if (!mHeroEnemiesBuilt && Singleton<HeroesDatabase>.Exists && Singleton<HeroesDatabase>.Instance.AllHeroes != null && Singleton<HeroesDatabase>.Instance.AllHeroes.Count > 0)
+		if (Singleton<HeroesDatabase>.Exists && Singleton<HeroesDatabase>.Instance.AllHeroes != null && Singleton<HeroesDatabase>.Instance.AllHeroes.Count > 0)
 		{
 			mHeroEnemiesBuilt = true;
+			float swordColMult = GetCollectionBonusMultiplier("Sword");
+			float bowColMult = GetCollectionBonusMultiplier("bow");
+			float defCritChance = Singleton<Config>.Exists ? Singleton<Config>.Instance.data.GetFloat(TextDBSchema.ChildKey("DefaultCriticals", "chance")) : 0f;
+			float defCritMult = Singleton<Config>.Exists ? Singleton<Config>.Instance.data.GetFloat(TextDBSchema.ChildKey("DefaultCriticals", "multiplier")) : 1f;
 			List<DataBundleRecordHandle<HeroSchema>> heroes = Singleton<HeroesDatabase>.Instance.AllHeroes;
 			for (int i = 0; i < heroes.Count; i++)
 			{
@@ -84,18 +115,28 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 				{
 					continue;
 				}
-				int hLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetHeroLevel(hs.id)) : 3;
-				int wLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetMeleeWeaponLevel(hs.id)) : 3;
-				int bLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetRangedWeaponLevel(hs.id)) : 3;
+				int hLvl = Singleton<Profile>.Exists ? Mathf.Max(1, Singleton<Profile>.Instance.GetHeroLevel(hs.id)) : 1;
+				int wLvl = Singleton<Profile>.Exists ? Mathf.Max(1, Singleton<Profile>.Instance.GetMeleeWeaponLevel(hs.id)) : 1;
+				int bLvl = Singleton<Profile>.Exists ? Mathf.Max(1, Singleton<Profile>.Instance.GetRangedWeaponLevel(hs.id)) : 1;
 				hs.LoadCachedResources(wLvl, bLvl, 1, true);
 
-				EnemySchema es = new EnemySchema();
-				es.id = "EnemyHero_" + hs.id;
+				string esId = "EnemyHero_" + hs.id;
+				EnemySchema es;
+				if (!mHeroEnemies.TryGetValue(esId, out es) || es == null)
+				{
+					es = new EnemySchema();
+					es.id = esId;
+					mHeroEnemies[esId] = es;
+					addedAny = true;
+				}
 				es.enemyHeroId = hs.id;
 				es.displayName = hs.displayName;
 				es.resources = hs.resources;
 				es.boss = true;
-				es.health = Mathf.Max(200, Mathf.RoundToInt(hs.MaxHealth(hLvl)));
+				es.health = Mathf.Max(1, Mathf.RoundToInt(hs.MaxHealth(hLvl)));
+				es.customAutoHealthRecovery = hs.HealthRecovery(hLvl);
+				es.customCriticalChance = defCritChance;
+				es.customCriticalMultiplier = defCritMult;
 				HeroLevelSchema hl = (hs.Levels != null && hs.Levels.Length > 0) ? hs.GetLevel(hLvl) : null;
 				es.speedMin = (hl != null && hl.speed > 0f) ? hl.speed : 2.5f;
 				es.speedMax = es.speedMin;
@@ -110,7 +151,7 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 				{
 					WeaponLevelSchema ml = hs.MeleeWeapon.GetLevel(wLvl);
 					es.meleeRange = ml.attackRange;
-					es.meleeDamage = Mathf.RoundToInt(hs.MeleeWeapon.Damage(wLvl));
+					es.meleeDamage = Mathf.RoundToInt(hs.MeleeWeapon.Damage(wLvl) * swordColMult);
 					es.attackFrequency = (ml.attackFrequency > 0.1f) ? ml.attackFrequency : 1.0f;
 					es.knockbackPower = ml.knockbackPower;
 					es.usesBladeWeapon = hs.MeleeWeapon.isBladeWeapon;
@@ -126,21 +167,25 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 				{
 					WeaponLevelSchema rl = hs.RangedWeapon.GetLevel(bLvl);
 					es.bowRange = rl.attackRange;
-					es.bowDamage = Mathf.RoundToInt(hs.RangedWeapon.Damage(bLvl));
+					es.bowDamage = Mathf.RoundToInt(hs.RangedWeapon.Damage(bLvl) * bowColMult);
 					es.rangedWeaponPrefab = rl.prefab;
 					es.projectile = rl.projectile;
+					DOTInfo d = default(DOTInfo);
+					d.ratio = rl.DOTDamageRatio;
+					d.duration = rl.DOTDuration;
+					d.interval = rl.DOTInterval;
+					es.customDotInfo = d;
 				}
-				mHeroEnemies[es.id] = es;
-				addedAny = true;
 			}
 		}
 
-		if (!mAllyEnemiesBuilt && Singleton<HelpersDatabase>.Exists)
+		if (Singleton<HelpersDatabase>.Exists)
 		{
 			HelperSchema[] rawHelpers = Singleton<HelpersDatabase>.Instance.RawHelpers;
 			if (rawHelpers != null && rawHelpers.Length > 0)
 			{
 				mAllyEnemiesBuilt = true;
+				float horseMult = GetCollectionBonusMultiplier("Horse");
 				for (int i = 0; i < rawHelpers.Length; i++)
 				{
 					HelperSchema h = rawHelpers[i];
@@ -148,25 +193,45 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 					{
 						continue;
 					}
-					int lvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetHelperLevel(h.id)) : 3;
+					int lvl = Singleton<Profile>.Exists ? Mathf.Max(1, Singleton<Profile>.Instance.GetHelperLevel(h.id)) : 1;
 					HelperLevelSchema hl = h.GetLevel(lvl);
 					if (hl == null || hl.health <= 0)
 					{
 						continue;
 					}
-					EnemySchema es = new EnemySchema();
-					es.id = "EnemyAlly_" + h.id;
+					bool isGolden = Singleton<Profile>.Exists && Singleton<Profile>.Instance.GetGoldenHelperUnlocked(h.id);
+					float hpScale = 1f;
+					float dmgScale = 1f;
+					if (h.isMounted && horseMult > 1f)
+					{
+						hpScale *= horseMult;
+						dmgScale *= horseMult;
+					}
+					if (isGolden)
+					{
+						if (h.goldenHelperHealthMultiplier != 0f) hpScale *= h.goldenHelperHealthMultiplier;
+						if (h.goldenHelperDamageMultiplier != 0f) dmgScale *= h.goldenHelperDamageMultiplier;
+					}
+					string esId = "EnemyAlly_" + h.id;
+					EnemySchema es;
+					if (!mHeroEnemies.TryGetValue(esId, out es) || es == null)
+					{
+						es = new EnemySchema();
+						es.id = esId;
+						mHeroEnemies[esId] = es;
+						addedAny = true;
+					}
 					es.enemyAllyId = h.id;
 					es.displayName = h.displayName;
 					es.resources = h.resources;
 					es.boss = h.unique;
-					es.health = hl.health;
+					es.health = Mathf.Max(1, Mathf.RoundToInt(hl.health * hpScale));
 					es.speedMin = (hl.speedMin > 0f) ? hl.speedMin : 2.0f;
 					es.speedMax = (hl.speedMax > 0f) ? hl.speedMax : es.speedMin;
 					es.meleeRange = hl.meleeRange;
-					es.meleeDamage = hl.meleeDamage;
+					es.meleeDamage = Mathf.RoundToInt(hl.meleeDamage * dmgScale);
 					es.bowRange = hl.bowRange;
-					es.bowDamage = hl.bowDamage;
+					es.bowDamage = Mathf.RoundToInt(hl.bowDamage * dmgScale);
 					es.attackFrequency = (h.attackFrequency > 0.1f) ? h.attackFrequency : 1.2f;
 					es.knockbackPower = hl.knockbackPower;
 					es.knockbackResistance = hl.knockbackResistance;
@@ -184,8 +249,6 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 					int maxDrop = (h.resourceDropMax > 0) ? h.resourceDropMax : (h.unique ? 4 : (h.resourcesCost >= 35f ? 3 : 2));
 					es.resourceDropMin = minDrop;
 					es.resourceDropMax = Mathf.Max(Mathf.Max(1, minDrop), maxDrop);
-					mHeroEnemies[es.id] = es;
-					addedAny = true;
 				}
 			}
 		}
@@ -225,8 +288,8 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 			HeroSchema hs = Singleton<HeroesDatabase>.Instance[es.enemyHeroId];
 			if (hs != null)
 			{
-				int wLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetMeleeWeaponLevel(hs.id)) : 3;
-				int bLvl = Singleton<Profile>.Exists ? Mathf.Max(3, Singleton<Profile>.Instance.GetRangedWeaponLevel(hs.id)) : 3;
+				int wLvl = Singleton<Profile>.Exists ? Mathf.Max(1, Singleton<Profile>.Instance.GetMeleeWeaponLevel(hs.id)) : 1;
+				int bLvl = Singleton<Profile>.Exists ? Mathf.Max(1, Singleton<Profile>.Instance.GetRangedWeaponLevel(hs.id)) : 1;
 				Singleton<HeroesDatabase>.Instance.LoadInGameData(hs.id, 0);
 				if (hs.MeleeWeapon != null && hs.MeleeWeapon.Levels != null && hs.MeleeWeapon.Levels.Length > 0)
 				{

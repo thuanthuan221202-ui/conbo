@@ -384,6 +384,30 @@ public class Character : Weakable
 		}
 	}
 
+	public float criticalChance
+	{
+		get
+		{
+			return mStats.criticalChance;
+		}
+		set
+		{
+			mStats.criticalChance = value;
+		}
+	}
+
+	public float criticalMultiplier
+	{
+		get
+		{
+			return mStats.criticalMultiplier;
+		}
+		set
+		{
+			mStats.criticalMultiplier = value;
+		}
+	}
+
 	public virtual bool isOver
 	{
 		get

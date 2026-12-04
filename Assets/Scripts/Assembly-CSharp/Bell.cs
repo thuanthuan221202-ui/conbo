@@ -96,12 +96,13 @@ public class Bell
 		}
 		if (WeakGlobalMonoBehavior<InGameImpl>.Instance.gameOver)
 		{
-			if (WeakGlobalMonoBehavior<InGameImpl>.Instance.playerWon != Singleton<PlayModesManager>.Instance.Attacking)
+			bool reverseMode = Singleton<PlayModesManager>.Instance.Attacking || CustomWaveConfig.IsCustomReverseActive;
+			if (WeakGlobalMonoBehavior<InGameImpl>.Instance.playerWon != reverseMode)
 			{
 				mBellRingerController.PlayVictoryAnim();
 				return;
 			}
-			if (Singleton<Profile>.Instance.inVSMultiplayerWave)
+			if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.IsCustomReverseActive)
 			{
 				mBellRingerController.Die();
 				return;

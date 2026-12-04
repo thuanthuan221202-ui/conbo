@@ -23,7 +23,7 @@ public class TowerArcher : Character
 		base.controller.snapToGround = false;
 		base.stats = characterStats;
 		base.ownerId = 0;
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking)
+		if ((Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking) || CustomWaveConfig.IsCustomReverseActive)
 		{
 			base.ownerId = 1;
 		}
@@ -57,11 +57,12 @@ public class TowerArcher : Character
 		}
 		if (WeakGlobalMonoBehavior<InGameImpl>.Instance.gameOver)
 		{
-			if (WeakGlobalMonoBehavior<InGameImpl>.Instance.playerWon != Singleton<PlayModesManager>.Instance.Attacking)
+			bool reverseMode = Singleton<PlayModesManager>.Instance.Attacking || CustomWaveConfig.IsCustomReverseActive;
+			if (WeakGlobalMonoBehavior<InGameImpl>.Instance.playerWon != reverseMode)
 			{
 				base.controller.PlayVictoryAnim();
 			}
-			else if (Singleton<Profile>.Instance.inVSMultiplayerWave)
+			else if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.IsCustomReverseActive)
 			{
 				base.controller.Die();
 			}

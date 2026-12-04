@@ -556,7 +556,7 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 			{
 				if (character2.ownerId != 0)
 				{
-					bool customBossOrHero = CustomWaveConfig.IsCustomWaveActive && (character2.isBoss || (character2.charData != null && !string.IsNullOrEmpty(character2.charData.enemyHeroId)));
+					bool customBossOrHero = CustomWaveConfig.IsCustomWaveActive && (character2.isBoss || (character2.charData != null && !string.IsNullOrEmpty(character2.charData.enemyHeroId)) || (character2.isPlayer && character2.ownerId != 0));
 					bool allowGemDrops = !customBossOrHero || CustomWaveConfig.BossGemDropRate != 0f;
 					bool allowPresentDrops = !customBossOrHero || CustomWaveConfig.BossPresentDropRate != 0f;
 					Singleton<Profile>.Instance.coins += character2.resourceDrops.guaranteedCoinsAward;

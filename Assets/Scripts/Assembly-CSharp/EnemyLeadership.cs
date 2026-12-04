@@ -77,21 +77,31 @@ public class EnemyLeadership : Leadership
 
 	private bool mDelayingGroup;
 
+	private bool mAllowHelperSpawning = true;
+
+	private bool mUsedEnemyActiveCharm;
+
+	private float mEnemyActiveCharmDelay = 3f;
+
 	public EnemyLeadership(int playerIndex)
 	{
 		mOwnerId = playerIndex;
+		mAllowHelperSpawning = !CustomWaveConfig.IsCustomWaveActive || CustomWaveConfig.IsCustomReverseActive;
 		mIsLeftToRightGameplay = Singleton<PlayModesManager>.Instance.gameDirection == PlayModesManager.GameDirection.RightToLeft;
 		mLeadershipData = DataBundleUtils.InitializeRecord<LeadershipSchema>(new DataBundleRecordKey(Leadership.UdamanTable, Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.heroId));
 		mMaxLevel = mLeadershipData.maxLevel;
 		SetLeadershipLevel(Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.leadershipLevel);
-		string[] selectedHelperIDs = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetSelectedHelperIDs();
-		string[] array = selectedHelperIDs;
-		foreach (string text in array)
+		if (mAllowHelperSpawning)
 		{
-			if (!string.IsNullOrEmpty(text))
+			string[] selectedHelperIDs = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetSelectedHelperIDs();
+			string[] array = selectedHelperIDs;
+			foreach (string text in array)
 			{
-				HelperTypeData item = LoadHelperData(text);
-				mHelperTypes.Add(item);
+				if (!string.IsNullOrEmpty(text))
+				{
+					HelperTypeData item = LoadHelperData(text);
+					mHelperTypes.Add(item);
+				}
 			}
 		}
 		string[] array2 = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList.ToArray();
@@ -103,6 +113,14 @@ public class EnemyLeadership : Leadership
 		{
 			mResources += Singleton<Profile>.Instance.MultiplayerData.TweakValues.startingLeadership;
 			mAbilityCooldownFactor *= Singleton<Profile>.Instance.MultiplayerData.TweakValues.heroAbilityFrequency;
+		}
+		if (CustomWaveConfig.IsCustomWaveActive && WeakGlobalMonoBehavior<InGameImpl>.Exists && WeakGlobalMonoBehavior<InGameImpl>.Instance != null && WeakGlobalMonoBehavior<InGameImpl>.Instance.HasEnemyMagicCharm())
+		{
+			CharmSchema magicCharm = Singleton<CharmsDatabase>.Instance[WeakGlobalMonoBehavior<InGameImpl>.Instance.activeEnemyCharm];
+			if (magicCharm != null && magicCharm.abilityCooldownReduction > 0f)
+			{
+				mAbilityCooldownFactor *= 1f / Mathf.Clamp(1f - magicCharm.abilityCooldownReduction * 0.01f, 0.25f, 1f);
+			}
 		}
 		mAbilityCooldown = new float[MultiplayerProfileLoadout.kMaxAbilities];
 		mMaxAbilityCooldown = new float[MultiplayerProfileLoadout.kMaxAbilities];
@@ -117,6 +135,10 @@ public class EnemyLeadership : Leadership
 				if (schema != null)
 				{
 					mMaxAbilityCooldown[j] = schema.cooldown;
+					if (CustomWaveConfig.IsCustomWaveActive)
+					{
+						mAbilityCooldown[j] = schema.cooldown * Random.Range(0.55f, 0.85f);
+					}
 					mAbilityCount++;
 					continue;
 				}
@@ -124,7 +146,7 @@ public class EnemyLeadership : Leadership
 			}
 			break;
 		}
-		int num = Singleton<Profile>.Instance.MultiplayerData.MultiplayerGameSessionData.defensiveBuffs[0];
+		int num = (Singleton<Profile>.Instance.MultiplayerData.MultiplayerGameSessionData != null) ? Singleton<Profile>.Instance.MultiplayerData.MultiplayerGameSessionData.defensiveBuffs[0] : 0;
 		mSpecialBossName = WaveManager.SpecialBossName(num);
 		mNoOffenseTimer = -1f;
 		if (mSpecialBossName != string.Empty)
@@ -132,7 +154,7 @@ public class EnemyLeadership : Leadership
 			Singleton<EnemiesDatabase>.Instance.LoadInGameData(mSpecialBossName);
 			mNoOffense = true;
 		}
-		if (Singleton<PlayModesManager>.Instance.Attacking)
+		if (Singleton<PlayModesManager>.Instance.Attacking || CustomWaveConfig.IsCustomReverseActive)
 		{
 			mNoOffenseTimer = 120f;
 		}
@@ -142,12 +164,11 @@ public class EnemyLeadership : Leadership
 	public override void Update()
 	{
 		base.Update();
-		if (base.hero == null)
+		if (!mAllowHelperSpawning && (base.hero == null || base.hero.health <= 0f))
 		{
-			CheckForLivingEnemies();
 			return;
 		}
-		if (base.hero.health == 0f && !Singleton<PlayModesManager>.Instance.Attacking)
+		if (base.hero != null && base.hero.health == 0f && !Singleton<PlayModesManager>.Instance.Attacking && !CustomWaveConfig.IsCustomReverseActive)
 		{
 			base.resources += Time.deltaTime * mIncreaseRate * 3f;
 		}
@@ -161,7 +182,7 @@ public class EnemyLeadership : Leadership
 		{
 			mHelperCooldown[i] += Time.deltaTime;
 		}
-		if (mLevelingUp)
+		if (mAllowHelperSpawning && mLevelingUp)
 		{
 			if (base.isUpgradable)
 			{
@@ -172,7 +193,7 @@ public class EnemyLeadership : Leadership
 			{
 				mLevelingUp = false;
 			}
-			else if (Singleton<PlayModesManager>.Instance.Attacking && hero != null && hero.health > 0f)
+			else if ((Singleton<PlayModesManager>.Instance.Attacking || CustomWaveConfig.IsCustomReverseActive) && hero != null && hero.health > 0f)
 			{
 				int num = 0;
 				foreach (Character playerCharacter in WeakGlobalInstance<CharactersManager>.Instance.GetPlayerCharacters(mOwnerId))
@@ -182,7 +203,7 @@ public class EnemyLeadership : Leadership
 						num++;
 					}
 				}
-				float enemyAdvancePct = GetEnemyAdvancePct();
+				float enemyAdvancePct = (mFurthestEnemy != null) ? GetEnemyAdvancePct() : 0f;
 				if ((enemyAdvancePct > 0.5f && num == 0) || (enemyAdvancePct > 0.9f && num < 3))
 				{
 					mLevelingUp = false;
@@ -190,10 +211,10 @@ public class EnemyLeadership : Leadership
 				}
 			}
 		}
-		else if (mSpawnGroupIndex < mSpawnList.Count)
+		else if (mAllowHelperSpawning && mSpawnGroupIndex < mSpawnList.Count)
 		{
 			mSpawnDelay -= Time.deltaTime;
-			if (mDelayingGroup && (Singleton<PlayModesManager>.Instance.Attacking || mResources >= mSpawnList[mSpawnGroupIndex].leadershipCost || mResources == mMaxResources))
+			if (mDelayingGroup && (Singleton<PlayModesManager>.Instance.Attacking || CustomWaveConfig.IsCustomReverseActive || mResources >= mSpawnList[mSpawnGroupIndex].leadershipCost || mResources == mMaxResources))
 			{
 				mDelayingGroup = false;
 			}
@@ -256,7 +277,7 @@ public class EnemyLeadership : Leadership
 						mSpawnDelay = Random.Range(0.15f, 0.5f);
 						if (mCurrentSpawnGroup.Count == 0)
 						{
-							if (mSpawnGroupIndex < mSpawnList.Count - 1 || !Singleton<PlayModesManager>.Instance.Attacking)
+							if (mSpawnGroupIndex < mSpawnList.Count - 1 || (!Singleton<PlayModesManager>.Instance.Attacking && !CustomWaveConfig.IsCustomReverseActive))
 							{
 								mSpawnGroupIndex++;
 							}
@@ -274,9 +295,13 @@ public class EnemyLeadership : Leadership
 				}
 			}
 		}
-		else
+		else if (!CustomWaveConfig.IsCustomWaveActive)
 		{
 			CheckForLivingEnemies();
+		}
+		if (base.hero == null || base.hero.health <= 0f)
+		{
+			return;
 		}
 		mPositionPriorityAdjustTimer -= Time.deltaTime;
 		if (mPositionPriorityAdjustTimer <= 0f)
@@ -290,14 +315,25 @@ public class EnemyLeadership : Leadership
 		switch (mPositionPriority)
 		{
 		case EPositionPriority.kAttackWithHelpers:
-			num5 = hero.transform.position.z;
+			num5 = (hero != null) ? hero.transform.position.z : z;
 			if (mAbilityToUse < 0)
 			{
-				num5 = ((mFurthestHelper == null) ? GetGateDefendPosition() : Mathf.Clamp(num5, mFurthestHelper.transform.position.z - 3f, mFurthestHelper.transform.position.z + 3f));
+				if (mFurthestHelper != null)
+				{
+					num5 = Mathf.Clamp(num5, mFurthestHelper.transform.position.z - 3f, mFurthestHelper.transform.position.z + 3f);
+				}
+				else if (!CustomWaveConfig.IsCustomWaveActive || CustomWaveConfig.IsCustomReverseActive)
+				{
+					num5 = GetGateDefendPosition();
+				}
+				else if (mFurthestEnemy != null)
+				{
+					num5 = mFurthestEnemy.transform.position.z;
+				}
 			}
 			break;
 		case EPositionPriority.kAttackEnemyHero:
-			num5 = hero.transform.position.z;
+			num5 = (hero != null) ? hero.transform.position.z : ((mFurthestEnemy != null) ? mFurthestEnemy.transform.position.z : z);
 			break;
 		case EPositionPriority.kDefendGate:
 			num5 = GetGateDefendPosition();
@@ -323,7 +359,7 @@ public class EnemyLeadership : Leadership
 			if (mNoOffense || mNoOffenseTimer > 0f)
 			{
 				float num8 = base.helperSpawnArea.transform.position.z + 15f;
-				if (hero.transform.position.z - 2f * hero.bowAttackRange < num8)
+				if (hero != null && hero.transform.position.z - 2f * hero.bowAttackRange < num8)
 				{
 					num8 = hero.transform.position.z;
 				}
@@ -337,7 +373,7 @@ public class EnemyLeadership : Leadership
 			if (mNoOffense || mNoOffenseTimer > 0f)
 			{
 				float num9 = base.helperSpawnArea.transform.position.z - 15f;
-				if (hero.transform.position.z + 2f * hero.bowAttackRange > num9)
+				if (hero != null && hero.transform.position.z + 2f * hero.bowAttackRange > num9)
 				{
 					num9 = hero.transform.position.z;
 				}
@@ -372,16 +408,64 @@ public class EnemyLeadership : Leadership
 		if (mAbilityToUse >= 0 && mMoveDir == 0 && mFurthestEnemy != null && mPositionPriority != EPositionPriority.kRecover && !base.hero.isInKnockback && base.hero.canMove && base.hero.isEffectivelyIdle)
 		{
 			float num10 = Mathf.Abs(mFurthestEnemy.transform.position.z - base.hero.transform.position.z);
-			if (num10 < mMaxPositionOffset && num10 > mMinPositionOffset)
+			if (num10 <= mMaxPositionOffset && num10 >= mMinPositionOffset)
 			{
 				base.hero.DoAbility(Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList[mAbilityToUse]);
 				mAbilityCooldown[mAbilityToUse] = 0f;
 				mAbilityToUse = -1;
 			}
 		}
+		TryActivateEnemyActiveCharm();
 		for (int j = 0; j < mAbilityCount; j++)
 		{
 			mAbilityCooldown[j] += Time.deltaTime * mAbilityCooldownFactor;
+		}
+	}
+
+	private void TryActivateEnemyActiveCharm()
+	{
+		if (mUsedEnemyActiveCharm || !CustomWaveConfig.IsCustomWaveActive || string.IsNullOrEmpty(CustomWaveConfig.EnemyCharm) || !Singleton<CharmsDatabase>.Exists)
+		{
+			return;
+		}
+		if (mEnemyActiveCharmDelay > 0f)
+		{
+			mEnemyActiveCharmDelay -= Time.deltaTime;
+			return;
+		}
+		CharmSchema charm = Singleton<CharmsDatabase>.Instance[CustomWaveConfig.EnemyCharm];
+		if (charm == null || DataBundleRecordKey.IsNullOrEmpty(charm.abilityToActivate))
+		{
+			mUsedEnemyActiveCharm = true;
+			return;
+		}
+		string abilityName = DataBundleRuntime.RecordKey(charm.abilityToActivate.Key.ToString());
+		if (string.IsNullOrEmpty(abilityName))
+		{
+			mUsedEnemyActiveCharm = true;
+			return;
+		}
+		bool shouldTrigger = false;
+		float enemyDist = (mFurthestEnemy != null) ? Mathf.Abs(mFurthestEnemy.transform.position.z - base.hero.transform.position.z) : 999f;
+		if (string.Equals(charm.id, "friendship", System.StringComparison.OrdinalIgnoreCase))
+		{
+			shouldTrigger = true;
+		}
+		else if (string.Equals(charm.id, "Invincibility", System.StringComparison.OrdinalIgnoreCase))
+		{
+			shouldTrigger = base.hero.health < base.hero.maxHealth * 0.72f && enemyDist < 6f;
+		}
+		else if (string.Equals(charm.id, "Destruction", System.StringComparison.OrdinalIgnoreCase))
+		{
+			shouldTrigger = enemyDist < 5f;
+		}
+		else if (string.Equals(charm.id, "TagTeam", System.StringComparison.OrdinalIgnoreCase))
+		{
+			shouldTrigger = enemyDist < 8f || base.hero.health < base.hero.maxHealth * 0.75f;
+		}
+		if (shouldTrigger && base.hero.DoAbility(abilityName))
+		{
+			mUsedEnemyActiveCharm = true;
 		}
 	}
 
@@ -463,9 +547,16 @@ public class EnemyLeadership : Leadership
 			}
 		}
 		mSpawnList = new List<SpawnGroup>();
+		if (!mAllowHelperSpawning)
+		{
+			mTotalSpawnCount = 1;
+			mCurrentSpawnGroup = new List<int>();
+			return;
+		}
 		float num = mLeadershipData.resourcesPerSeconds0 + mLeadershipData.resourcesPerSeconds1 + mLeadershipData.resourcesPerSeconds2 + mLeadershipData.resourcesPerSeconds3;
 		num /= 4f;
-		float num2 = Mathf.Max(100f, Singleton<Profile>.Instance.MultiplayerData.TweakValues.attackLeadershipPool);
+		float poolBase = (Singleton<Profile>.Instance.MultiplayerData.TweakValues != null) ? Singleton<Profile>.Instance.MultiplayerData.TweakValues.attackLeadershipPool : (220f + mLevel * 60f);
+		float num2 = Mathf.Max(100f, poolBase);
 		float num3 = mHelperTypes.Count;
 		float num4 = num2 / num3;
 		int[] array = new int[mHelperTypes.Count];
@@ -563,16 +654,32 @@ public class EnemyLeadership : Leadership
 
 	private float GetEnemyAdvancePct()
 	{
+		if (mFurthestEnemy == null)
+		{
+			return 0f;
+		}
+		Leadership oppLead = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(1 - mOwnerId);
+		if (oppLead == null || oppLead.helperSpawnArea == null)
+		{
+			return 0f;
+		}
 		float num = Mathf.Abs(mFurthestEnemy.transform.position.z - base.helperSpawnArea.transform.position.z);
-		float num2 = Mathf.Abs(WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(1 - mOwnerId).helperSpawnArea.transform.position.z - base.helperSpawnArea.transform.position.z);
-		return 1f - num / num2;
+		float num2 = Mathf.Abs(oppLead.helperSpawnArea.transform.position.z - base.helperSpawnArea.transform.position.z);
+		return (num2 > 0.01f) ? (1f - num / num2) : 0f;
 	}
 
 	private void UpdatePositionPriorities()
 	{
+		EPositionPriority prevPriority = mPositionPriority;
 		mPositionPriority = EPositionPriority.kAttackWithHelpers;
 		Character character = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(1 - base.hero.ownerId);
-		if (base.hero.health > base.hero.maxHealth * 0.5f || GetEnemyAdvancePct() > 0.9f)
+		if (base.hero.health < base.hero.maxHealth * 0.30f || (prevPriority == EPositionPriority.kRecover && base.hero.health < base.hero.maxHealth * 0.45f))
+		{
+			mMinPositionOffset = 6f;
+			mMaxPositionOffset = 8f;
+			mPositionPriority = EPositionPriority.kRecover;
+		}
+		else if (base.hero.health > base.hero.maxHealth * 0.5f || (CustomWaveConfig.IsCustomReverseActive && GetEnemyAdvancePct() > 0.9f))
 		{
 			mMaxPositionOffset = base.hero.meleeAttackRange;
 			mMinPositionOffset = 0f;
@@ -585,24 +692,19 @@ public class EnemyLeadership : Leadership
 				}
 			}
 		}
-		else if (base.hero.health < base.hero.maxHealth * 0.25f || (mPositionPriority == EPositionPriority.kRecover && base.hero.health < base.hero.maxHealth * 0.4f))
-		{
-			mMinPositionOffset = 6f;
-			mMaxPositionOffset = 8f;
-			mPositionPriority = EPositionPriority.kRecover;
-		}
 		else
 		{
-			mMaxPositionOffset = base.hero.bowAttackRange;
+			mMaxPositionOffset = (base.hero.bowAttackRange > 0f) ? base.hero.bowAttackRange : base.hero.meleeAttackRange;
 			mMinPositionOffset = Mathf.Max(0f, Mathf.Min(mMaxPositionOffset - 0.5f, base.hero.meleeAttackRange + 0.5f));
 		}
-		mPositionPriorityAdjustTimer = 2f;
+		mPositionPriorityAdjustTimer = 1.5f;
 		Character[] array = base.characterManagerRef.GetPlayerCharacters(1 - mOwnerId).ToArray();
 		float num2 = -10000f;
 		if (base.hero.LeftToRight)
 		{
 			num2 = 10000f;
 		}
+		mFurthestEnemy = null;
 		Character[] array2 = array;
 		foreach (Character character2 in array2)
 		{
@@ -612,23 +714,41 @@ public class EnemyLeadership : Leadership
 				num2 = character2.transform.position.z;
 			}
 		}
-		if (Singleton<PlayModesManager>.Instance.Attacking && mFurthestEnemy != null && mFurthestEnemy != WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(1 - mOwnerId))
+		if ((Singleton<PlayModesManager>.Instance.Attacking || CustomWaveConfig.IsCustomReverseActive) && mFurthestEnemy != null && mFurthestEnemy != WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(1 - mOwnerId) && mPositionPriority != EPositionPriority.kRecover)
 		{
 			mPositionPriority = EPositionPriority.kDefendGate;
 		}
+		if (mFurthestEnemy != null && mFurthestEnemy.isBase && mPositionPriority != EPositionPriority.kRecover && !CustomWaveConfig.IsCustomReverseActive)
+		{
+			mPositionPriority = EPositionPriority.kAttackGate;
+		}
 		if (mFurthestEnemy != null && mPositionPriority != EPositionPriority.kRecover)
 		{
+			List<int> readyAbilities = new List<int>();
 			for (int j = 0; j < mAbilityCount; j++)
 			{
 				if (mAbilityCooldown[j] >= mMaxAbilityCooldown[j])
 				{
-					string abilityID = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList[j];
-					AbilitySchema schema = Singleton<AbilitiesDatabase>.Instance.GetSchema(abilityID);
-					if (schema != null)
+					readyAbilities.Add(j);
+				}
+			}
+			if (readyAbilities.Count > 0)
+			{
+				int chosenIdx = readyAbilities[Random.Range(0, readyAbilities.Count)];
+				string abilityID = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList[chosenIdx];
+				AbilitySchema schema = Singleton<AbilitiesDatabase>.Instance.GetSchema(abilityID);
+				if (schema != null)
+				{
+					mAbilityToUse = chosenIdx;
+					if (schema.AIMaxRange > 0f)
 					{
-						mAbilityToUse = j;
 						mMaxPositionOffset = schema.AIMaxRange;
 						mMinPositionOffset = schema.AIMinRange;
+					}
+					else
+					{
+						mMaxPositionOffset = 4.5f;
+						mMinPositionOffset = 0f;
 					}
 				}
 			}
@@ -649,6 +769,7 @@ public class EnemyLeadership : Leadership
 			if (character3.health > 0f && character3 != base.hero && character3 != WeakGlobalMonoBehavior<InGameImpl>.Instance.GetGate(base.hero.ownerId) && ((base.hero.LeftToRight && character3.transform.position.z > num2) || (!base.hero.LeftToRight && character3.transform.position.z < num2)))
 			{
 				mFurthestHelper = character3;
+				num2 = character3.transform.position.z;
 			}
 		}
 	}

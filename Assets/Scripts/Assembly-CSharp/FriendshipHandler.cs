@@ -5,7 +5,9 @@ public class FriendshipHandler : AbilityHandler
 {
 	public override void Activate(Character executor)
 	{
-		WeakGlobalMonoBehavior<InGameImpl>.Instance.SpawnFriendshipHelper();
+		base.Activate(executor);
+		int owner = (executor != null) ? executor.ownerId : 0;
+		WeakGlobalMonoBehavior<InGameImpl>.Instance.SpawnFriendshipHelper(owner);
 	}
 
 	public override void Execute(Character executor)

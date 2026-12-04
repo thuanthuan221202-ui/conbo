@@ -23,6 +23,36 @@ public static class CustomWaveConfig
 
 	public static float SpawnDelayMax = 3.0f;
 
+	public static string SelectedEnemyHeroId = string.Empty;
+
+	public static string EnemyCharm = string.Empty;
+
+	public static bool IsReverseMode = false;
+
+	public static string ActiveEnemyFriendshipHelperId = string.Empty;
+
+	public static string ActiveEnemyTagHeroId = string.Empty;
+
+	public static bool HasEnemyHero
+	{
+		get { return IsCustomWaveActive && !string.IsNullOrEmpty(SelectedEnemyHeroId); }
+	}
+
+	public static bool IsCustomReverseActive
+	{
+		get { return IsCustomWaveActive && IsReverseMode; }
+	}
+
+	public static bool HasEnemyLeadershipAI
+	{
+		get { return IsCustomWaveActive && (IsReverseMode || !string.IsNullOrEmpty(SelectedEnemyHeroId)); }
+	}
+
+	public static bool HasCustomOpponent
+	{
+		get { return IsCustomWaveActive && (HasEnemyLeadershipAI || !string.IsNullOrEmpty(EnemyCharm)); }
+	}
+
 	public static readonly string[] AvailableScenes = new string[7]
 	{
 		"Battlefield",
@@ -150,5 +180,267 @@ public static class CustomWaveConfig
 
 		custom.Commands = cmds.ToArray();
 		return custom;
+	}
+
+	public static List<string> GetPlayerCombatAbilities()
+	{
+		List<string> result = new List<string>();
+		if (!Singleton<Profile>.Exists)
+		{
+			return result;
+		}
+		List<string> raw = Singleton<Profile>.Instance.GetSelectedAbilities();
+		if (raw == null)
+		{
+			return result;
+		}
+		for (int i = 0; i < raw.Count; i++)
+		{
+			string ab = raw[i];
+			if (string.IsNullOrEmpty(ab))
+			{
+				continue;
+			}
+			if (ab == "ActiveCharm" || ab == "Invincibility" || ab == "Destruction" || ab == "TagTeam" || ab == "Friendship")
+			{
+				continue;
+			}
+			if (!result.Contains(ab))
+			{
+				result.Add(ab);
+			}
+		}
+		return result;
+	}
+
+	public static void PrepareCustomOpponent()
+	{
+		ActiveEnemyFriendshipHelperId = string.Empty;
+		ActiveEnemyTagHeroId = string.Empty;
+		if (Singleton<EnemiesDatabase>.Exists)
+		{
+			Singleton<EnemiesDatabase>.Instance.RefreshCustomEnemyStats();
+		}
+		if (!IsCustomWaveActive)
+		{
+			if (Singleton<PlayModesManager>.Exists && (!Singleton<Profile>.Exists || !Singleton<Profile>.Instance.inVSMultiplayerWave))
+			{
+				Singleton<PlayModesManager>.Instance.Attacking = false;
+				Singleton<PlayModesManager>.Instance.DetermineGameDirection();
+			}
+			return;
+		}
+		if (Singleton<PlayModesManager>.Exists)
+		{
+			Singleton<PlayModesManager>.Instance.Attacking = IsCustomReverseActive;
+			Singleton<PlayModesManager>.Instance.DetermineGameDirection();
+		}
+		if (!Singleton<Profile>.Exists || Singleton<Profile>.Instance.MultiplayerData == null)
+		{
+			return;
+		}
+		Singleton<Profile>.Instance.MultiplayerData.TweakValues = null;
+		if (!HasCustomOpponent)
+		{
+			Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent = null;
+			return;
+		}
+
+		Profile p = Singleton<Profile>.Instance;
+		string heroId = !string.IsNullOrEmpty(SelectedEnemyHeroId) ? SelectedEnemyHeroId : p.heroID;
+		if (string.IsNullOrEmpty(heroId))
+		{
+			heroId = "HeroBalanced";
+		}
+
+		MultiplayerData.MultiplayerUserDataQueryResponse opp = new MultiplayerData.MultiplayerUserDataQueryResponse();
+		opp.userID = 0;
+		opp.userName = "CustomAI";
+		MultiplayerProfileLoadout lo = new MultiplayerProfileLoadout();
+		opp.loadout = lo;
+
+		lo.heroId = heroId;
+		lo.heroLevel = Mathf.Max(1, p.GetHeroLevel(heroId));
+		lo.leadershipLevel = Mathf.Max(0, p.GetLeadershipLevel(heroId));
+		lo.meleeLevel = Mathf.Max(1, p.GetMeleeWeaponLevel(heroId));
+		lo.bowLevel = Mathf.Max(1, p.GetRangedWeaponLevel(heroId));
+		// Note: Hero.cs reads armorLevel for Collection Armor and armorCollected for Hero character Armor
+		lo.armorLevel = p.MultiplayerData.CollectionLevel("Armor");
+		lo.armorCollected = Mathf.Max(1, p.GetArmorLevel(heroId));
+		lo.swordsCollected = p.MultiplayerData.CollectionLevel("Sword");
+		lo.bowsCollected = p.MultiplayerData.CollectionLevel("bow");
+		lo.horsesCollected = p.MultiplayerData.CollectionLevel("Horse");
+		lo.bannersCollected = p.MultiplayerData.CollectionLevel("Banner");
+		lo.flowersCollected = p.MultiplayerData.CollectionLevel("Flower");
+		lo.baseLevel = Mathf.Max(1, p.baseLevel);
+		lo.bellLevel = Mathf.Max(1, p.bellLevel);
+		lo.pitLevel = Mathf.Max(1, p.pitLevel);
+		lo.archerLevel = Mathf.Max(1, p.archerLevel);
+
+		// Randomize Enemy Commander abilities: both hero-specific & global abilities from HeroSchema.Abilities,
+		// matching player's equipped ability count and exact levels
+		lo.abilityIdList.Clear();
+		if (HasEnemyHero && Singleton<HeroesDatabase>.Exists)
+		{
+			List<string> playerAbilities = GetPlayerCombatAbilities();
+			int targetCount = Mathf.Min(playerAbilities.Count, MultiplayerProfileLoadout.kMaxAbilities);
+			HeroSchema hs = Singleton<HeroesDatabase>.Instance[heroId];
+			if (hs != null && hs.Abilities != null && targetCount > 0)
+			{
+				List<string> pool = new List<string>();
+				for (int i = 0; i < hs.Abilities.Length; i++)
+				{
+					AbilitySchema ab = hs.Abilities[i];
+					if (ab != null && !string.IsNullOrEmpty(ab.id) && !pool.Contains(ab.id))
+					{
+						pool.Add(ab.id);
+					}
+				}
+				for (int i = pool.Count - 1; i > 0; i--)
+				{
+					int j = UnityEngine.Random.Range(0, i + 1);
+					string tmp = pool[i];
+					pool[i] = pool[j];
+					pool[j] = tmp;
+				}
+				int pickCount = Mathf.Min(targetCount, pool.Count);
+				for (int i = 0; i < pickCount; i++)
+				{
+					lo.abilityIdList.Add(pool[i]);
+					lo.abilityLevel[i] = Mathf.Max(1, p.GetAbilityLevel(playerAbilities[i]));
+				}
+			}
+		}
+
+		// Populate helper loadout for Reverse Mode summoning (mirroring player helper levels)
+		if (IsCustomReverseActive && Singleton<HelpersDatabase>.Exists)
+		{
+			List<string> helperDeck = new List<string>();
+			foreach (KeyValuePair<string, int> kv in EnemyCounts)
+			{
+				if (kv.Value <= 0)
+				{
+					continue;
+				}
+				string hid = null;
+				if (kv.Key.StartsWith("EnemyAlly_"))
+				{
+					hid = kv.Key.Substring("EnemyAlly_".Length);
+				}
+				else if (kv.Key.StartsWith("MonsterAlly_"))
+				{
+					hid = kv.Key.Substring("MonsterAlly_".Length);
+				}
+				if (!string.IsNullOrEmpty(hid) && Singleton<HelpersDatabase>.Instance.Contains(hid) && !helperDeck.Contains(hid))
+				{
+					HelperSchema hs = Singleton<HelpersDatabase>.Instance[hid];
+					if (hs != null && !hs.isMount)
+					{
+						helperDeck.Add(hid);
+					}
+				}
+				if (helperDeck.Count >= MultiplayerProfileLoadout.kMaxHelpers)
+				{
+					break;
+				}
+			}
+			List<string> playerHelpers = p.GetSelectedHelpers();
+			if (playerHelpers != null)
+			{
+				for (int i = 0; i < playerHelpers.Count && helperDeck.Count < MultiplayerProfileLoadout.kMaxHelpers; i++)
+				{
+					string ph = playerHelpers[i];
+					if (!string.IsNullOrEmpty(ph) && Singleton<HelpersDatabase>.Instance.Contains(ph) && !helperDeck.Contains(ph))
+					{
+						HelperSchema hs = Singleton<HelpersDatabase>.Instance[ph];
+						if (hs != null && !hs.isMount)
+						{
+							helperDeck.Add(ph);
+						}
+					}
+				}
+			}
+			if (helperDeck.Count == 0)
+			{
+				string[] defaults = new string[3] { "Farmer", "Samurai", "SamuraiArcher" };
+				for (int i = 0; i < defaults.Length; i++)
+				{
+					if (Singleton<HelpersDatabase>.Instance.Contains(defaults[i]))
+					{
+						helperDeck.Add(defaults[i]);
+					}
+				}
+			}
+			for (int i = 0; i < MultiplayerProfileLoadout.kMaxHelpers; i++)
+			{
+				if (i < helperDeck.Count)
+				{
+					HelperSelectionInfo info = new HelperSelectionInfo();
+					info.helperId = helperDeck[i];
+					info.level = Mathf.Max(1, p.GetHelperLevel(helperDeck[i]));
+					info.golden = p.GetGoldenHelperUnlocked(helperDeck[i]);
+					lo.selectedHelpers[i] = info;
+				}
+				else
+				{
+					lo.selectedHelpers[i] = null;
+				}
+			}
+		}
+		lo.SetHelperLevel("Farmer", Mathf.Max(1, p.GetHelperLevel("Farmer")));
+
+		// Prepare Enemy Active Charm if selected
+		if (!string.IsNullOrEmpty(EnemyCharm) && Singleton<CharmsDatabase>.Exists)
+		{
+			CharmSchema charm = Singleton<CharmsDatabase>.Instance[EnemyCharm];
+			if (charm != null)
+			{
+				if (string.Equals(charm.id, "friendship", System.StringComparison.OrdinalIgnoreCase))
+				{
+					DataBundleRecordTable tbl = new DataBundleRecordTable("FriendshipCharmHelpers");
+					HelperListSchema[] arr = tbl.InitializeRecords<HelperListSchema>();
+					if (arr != null && arr.Length > 0)
+					{
+						int idx = UnityEngine.Random.Range(0, arr.Length);
+						DataBundleRecordKey rk = new DataBundleRecordKey(arr[idx].ability);
+						ActiveEnemyFriendshipHelperId = DataBundleRuntime.RecordKey(rk);
+					}
+				}
+				else if (string.Equals(charm.id, "TagTeam", System.StringComparison.OrdinalIgnoreCase))
+				{
+					List<string> tags = new List<string>();
+					string[] tagHeroes = new string[3] { "HeroBalanced", "HeroAttack", "HeroDefense" };
+					for (int i = 0; i < tagHeroes.Length; i++)
+					{
+						if (tagHeroes[i] != heroId)
+						{
+							tags.Add(tagHeroes[i]);
+						}
+					}
+					if (tags.Count > 0)
+					{
+						ActiveEnemyTagHeroId = tags[UnityEngine.Random.Range(0, tags.Count)];
+					}
+				}
+			}
+		}
+
+		p.MultiplayerData.CurrentOpponent = opp;
+	}
+
+	public static void ClearCustomOpponent()
+	{
+		ActiveEnemyFriendshipHelperId = string.Empty;
+		ActiveEnemyTagHeroId = string.Empty;
+		if (Singleton<PlayModesManager>.Exists && (!Singleton<Profile>.Exists || !Singleton<Profile>.Instance.inVSMultiplayerWave))
+		{
+			Singleton<PlayModesManager>.Instance.Attacking = false;
+			Singleton<PlayModesManager>.Instance.DetermineGameDirection();
+		}
+		if (Singleton<Profile>.Exists && !Singleton<Profile>.Instance.inMultiplayerWave && Singleton<Profile>.Instance.MultiplayerData != null)
+		{
+			Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent = null;
+			Singleton<Profile>.Instance.MultiplayerData.TweakValues = null;
+		}
 	}
 }

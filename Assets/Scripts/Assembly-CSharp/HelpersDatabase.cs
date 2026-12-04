@@ -439,11 +439,12 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	public void LoadInGameData(List<string> ids, List<string> adhocHelpers)
 	{
-		if (Singleton<Profile>.Instance.GetSelectedAbilities().Contains("ExplosiveCart") || (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.HasAbilitiy("ExplosiveCart")))
+		bool oppHasAbilityCheck = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyHero);
+		if (Singleton<Profile>.Instance.GetSelectedAbilities().Contains("ExplosiveCart") || (oppHasAbilityCheck && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.HasAbilitiy("ExplosiveCart")))
 		{
 			ids.Add("CartOfDoom");
 		}
-		if (Singleton<Profile>.Instance.GetSelectedAbilities().Contains("DragonDamage") || (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.HasAbilitiy("DragonDamage")))
+		if (Singleton<Profile>.Instance.GetSelectedAbilities().Contains("DragonDamage") || (oppHasAbilityCheck && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.HasAbilitiy("DragonDamage")))
 		{
 			ids.Add("DragonDamageHelper");
 		}

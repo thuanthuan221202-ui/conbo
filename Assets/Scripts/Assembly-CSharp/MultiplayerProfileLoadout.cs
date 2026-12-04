@@ -518,7 +518,7 @@ public class MultiplayerProfileLoadout
 		}
 		int value = 1;
 		additionalHelperLevels.TryGetValue(helper, out value);
-		return 1;
+		return value;
 	}
 
 	public void SetHelperLevel(string helper, int level)

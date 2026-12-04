@@ -9,16 +9,20 @@ public class TagTeamHandler : AbilityHandler
 		{
 			Vector3 position = executor.transform.position;
 			position.z += schema.spawnOffsetHorizontal * ((!executor.LeftToRight) ? (-1f) : 1f);
-			Hero hero = new Hero(position, executor.ownerId, WeakGlobalMonoBehavior<InGameImpl>.Instance.TagHeroID, false);
-			TagTeamAbilityComponent tagTeamAbilityComponent = hero.controlledObject.GetComponent<TagTeamAbilityComponent>();
-			if (tagTeamAbilityComponent == null)
+			string tagId = (executor.ownerId == 0) ? WeakGlobalMonoBehavior<InGameImpl>.Instance.TagHeroID : CustomWaveConfig.ActiveEnemyTagHeroId;
+			if (!string.IsNullOrEmpty(tagId))
 			{
-				tagTeamAbilityComponent = hero.controlledObject.AddComponent<TagTeamAbilityComponent>();
+				Hero hero = new Hero(position, executor.ownerId, tagId, false);
+				TagTeamAbilityComponent tagTeamAbilityComponent = hero.controlledObject.GetComponent<TagTeamAbilityComponent>();
+				if (tagTeamAbilityComponent == null)
+				{
+					tagTeamAbilityComponent = hero.controlledObject.AddComponent<TagTeamAbilityComponent>();
+				}
+				tagTeamAbilityComponent.TagHero = hero;
+				tagTeamAbilityComponent.schema = schema;
+				GameObject obj = GameObjectPool.DefaultObjectPool.Acquire(schema.prop, position, Quaternion.identity);
+				GameObjectPool.DefaultObjectPool.Release(obj, 1.5f);
 			}
-			tagTeamAbilityComponent.TagHero = hero;
-			tagTeamAbilityComponent.schema = schema;
-			GameObject obj = GameObjectPool.DefaultObjectPool.Acquire(schema.prop, position, Quaternion.identity);
-			GameObjectPool.DefaultObjectPool.Release(obj, 1.5f);
 		}
 	}
 }

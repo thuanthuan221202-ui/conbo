@@ -160,6 +160,29 @@ public class CharacterData
 			c.resourceDrops.amountDropped.max = resourceDropMax;
 			c.resourceDrops.amountDropped.min = resourceDropMin;
 			c.resourceDrops.guaranteedCoinsAward = award;
+			if (CustomWaveConfig.IsCustomWaveActive && WeakGlobalMonoBehavior<InGameImpl>.Exists && WeakGlobalMonoBehavior<InGameImpl>.Instance != null)
+			{
+				if (WeakGlobalMonoBehavior<InGameImpl>.Instance.HasEnemyHasteCharm() && c.acceptsBuffs)
+				{
+					CharmSchema enemyHaste = Singleton<CharmsDatabase>.Instance[WeakGlobalMonoBehavior<InGameImpl>.Instance.activeEnemyCharm];
+					if (enemyHaste != null && enemyHaste.multiplier > 0f)
+					{
+						c.buffIcon.Show("Assets/Game/Resources/FX/SpeedIcon.prefab");
+						attackFrequency /= enemyHaste.multiplier;
+						speedMax *= enemyHaste.multiplier;
+						speedMin *= enemyHaste.multiplier;
+					}
+				}
+				if (WeakGlobalMonoBehavior<InGameImpl>.Instance.HasEnemyPowerCharm())
+				{
+					CharmSchema enemyPower = Singleton<CharmsDatabase>.Instance[WeakGlobalMonoBehavior<InGameImpl>.Instance.activeEnemyCharm];
+					if (enemyPower != null)
+					{
+						c.criticalChance = enemyPower.criticalChance;
+						c.criticalMultiplier = enemyPower.multiplier;
+					}
+				}
+			}
 		}
 		else if (WeakGlobalMonoBehavior<InGameImpl>.Instance.HasHasteCharm() && c.acceptsBuffs)
 		{
@@ -183,6 +206,14 @@ public class CharacterData
 		c.canMeleeFliers = canMeleeFliers;
 		c.canMeleeProjectiles = canMeleeProjectiles;
 		c.autoHealthRecovery = autoHealthRecovery;
+		if (criticalChance > 0f)
+		{
+			c.criticalChance = criticalChance;
+		}
+		if (criticalMultiplier > 0f)
+		{
+			c.criticalMultiplier = criticalMultiplier;
+		}
 		c.exploseOnMelee = exploseOnMelee;
 		c.enemyIgnoresMe = enemyIgnoresMe;
 		c.meleeFreeze = meleeFreeze;
@@ -333,6 +364,10 @@ public class CharacterData
 		resourceDropMin = data.resourceDropMin;
 		award = data.award;
 		eatCooldown = data.eatCooldown;
+		autoHealthRecovery = data.customAutoHealthRecovery;
+		criticalChance = data.customCriticalChance;
+		criticalMultiplier = data.customCriticalMultiplier;
+		dotInfo = data.customDotInfo;
 		if (!DataBundleRecordKey.IsNullOrEmpty(data.spawnOnDeath))
 		{
 			spawnOnDeathTypes = new List<string>(1);

@@ -252,6 +252,7 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		{
 			CustomWaveMenuOverlay.Close();
 			CustomWaveConfig.IsCustomWaveActive = false;
+			CustomWaveConfig.ClearCustomOpponent();
 			ClearPage();
 			GluiActionSender.SendGluiAction("MENU_MAIN_MODESELECT_BACK", base.gameObject, null);
 		}

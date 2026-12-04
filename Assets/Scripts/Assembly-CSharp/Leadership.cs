@@ -364,6 +364,9 @@ public class Leadership : WeakGlobalInstance<Leadership>
 		foreach (HelperTypeData mHelperType in mHelperTypes)
 		{
 			mHelperType.data.leadershipCost.leadership = Mathf.Max(mHelperType.data.leadershipCost.leadership - leadershipChange, 3f);
+		}
+		if (mOwnerId == 0 && WeakGlobalMonoBehavior<HUD>.Exists && WeakGlobalMonoBehavior<HUD>.Instance != null)
+		{
 			WeakGlobalMonoBehavior<HUD>.Instance.ResetLeadershipCosts();
 		}
 	}
@@ -711,6 +714,15 @@ public class Leadership : WeakGlobalInstance<Leadership>
 			character.health = character.maxHealth;
 			character.meleeDamage *= allyMult;
 			character.bowDamage *= allyMult;
+		}
+		if (mOwnerId == 0 && CustomWaveConfig.IsCustomWaveActive && WeakGlobalMonoBehavior<InGameImpl>.Exists && WeakGlobalMonoBehavior<InGameImpl>.Instance != null && WeakGlobalMonoBehavior<InGameImpl>.Instance.HasEnemyPeaceCharm())
+		{
+			CharmSchema enemyPeace = Singleton<CharmsDatabase>.Instance[WeakGlobalMonoBehavior<InGameImpl>.Instance.activeEnemyCharm];
+			if (enemyPeace != null && enemyPeace.multiplier > 0f)
+			{
+				character.meleeDamage *= enemyPeace.multiplier;
+				character.bowDamage *= enemyPeace.multiplier;
+			}
 		}
 		if (mOwnerId != 0 && WeakGlobalMonoBehavior<InGameImpl>.Instance.HasPeaceCharm())
 		{

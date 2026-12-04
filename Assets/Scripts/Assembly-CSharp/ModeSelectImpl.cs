@@ -31,6 +31,7 @@ public class ModeSelectImpl : MonoBehaviour
 	{
 		CustomWaveMenuOverlay.Close();
 		CustomWaveConfig.IsCustomWaveActive = false;
+		CustomWaveConfig.ClearCustomOpponent();
 		bool flag = Singleton<Profile>.Instance.JustUnlockedDailyChallenge();
 		smInstance = this;
 		if (flag && !Singleton<Profile>.Instance.DisplayedDailyChallengeUnlock)

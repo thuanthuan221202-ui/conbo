@@ -13,7 +13,8 @@ public class ThunderStrikeHandler : AbilityHandlerComponent
 		{
 			if (item != null)
 			{
-				item.RecievedAttack(EAttackType.Stomp, levelDamage, WeakGlobalMonoBehavior<InGameImpl>.Instance.hero);
+				Character attacker = (mExecutor != null) ? mExecutor : WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(base.handlerObject.activatingPlayer);
+				item.RecievedAttack(EAttackType.Stomp, levelDamage, attacker);
 			}
 		}
 		GameObjectPool.DefaultObjectPool.Release(base.gameObject, 1.5f);

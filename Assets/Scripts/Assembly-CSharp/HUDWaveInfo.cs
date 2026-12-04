@@ -12,7 +12,7 @@ public class HUDWaveInfo : UIHandlerComponent
 	{
 		mPercentCompletedLabel = uiParent.FindChildComponent<GluiText>("Swap_Text_Enemies");
 		mMeter = uiParent.FindChildComponent<GluiMeter>("Sprite_EnemyOverlayMeter");
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave)
+		if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.IsCustomReverseActive)
 		{
 			GluiSprite gluiSprite = uiParent.FindChildComponent<GluiSprite>("Sprite_SoulSkull");
 			if (gluiSprite != null)
@@ -26,7 +26,12 @@ public class HUDWaveInfo : UIHandlerComponent
 	{
 		float num = 0f;
 		int num2 = 0;
-		if (WeakGlobalInstance<WaveManager>.Instance != null)
+		if (CustomWaveConfig.IsCustomReverseActive && WeakGlobalMonoBehavior<InGameImpl>.Instance.GetGate(1) != null)
+		{
+			num = 1f - WeakGlobalMonoBehavior<InGameImpl>.Instance.GetGate(1).health / Mathf.Max(1f, WeakGlobalMonoBehavior<InGameImpl>.Instance.GetGate(1).maxHealth);
+			num2 = (int)(num * 100f);
+		}
+		else if (WeakGlobalInstance<WaveManager>.Instance != null)
 		{
 			num = Mathf.Clamp((float)WeakGlobalInstance<WaveManager>.Instance.enemiesKilledSoFar / (float)WeakGlobalInstance<WaveManager>.Instance.totalEnemies, 0f, 1f);
 			num2 = 100;

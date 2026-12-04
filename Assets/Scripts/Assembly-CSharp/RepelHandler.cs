@@ -6,6 +6,7 @@ public class RepelHandler : AbilityHandler
 {
 	public override void Activate(Character executor)
 	{
+		base.Activate(executor);
 	}
 
 	public override void Execute(Character executor)
