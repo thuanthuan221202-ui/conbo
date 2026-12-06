@@ -132,6 +132,15 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			{
 				continue;
 			}
+			if (id.StartsWith("Test_", StringComparison.OrdinalIgnoreCase) ||
+				id.IndexOf("tutorial", StringComparison.OrdinalIgnoreCase) >= 0 ||
+				id.IndexOf("_charm", StringComparison.OrdinalIgnoreCase) >= 0 ||
+				string.Equals(id, "EnemyAlly_CartOfDoom", StringComparison.OrdinalIgnoreCase) ||
+				string.Equals(id, "EnemyAlly_DragonDamageHelper", StringComparison.OrdinalIgnoreCase) ||
+				id.StartsWith("EnemyAlly_Charm", StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
 			EnemySchema schema = Singleton<EnemiesDatabase>.Instance[id];
 			if (schema == null)
 			{
@@ -149,6 +158,36 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			cachedEnemyIds.Add(id);
 			cachedEnemyNames[id] = disp;
 			cachedEnemyBoss[id] = schema.boss;
+		}
+		// Disambiguate duplicate display names so variants are clearly distinct
+		Dictionary<string, List<string>> nameGroups = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+		for (int i = 0; i < cachedEnemyIds.Count; i++)
+		{
+			string id = cachedEnemyIds[i];
+			string prefix = id.StartsWith("EnemyHero_") ? "[HERO] " : (id.StartsWith("EnemyAlly_") ? "[PHE TA] " : (cachedEnemyBoss[id] ? "[BOSS] " : ""));
+			string key = prefix + cachedEnemyNames[id];
+			List<string> grp;
+			if (!nameGroups.TryGetValue(key, out grp))
+			{
+				grp = new List<string>();
+				nameGroups[key] = grp;
+			}
+			grp.Add(id);
+		}
+		foreach (KeyValuePair<string, List<string>> kv in nameGroups)
+		{
+			if (kv.Value.Count <= 1)
+			{
+				continue;
+			}
+			for (int i = 0; i < kv.Value.Count; i++)
+			{
+				string id = kv.Value[i];
+				string shortTag = id;
+				if (shortTag.StartsWith("EnemyAlly_")) shortTag = shortTag.Substring("EnemyAlly_".Length);
+				else if (shortTag.StartsWith("EnemyHero_")) shortTag = shortTag.Substring("EnemyHero_".Length);
+				cachedEnemyNames[id] = cachedEnemyNames[id] + " (" + shortTag + ")";
+			}
 		}
 		cachedEnemyIds.Sort((string a, string b) => string.Compare(cachedEnemyNames[a], cachedEnemyNames[b], StringComparison.OrdinalIgnoreCase));
 	}
@@ -721,8 +760,9 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		float rowStep = labelH + rowBtnH + 10f;
 		float smallGap = 4f;
 		float heroSectionH = (labelH + 2f) + (rowBtnH * 2f + smallGap) + (labelH + 6f);
+		float skinSectionH = (labelH + 2f + rowBtnH + 6f) * 2f;
 		float charmSectionH = (labelH + 2f) + (rowBtnH * 2f + smallGap) + (labelH + 8f);
-		float slidersStartY = 2f + heroSectionH + charmSectionH;
+		float slidersStartY = 2f + heroSectionH + skinSectionH + charmSectionH;
 		float contentH = slidersStartY + rowStep * 6f + 6f;
 		float innerW = sViewRect.width - scrollBarW - 8f;
 
@@ -779,6 +819,33 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		}
 		GUI.Label(new Rect(0f, cyRight, innerW, labelH), heroInfo, smallHintStyle);
 		cyRight += labelH + 6f;
+
+		// Player Hero Skin & Enemy Commander Skin selectors (3 buttons each)
+		string[] skinLabels = new string[3] { "Mặc Định", "Biến Thể / Zombie", "Vàng / Tím" };
+		float skW = (innerW - 8f) / 3f;
+		GUI.Label(new Rect(0f, cyRight, innerW, labelH), "Skin Hero Phe Ta:", sectionStyle);
+		cyRight += labelH + 2f;
+		for (int s = 0; s < 3; s++)
+		{
+			bool sSel = CustomWaveConfig.PlayerHeroSkin == s;
+			if (GUI.Button(new Rect(s * (skW + 4f), cyRight, skW, rowBtnH), skinLabels[s], sSel ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
+			{
+				CustomWaveConfig.PlayerHeroSkin = s;
+			}
+		}
+		cyRight += rowBtnH + 6f;
+
+		GUI.Label(new Rect(0f, cyRight, innerW, labelH), "Skin Chủ Tướng Địch:", sectionStyle);
+		cyRight += labelH + 2f;
+		for (int s = 0; s < 3; s++)
+		{
+			bool sSel = CustomWaveConfig.EnemyHeroSkin == s;
+			if (GUI.Button(new Rect(s * (skW + 4f), cyRight, skW, rowBtnH), skinLabels[s], sSel ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
+			{
+				CustomWaveConfig.EnemyHeroSkin = s;
+			}
+		}
+		cyRight += rowBtnH + 6f;
 
 		// Enemy Charm selector (2 rows x 5 buttons)
 		GUI.Label(new Rect(0f, cyRight, innerW, labelH), "Bùa Lợi Đội Địch:", sectionStyle);

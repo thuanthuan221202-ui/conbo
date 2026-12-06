@@ -203,6 +203,79 @@ public static class BuildiOS
         }
     }
 
+    private static void AddShurikenParticlesToLegacyVfx()
+    {
+        string[,] specs = new string[,]
+        {
+            { "Assets/Resources/fx/LifeSteal.prefab", "Assets/Resources/fx/materials/lifesteal_main.mat", "0" },
+            { "Assets/Resources/fx/NightOfDead.prefab", "Assets/Resources/fx/materials/purple_burst.mat", "0" },
+            { "Assets/Resources/fx/BuffNightOfDeadIcon.prefab", "Assets/Resources/fx/materials/zombie_revive_main.mat", "1" },
+            { "Assets/Resources/fx/BrainsPickup.prefab", "Assets/Resources/fx/materials/purple_burst.mat", "0" }
+        };
+        int fixedCount = 0;
+        for (int i = 0; i < specs.GetLength(0); i++)
+        {
+            string prefabPath = specs[i, 0];
+            string matPath = specs[i, 1];
+            bool loop = specs[i, 2] == "1";
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null || prefab.GetComponentInChildren<ParticleSystem>(true) != null)
+            {
+                continue;
+            }
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                continue;
+            }
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                GameObject psObj = new GameObject("ShurikenFX");
+                psObj.transform.SetParent(root.transform, false);
+                ParticleSystem ps = psObj.AddComponent<ParticleSystem>();
+                var main = ps.main;
+                main.duration = loop ? 1.5f : 0.7f;
+                main.loop = loop;
+                main.startLifetime = loop ? 1.0f : 0.5f;
+                main.startSpeed = loop ? 0.6f : 2.0f;
+                main.startSize = loop ? 0.7f : 0.9f;
+                main.startColor = new Color(0.75f, 0.3f, 1f, 0.95f);
+                main.maxParticles = 30;
+                var emission = ps.emission;
+                if (loop)
+                {
+                    emission.rateOverTime = 10f;
+                }
+                else
+                {
+                    emission.rateOverTime = 0f;
+                    emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 16) });
+                }
+                var shape = ps.shape;
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = 0.5f;
+                ParticleSystemRenderer psr = psObj.GetComponent<ParticleSystemRenderer>();
+                if (psr != null)
+                {
+                    psr.sharedMaterial = mat;
+                }
+                PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                fixedCount++;
+                Debug.Log("[BuildiOS] Added Shuriken ParticleSystem to legacy VFX prefab: " + prefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+        if (fixedCount > 0)
+        {
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+    }
+
     public static void PerformBuild()
     {
         string outputPath = "build/iOS";
@@ -222,6 +295,7 @@ public static class BuildiOS
         }
 
         ConvertDesktopTexturesForIOS();
+        AddShurikenParticlesToLegacyVfx();
         ConvertDataBundlesToAOTBinary();
 
         Debug.Log("[BuildiOS] Configuring iOS PlayerSettings for ARM64 + Metal + IL2CPP...");

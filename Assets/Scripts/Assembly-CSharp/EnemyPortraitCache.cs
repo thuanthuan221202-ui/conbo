@@ -143,6 +143,15 @@ public static class EnemyPortraitCache
 				}
 			}
 		}
+		string zrIconName = ResolveZrAllyIconName(low);
+		if (!string.IsNullOrEmpty(zrIconName))
+		{
+			Texture2D zrTex = Resources.Load<Texture2D>("ui/textures/dynamicicons/zr_allies/" + zrIconName);
+			if (zrTex != null)
+			{
+				return zrTex;
+			}
+		}
 		string iconName = ResolveDynamicAllyIconName(low);
 		if (!string.IsNullOrEmpty(iconName))
 		{
@@ -152,6 +161,66 @@ public static class EnemyPortraitCache
 				return loaded;
 			}
 		}
+		return null;
+	}
+
+	private static string ResolveZrAllyIconName(string low)
+	{
+		if (low.Contains("shutendoji") || low.Contains("shuten_doji") || low.Contains("doji")) return "story_shutendoji";
+		if (low.Contains("zombiehero") || low.Contains("herozombie")) return "zombiehero_icon";
+		if (low.Contains("akaname")) return "akaname_icon";
+		if (low.Contains("amanojaku")) return "amanojaku_icon";
+		if (low.Contains("chochinobake") || low.Contains("lantern"))
+		{
+			if (low.Contains("red")) return "lantern_red_icon";
+			if (low.Contains("purple")) return "lantern_purple_icon";
+			return "lantern_blue_icon";
+		}
+		if (low.Contains("jurogumo") || low.Contains("jorogumo") || low.Contains("spider")) return "jorogumo_icon";
+		if (low.Contains("onibaba") || low.Contains("healer")) return "demonic_healer_icon";
+		if (low.Contains("onmoraki")) return low.Contains("alt") ? "onmoraki_alt_icon" : "onmoraki_icon";
+		if (low.Contains("oni")) return "oni_icon";
+		if (low.Contains("tengu")) return "tengu_icon";
+		if (low.Contains("shogun")) return "undeadshogun_icon";
+		if (low.Contains("komusou")) return "komusou_icon";
+		if (low.Contains("necromancer")) return "necromancer_icon";
+		if (low.Contains("nio_guardian") || low.Contains("nioguardian")) return "nio_gurdian_icon";
+		if (low.Contains("nobusuma")) return "nobosuma_icon";
+		if (low.Contains("harionago")) return "harionago_icon";
+		if (low.Contains("ghost_ronin") || low.Contains("ghostronin")) return "ghost_ronin_icon";
+		if (low.Contains("taiko")) return "taiko_zombie_icon";
+		if (low.Contains("horseman")) return "zombiehorseman_icon";
+		if (low.Contains("wayundo"))
+		{
+			if (low.Contains("metal") || low.Contains("iron")) return "wayundo_metal_icon";
+			if (low.Contains("fire")) return "wayundo_fire_icon";
+			return "wayundo_wood_icon";
+		}
+		if (low.Contains("hoping") || low.Contains("hopping") || low.Contains("torso") || low.Contains("split"))
+		{
+			if (low.Contains("blue")) return "hoping_blue_icon";
+			if (low.Contains("red")) return "hoping_red_icon";
+			return "hopimg_default_icon";
+		}
+		if (low.Contains("h_zombie") || low.Contains("heavyzombie") || low.Contains("heavy_zombie"))
+		{
+			if (low.Contains("blue")) return "heavy_z_blue";
+			if (low.Contains("purple") || low.Contains("warhammer")) return "h_zombie_purple_icon";
+			return "h_zombie_green_icon";
+		}
+		if (low.Contains("l_zombie") || low.Contains("lzombie") || low.Contains("lightzombie"))
+		{
+			if (low.Contains("blue")) return "zombieblue_icon";
+			if (low.Contains("pink") || low.Contains("bow") || low.Contains("archer")) return "lzmbie_pink_icon";
+			if (low.Contains("green") || low.Contains("sword")) return "lzombie_green_icon";
+			return "lzombie_icon";
+		}
+		if (low.Contains("evil_farmer") || low.Contains("zombiefarmer")) return "ally_farmer_1";
+		if (low.Contains("evil_panzer") || low.Contains("zombiepanzer")) return "ally_panzersamurai_1";
+		if (low.Contains("evil_takeda") || low.Contains("zombietakeda")) return "ally_takedashingen_1";
+		if (low.Contains("evil_nobunaga") || low.Contains("nobunagazombie")) return "ally_nobunga_1";
+		if (low.Contains("evil_ninja") || low.Contains("femalewarriorzombie")) return "ally_assassin_1";
+		if (low.Contains("evil_ice") || low.Contains("archericezombie")) return "ally_frostiethebowman_1";
 		return null;
 	}
 

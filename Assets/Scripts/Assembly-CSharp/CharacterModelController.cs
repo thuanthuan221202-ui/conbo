@@ -1264,6 +1264,46 @@ public class CharacterModelController : TaggedAnimPlayerController
 
 	private static void ScaleLifeStealLegacyParticles(GameObject spawnedEffect)
 	{
+		if (spawnedEffect == null)
+		{
+			return;
+		}
+		if (spawnedEffect.GetComponentInChildren<ParticleSystem>() != null)
+		{
+			return;
+		}
+		Material mat = Resources.Load<Material>("fx/materials/lifesteal_main");
+		if (mat == null)
+		{
+			mat = Resources.Load<Material>("fx/materials/purple_burst");
+		}
+		if (mat == null)
+		{
+			return;
+		}
+		GameObject psObj = new GameObject("LifeStealShurikenFX");
+		psObj.transform.SetParent(spawnedEffect.transform, false);
+		ParticleSystem ps = psObj.AddComponent<ParticleSystem>();
+		var main = ps.main;
+		main.duration = 0.6f;
+		main.loop = false;
+		main.startLifetime = 0.45f;
+		main.startSpeed = 2.2f;
+		main.startSize = 0.85f;
+		main.startColor = new Color(0.75f, 0.25f, 1f, 0.95f);
+		main.maxParticles = 24;
+		var emission = ps.emission;
+		emission.rateOverTime = 0f;
+		emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0f, 14) });
+		var shape = ps.shape;
+		shape.shapeType = ParticleSystemShapeType.Sphere;
+		shape.radius = 0.5f;
+		ParticleSystemRenderer psr = psObj.GetComponent<ParticleSystemRenderer>();
+		if (psr != null)
+		{
+			psr.material = mat;
+		}
+		ps.Play();
 	}
 
 	private void AdjustCharacterSpecificJointSpawn(GameObject spawnedObject, string theJointLabel)
@@ -1898,11 +1938,12 @@ public class CharacterModelController : TaggedAnimPlayerController
 		{
 			num *= Singleton<Config>.Instance.data.GetFloat(TextDBSchema.ChildKey("Game", "runbackspeedmult"));
 		}
+		float walkDenom = (animatedWalkSpeed > 25f) ? (animatedWalkSpeed * 0.01f) : Mathf.Max(0.1f, animatedWalkSpeed);
 		if (mWalkDirection != FacingType.Unchanged)
 		{
 			num *= (float)mWalkDirection;
 			MoveBy(num * Time.deltaTime);
-			base.baseAnimSpeed = Mathf.Abs(num / animatedWalkSpeed);
+			base.baseAnimSpeed = Mathf.Abs(num / walkDenom);
 		}
 		else if (mUseDefaultIdleAnimationSpeed)
 		{
@@ -1910,7 +1951,7 @@ public class CharacterModelController : TaggedAnimPlayerController
 		}
 		else
 		{
-			base.baseAnimSpeed = Mathf.Abs(num / animatedWalkSpeed);
+			base.baseAnimSpeed = Mathf.Abs(num / walkDenom);
 		}
 	}
 

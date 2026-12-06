@@ -254,7 +254,11 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 				for (int i = 0; i < allHelperSources.Count; i++)
 				{
 					HelperSchema h = allHelperSources[i];
-					if (h == null || h.isMount || !string.IsNullOrEmpty(h.monsterEnemyId) || DataBundleRecordKey.IsNullOrEmpty(h.resources) || h.Levels == null || h.Levels.Length == 0)
+					if (h == null || h.isMount || !string.IsNullOrEmpty(h.monsterEnemyId) ||
+						string.Equals(h.id, "CartOfDoom", System.StringComparison.OrdinalIgnoreCase) ||
+						string.Equals(h.id, "DragonDamageHelper", System.StringComparison.OrdinalIgnoreCase) ||
+						h.id.StartsWith("Charm", System.StringComparison.OrdinalIgnoreCase) ||
+						DataBundleRecordKey.IsNullOrEmpty(h.resources) || h.Levels == null || h.Levels.Length == 0)
 					{
 						continue;
 					}

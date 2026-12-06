@@ -161,7 +161,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   _emit: 1
   _emitTime: 0
-  _material: {fileID: 2100000, guid: da4e0246eb361c04ca3a2e60e0dc74fd, type: 2}
+  _material: {fileID: 2100000, guid: 4ed2f8d2d9917fa438edbac8c887b7e0, type: 2}
   _lifeTime: 0.45
   _colors: []
   _sizes: []

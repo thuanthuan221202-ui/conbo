@@ -272,6 +272,7 @@ public class GlobalActions : GluiGlobalActionHandler
 			if (selectedGameMode == "Button_DailyChallenge")
 			{
 				CustomWaveConfig.IsCustomWaveActive = false;
+				WaveManager.ResetPreparedWaveCache();
 				ClearMultiplayerGameSession();
 				Singleton<Profile>.Instance.RefreshDailyChallenge();
 				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
@@ -285,6 +286,7 @@ public class GlobalActions : GluiGlobalActionHandler
 					return true;
 				}
 				CustomWaveConfig.IsCustomWaveActive = false;
+				WaveManager.ResetPreparedWaveCache();
 				Singleton<Profile>.Instance.singlePlayerMode = "zombie";
 				Profile.UpdatePlayMode();
 				ClearMultiplayerGameSession();
@@ -294,6 +296,7 @@ public class GlobalActions : GluiGlobalActionHandler
 			else if (selectedGameMode == "Button_Multiplayer")
 			{
 				CustomWaveConfig.IsCustomWaveActive = true;
+				WaveManager.ResetPreparedWaveCache();
 				Singleton<Profile>.Instance.singlePlayerMode = "classic";
 				Profile.UpdatePlayMode();
 				ClearMultiplayerGameSession();
@@ -303,6 +306,7 @@ public class GlobalActions : GluiGlobalActionHandler
 			else
 			{
 				CustomWaveConfig.IsCustomWaveActive = false;
+				WaveManager.ResetPreparedWaveCache();
 				Singleton<Profile>.Instance.singlePlayerMode = "classic";
 				Profile.UpdatePlayMode();
 				ClearMultiplayerGameSession();

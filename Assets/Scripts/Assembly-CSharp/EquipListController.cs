@@ -63,6 +63,16 @@ public class EquipListController : GluiSimpleCollectionController
 		HelperSchema[] array3 = array2;
 		foreach (HelperSchema helperSchema2 in array3)
 		{
+			if (helperSchema2 == null || string.IsNullOrEmpty(helperSchema2.id))
+			{
+				continue;
+			}
+			if (string.Equals(helperSchema2.id, "CartOfDoom", StringComparison.OrdinalIgnoreCase) ||
+				string.Equals(helperSchema2.id, "DragonDamageHelper", StringComparison.OrdinalIgnoreCase) ||
+				helperSchema2.id.StartsWith("Charm", StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
 			string text = ((!(helperSchema2.requiredHero == null)) ? helperSchema2.requiredHero.Key.ToString() : string.Empty);
 			string heroID = Singleton<Profile>.Instance.heroID;
 			bool flag = ModeAvailabilityRules.IsMultiplayerContext();

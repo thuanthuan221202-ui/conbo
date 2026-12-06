@@ -1049,6 +1049,10 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 
 	private static WaveSchema TryGetPreparedWave(int waveID, WaveType waveType)
 	{
+		if (CustomWaveConfig.IsCustomWaveActive)
+		{
+			return null;
+		}
 		if (sPreparedWaveData == null || sPreparedWaveIndex != waveID || sPreparedWaveType != waveType || !string.Equals(sPreparedWaveModeId, GetPreparedWaveModeId(), StringComparison.OrdinalIgnoreCase))
 		{
 			return null;
@@ -1058,6 +1062,10 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 
 	private static void StorePreparedWave(int waveID, WaveType waveType, WaveSchema waveData)
 	{
+		if (CustomWaveConfig.IsCustomWaveActive)
+		{
+			return;
+		}
 		if (waveData != null)
 		{
 			sPreparedWaveIndex = waveID;

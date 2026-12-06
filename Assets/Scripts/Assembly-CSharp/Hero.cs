@@ -826,6 +826,111 @@ public class Hero : Character
 		}
 	}
 
+	private void ApplyModeAndCustomSkin(string heroID, Renderer targetRenderer)
+	{
+		if (targetRenderer == null || string.IsNullOrEmpty(heroID))
+		{
+			return;
+		}
+		int desiredSkin = -1;
+		if (CustomWaveConfig.IsCustomWaveActive)
+		{
+			desiredSkin = (base.ownerId == 0) ? CustomWaveConfig.PlayerHeroSkin : CustomWaveConfig.EnemyHeroSkin;
+		}
+		else if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+		{
+			// In Zombies Rising: HeroZombie wears its zombie skin; other heroes wear their Alt/Zombie recolor
+			desiredSkin = string.Equals(heroID, "HeroZombie", StringComparison.OrdinalIgnoreCase) ? -1 : 1;
+		}
+		else
+		{
+			// Normal Story/Classic wave: keep normal skin
+			desiredSkin = 0;
+		}
+		if (desiredSkin < 0)
+		{
+			return;
+		}
+		if (desiredSkin == 0)
+		{
+			// Normal base material
+			string normKey = DataBundleRuntime.TableRecordKey("HeroMaterials", heroID + "_Normal");
+			DataBundleRecordHandle<MaterialLookupSchema> hNorm = new DataBundleRecordHandle<MaterialLookupSchema>(new DataBundleRecordKey(normKey));
+			hNorm.Load(null);
+			if (hNorm.Data != null && hNorm.Data.material != null)
+			{
+				Material m = SchemaFieldAdapter.Deserialize(hNorm.Data.material);
+				if (m != null)
+				{
+					targetRenderer.sharedMaterial = m;
+				}
+			}
+			return;
+		}
+		if (desiredSkin == 2)
+		{
+			// Gold / Purple (ArmorSet) skin
+			if (string.Equals(heroID, "HeroZombie", StringComparison.OrdinalIgnoreCase))
+			{
+				ApplyCustomSkinTexture(targetRenderer, "characters/custom_skins/hero_zombie_purple");
+				return;
+			}
+			string armorKey = DataBundleRuntime.TableRecordKey("HeroMaterials", heroID + "_ArmorSet");
+			DataBundleRecordHandle<MaterialLookupSchema> hArmor = new DataBundleRecordHandle<MaterialLookupSchema>(new DataBundleRecordKey(armorKey));
+			hArmor.Load(null);
+			if (hArmor.Data != null && hArmor.Data.material != null)
+			{
+				Material m = SchemaFieldAdapter.Deserialize(hArmor.Data.material);
+				if (m != null)
+				{
+					targetRenderer.sharedMaterial = m;
+				}
+			}
+			return;
+		}
+		// desiredSkin == 1: Alt / Zombie / Recolor skin
+		if (string.Equals(heroID, "HeroZombie", StringComparison.OrdinalIgnoreCase))
+		{
+			ApplyCustomSkinTexture(targetRenderer, "characters/custom_skins/hero_zombie_purple");
+		}
+		else if (string.Equals(heroID, "HeroAttack", StringComparison.OrdinalIgnoreCase))
+		{
+			ApplyCustomSkinTexture(targetRenderer, "characters/custom_skins/hero_attack_green");
+		}
+		else if (string.Equals(heroID, "HeroDefense", StringComparison.OrdinalIgnoreCase))
+		{
+			ApplyCustomSkinTexture(targetRenderer, "characters/custom_skins/hero_defense_red");
+		}
+		else if (string.Equals(heroID, "HeroAbility", StringComparison.OrdinalIgnoreCase))
+		{
+			ApplyCustomSkinTexture(targetRenderer, "characters/custom_skins/hero_ability_green");
+		}
+		else if (string.Equals(heroID, "HeroLeadership", StringComparison.OrdinalIgnoreCase))
+		{
+			ApplyCustomSkinTexture(targetRenderer, "characters/custom_skins/hero_leadership_purple");
+		}
+		else if (string.Equals(heroID, "HeroBalanced", StringComparison.OrdinalIgnoreCase))
+		{
+			Material ghostMat = BundleUtils.ValidateMaterial(Resources.Load("characters/herobalanced/materials/herob_ghostD") as Material);
+			if (ghostMat != null)
+			{
+				targetRenderer.sharedMaterial = ghostMat;
+			}
+		}
+	}
+
+	private static void ApplyCustomSkinTexture(Renderer targetRenderer, string texResourcePath)
+	{
+		Texture2D tex = Resources.Load<Texture2D>(texResourcePath);
+		if (tex == null || targetRenderer == null || targetRenderer.sharedMaterial == null)
+		{
+			return;
+		}
+		Material inst = new Material(targetRenderer.sharedMaterial);
+		inst.mainTexture = tex;
+		targetRenderer.material = inst;
+	}
+
 	private void CheckForUpgradeFXArmor(string heroID)
 	{
 		int num = -1;
@@ -852,6 +957,7 @@ public class Hero : Character
 			{
 				componentInChildren.sharedMaterial = material;
 			}
+			ApplyModeAndCustomSkin(heroID, componentInChildren);
 		}
 		if (num > 0)
 		{

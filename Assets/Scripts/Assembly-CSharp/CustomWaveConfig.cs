@@ -27,6 +27,10 @@ public static class CustomWaveConfig
 
 	public static string EnemyCharm = string.Empty;
 
+	public static int PlayerHeroSkin = 0;
+
+	public static int EnemyHeroSkin = 0;
+
 	public static bool IsReverseMode = false;
 
 	public static string ActiveEnemyFriendshipHelperId = string.Empty;
@@ -94,6 +98,7 @@ public static class CustomWaveConfig
 			EnemyCounts[enemyId] = Mathf.Min(count, 99);
 		}
 		Version++;
+		WaveManager.ResetPreparedWaveCache();
 	}
 
 	public static int GetTotalEnemies()

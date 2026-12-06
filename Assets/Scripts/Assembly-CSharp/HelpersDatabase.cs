@@ -925,10 +925,26 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		List<float> logPowers = new List<float>();
 		float minLogP = float.MaxValue;
 		float maxLogP = float.MinValue;
+		HashSet<string> existingZombieIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		HelperSchema[] existingZ = GetZombieOnlyHelpers();
+		if (existingZ != null)
+		{
+			for (int z = 0; z < existingZ.Length; z++)
+			{
+				if (existingZ[z] != null && !string.IsNullOrEmpty(existingZ[z].id))
+				{
+					existingZombieIds.Add(existingZ[z].id);
+				}
+			}
+		}
 		for (int i = 0; i < enemyIds.Length; i++)
 		{
 			string eid = enemyIds[i];
-			if (string.IsNullOrEmpty(eid) || eid.StartsWith("EnemyHero_") || eid.StartsWith("EnemyAlly_"))
+			if (string.IsNullOrEmpty(eid) || eid.StartsWith("EnemyHero_") || eid.StartsWith("EnemyAlly_") ||
+				eid.StartsWith("Test_", StringComparison.OrdinalIgnoreCase) ||
+				eid.IndexOf("tutorial", StringComparison.OrdinalIgnoreCase) >= 0 ||
+				eid.IndexOf("_charm", StringComparison.OrdinalIgnoreCase) >= 0 ||
+				existingZombieIds.Contains(eid))
 			{
 				continue;
 			}
@@ -986,7 +1002,19 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			hs.blocksHeroMovement = es.blocksHeroMovement;
 			hs.meleeWeaponPrefab = es.meleeWeaponPrefab;
 			hs.rangedWeaponPrefab = es.rangedWeaponPrefab;
-			hs.Levels = null;
+			hs.HUDIcon = EnemyPortraitCache.GetPortrait(es.id);
+			HelperLevelSchema lvlData = new HelperLevelSchema();
+			lvlData.health = Mathf.Max(1, es.health);
+			lvlData.speedMin = (es.speedMin > 0f) ? es.speedMin : 2.0f;
+			lvlData.speedMax = (es.speedMax > 0f) ? es.speedMax : lvlData.speedMin;
+			lvlData.meleeRange = es.meleeRange;
+			lvlData.meleeDamage = es.meleeDamage;
+			lvlData.bowRange = es.bowRange;
+			lvlData.bowDamage = es.bowDamage;
+			lvlData.knockbackPower = es.knockbackPower;
+			lvlData.knockbackResistance = es.knockbackResistance;
+			lvlData.projectile = es.projectile;
+			hs.Levels = new HelperLevelSchema[1] { lvlData };
 			mMonsterAllies.Add(hs);
 		}
 	}
