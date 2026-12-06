@@ -2523,7 +2523,8 @@ public class Character : Weakable
 			parent = parent.parent;
 			num++;
 		}
-		if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+		Hero hero = this as Hero;
+		if (ModeAvailabilityRules.IsZombieSinglePlayerContext() && (hero == null || hero.IsZombieHero()))
 		{
 			mirrored = false;
 		}

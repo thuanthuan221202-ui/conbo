@@ -208,17 +208,11 @@ public class Arrow : Projectile
 
 	private bool KeepImpactParticlesVisible()
 	{
-		switch (type)
-		{
-		case "ZombieHeroBoneArrow":
-		case "ZombieHeroFireArrow":
-		case "ZombieHeroBoneArrowUpgraded":
-		case "ZombieHeroExplodingArrow":
-		case "ZombieHeroBigExplodingArrow":
-			return true;
-		default:
-			return false;
-		}
+		return type == "ZombieHeroBoneArrow" ||
+			type == "ZombieHeroFireArrow" ||
+			type == "ZombieHeroBoneArrowUpgraded" ||
+			type == "ZombieHeroExplodingArrow" ||
+			type == "ZombieHeroBigExplodingArrow";
 	}
 
 	private IEnumerator DestroyArrowTimedCoroutine(GameObject arrow, float time)
@@ -253,9 +247,8 @@ public class Arrow : Projectile
 					return;
 				}
 				EAttackType attackType = EAttackType.Arrow;
-				switch (type)
+				if (type == "HealBolt")
 				{
-				case "HealBolt":
 					if (shooter != null)
 					{
 						if (mTargetRef.ptr.ownerId == shooter.ownerId)
@@ -290,7 +283,9 @@ public class Arrow : Projectile
 					}
 					DestroyArrow();
 					return;
-				case "EvilHealBolt":
+				}
+				else if (type == "EvilHealBolt")
+				{
 					if (shooter != null)
 					{
 						if (mTargetRef.ptr.ownerId == shooter.ownerId)
@@ -321,12 +316,15 @@ public class Arrow : Projectile
 					}
 					DestroyArrow();
 					return;
-				case "HeroExplodingArrow":
+				}
+				else if (type == "HeroExplodingArrow")
+				{
 					PlayHeroExplodingArrowImpactSound();
 					ApplyExplosion(mTargetRef.ptr, false);
 					DestroyArrow();
 					return;
-				case "ZombieHeroExplodingArrow":
+				}
+				else if (type == "ZombieHeroExplodingArrow")
 				{
 					string text = ((!ShouldUseZombieHeroExplosionFx(shooter)) ? "Assets/Game/Resources/FX/Explosion.prefab" : "Assets/Resources/fx/Explosion_ZM.prefab");
 					if (text != "Assets/Resources/fx/Explosion_ZM.prefab")
@@ -337,55 +335,68 @@ public class Arrow : Projectile
 					DestroyArrow();
 					return;
 				}
-				case "ExplodingArrow":
+				else if (type == "ExplodingArrow")
+				{
 					ApplyExplosion(mTargetRef.ptr, false);
 					DestroyArrow();
 					return;
-				case "HeroBigExplodingArrow":
+				}
+				else if (type == "HeroBigExplodingArrow")
+				{
 					ApplyExplosion(mTargetRef.ptr, true);
 					DestroyArrow();
 					return;
-				case "ZombieHeroBigExplodingArrow":
+				}
+				else if (type == "ZombieHeroBigExplodingArrow")
+				{
 					ApplyExplosion(mTargetRef.ptr, true, GetZombieHeroBigExplodingArrowFx(shooter));
 					DestroyArrow();
 					return;
-				case "BigExplodingArrow":
-				case "Rocket":
+				}
+				else if (type == "BigExplodingArrow" || type == "Rocket")
+				{
 					ApplyExplosion(mTargetRef.ptr, true);
 					DestroyArrow();
 					return;
-				case "IceArrow":
+				}
+				else if (type == "IceArrow")
+				{
 					ApplyIceEffect(shooter, mTargetRef.ptr);
-					break;
-				case "Shuriken":
+				}
+				else if (type == "Shuriken")
+				{
 					attackType = EAttackType.Shuriken;
 					mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
 					DestroyArrow();
 					return;
-				case "FireArrow":
-				case "BlueFireArrow":
-				case "HeroFireArrow":
-				case "HeroBlueFireArrow":
-				case "ZombieHeroFireArrow":
+				}
+				else if (type == "FireArrow" || type == "BlueFireArrow" || type == "HeroFireArrow" || type == "HeroBlueFireArrow" || type == "ZombieHeroFireArrow")
+				{
 					attackType = EAttackType.FireArrow;
-					break;
-				case "Kunoichi_Dagger_Poison":
-				case "Kunoichi_Dagger_RedPoison":
+				}
+				else if (type == "Kunoichi_Dagger_Poison" || type == "Kunoichi_Dagger_RedPoison")
+				{
 					ApplyPoisonDOT(mTargetRef.ptr, mDamage, shooter, 0f, false);
 					return;
-				case "Kunoichi_Dagger_ExplodePoison":
+				}
+				else if (type == "Kunoichi_Dagger_ExplodePoison")
+				{
 					ApplyPoisonDOT(mTargetRef.ptr, mDamage, shooter, 0.8f, true);
 					mTargetRef.ptr.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/KunaiPoisonCloud.prefab", 1).Resource as GameObject, "impact_target", false);
 					return;
-				case "Kunoichi_Dagger_BigExplodePoison":
+				}
+				else if (type == "Kunoichi_Dagger_BigExplodePoison")
+				{
 					ApplyPoisonDOT(mTargetRef.ptr, mDamage, shooter, 1.6f, true);
 					mTargetRef.ptr.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/KunaiPoisonCloudBig.prefab", 1).Resource as GameObject, "impact_target", false);
 					return;
-				case "Corruption":
+				}
+				else if (type == "Corruption")
+				{
 					ApplyCorruptionSwap(mTargetRef.ptr, shooter);
 					return;
-				case "SorceressBolt":
-				case "SorceressBolt_Upgrade":
+				}
+				else if (type == "SorceressBolt" || type == "SorceressBolt_Upgrade")
 				{
 					SharedResourceLoader.SharedResource cachedResource2 = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/SorceressRangedBallHit.prefab", 1);
 					if (cachedResource2 != null)
@@ -396,7 +407,7 @@ public class Arrow : Projectile
 					DestroyArrow();
 					return;
 				}
-				case "SorceressBolt_Gold":
+				else if (type == "SorceressBolt_Gold")
 				{
 					SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/SorceressRangedBallHitGold.prefab", 1);
 					if (cachedResource != null)
@@ -407,26 +418,35 @@ public class Arrow : Projectile
 					DestroyArrow();
 					return;
 				}
-				case "SorceressBolt_Explode":
+				else if (type == "SorceressBolt_Explode")
+				{
 					ApplyMagicExplosion(mTargetRef.ptr, false);
 					DestroyArrow();
 					return;
-				case "SorceressBolt_BigExplode":
+				}
+				else if (type == "SorceressBolt_BigExplode")
+				{
 					ApplyMagicExplosion(mTargetRef.ptr, true);
 					DestroyArrow();
 					return;
-				case "Daimyo_Bullet":
+				}
+				else if (type == "Daimyo_Bullet")
+				{
 					attackType = EAttackType.Bullet;
 					shooter.PerformKnockback(mTargetRef.ptr, shooter.knockbackPowerRanged, false, Vector3.zero);
 					mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
 					DestroyBullet();
 					return;
-				case "Daimyo_Bullet_Explode":
+				}
+				else if (type == "Daimyo_Bullet_Explode")
+				{
 					shooter.PerformKnockback(mTargetRef.ptr, shooter.knockbackPowerRanged, false, Vector3.zero);
 					ApplyExplosion(mTargetRef.ptr, false);
 					DestroyBullet();
 					return;
-				case "Daimyo_Bullet_Explode_Big":
+				}
+				else if (type == "Daimyo_Bullet_Explode_Big")
+				{
 					shooter.PerformKnockback(mTargetRef.ptr, shooter.knockbackPowerRanged, false, Vector3.zero);
 					ApplyExplosion(mTargetRef.ptr, true);
 					DestroyBullet();

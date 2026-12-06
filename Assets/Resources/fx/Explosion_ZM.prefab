@@ -2089,7 +2089,7 @@ ParticleSystemRenderer:
   m_LightProbeUsage: 0
   m_ReflectionProbeUsage: 0
   m_Materials:
-  - {fileID: 2100000, guid: 77ebb393d9121f4488813c67b5d97c0f, type: 2}
+  - {fileID: 2100000, guid: ecddaf20d972dfa4580abf37e914a461, type: 2}
   - {fileID: 0}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -4116,7 +4116,7 @@ ParticleSystemRenderer:
   m_LightProbeUsage: 0
   m_ReflectionProbeUsage: 0
   m_Materials:
-  - {fileID: 2100000, guid: a926c7d781bbcc2448aaa3b4c0997f0b, type: 2}
+  - {fileID: 2100000, guid: 17d2590f33df2284fb9cb1376405de8d, type: 2}
   - {fileID: 0}
   m_StaticBatchInfo:
     firstSubMesh: 0

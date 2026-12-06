@@ -412,13 +412,14 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		rowSelBgStyle = new GUIStyle(GUI.skin.box);
 		rowSelBgStyle.normal.background = MakeTex(new Color(0.96f, 0.85f, 0.52f, 1f));
 
-		float scrollBarW = Mathf.Max(40f, Screen.width * 0.038f);
+		float scrollBarW = Mathf.Max(64f, Screen.width * 0.062f);
 		vScrollBarStyle = new GUIStyle(GUI.skin.verticalScrollbar);
 		vScrollBarStyle.fixedWidth = scrollBarW;
 		vScrollBarStyle.normal.background = MakeTex(new Color(0.24f, 0.12f, 0.07f, 0.92f));
 
 		vScrollThumbStyle = new GUIStyle(GUI.skin.verticalScrollbarThumb);
 		vScrollThumbStyle.fixedWidth = scrollBarW;
+		vScrollThumbStyle.fixedHeight = Mathf.Max(68f, Screen.height * 0.11f);
 		vScrollThumbStyle.normal.background = MakeTex(new Color(0.88f, 0.62f, 0.14f, 1f));
 		vScrollThumbStyle.hover.background = MakeTex(new Color(0.96f, 0.72f, 0.20f, 1f));
 		vScrollThumbStyle.active.background = MakeTex(new Color(1f, 0.80f, 0.28f, 1f));
