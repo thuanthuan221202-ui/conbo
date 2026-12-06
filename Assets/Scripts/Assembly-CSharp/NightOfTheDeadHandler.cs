@@ -41,17 +41,6 @@ public class NightOfTheDeadHandler : AbilityHandler
 		{
 			return;
 		}
-		ParticleEmitter[] componentsInChildren = effectObject.GetComponentsInChildren<ParticleEmitter>(true);
-		ParticleEmitter[] array = componentsInChildren;
-		foreach (ParticleEmitter particleEmitter in array)
-		{
-			if (particleEmitter != null)
-			{
-				particleEmitter.ClearParticles();
-				particleEmitter.emit = false;
-				particleEmitter.Emit();
-			}
-		}
 		ParticleSystem[] componentsInChildren2 = effectObject.GetComponentsInChildren<ParticleSystem>(true);
 		ParticleSystem[] array2 = componentsInChildren2;
 		foreach (ParticleSystem particleSystem in array2)

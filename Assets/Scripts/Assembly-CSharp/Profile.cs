@@ -2566,66 +2566,128 @@ public class Profile : Singleton<Profile>
 		{
 			yield break;
 		}
-		if (!GeneralConfig.IsLive)
+		try
 		{
-			SingletonSpawningMonoBehaviour<OutputLogFile>.Instance.Initialize();
-		}
-		UnityThreadHelper.Activate();
-		MemoryWarningHandler.CreateInstance();
-		PortableQualitySettings.SetQualityLevelForDevice();
-		LoadingScreen.LogStep("Misc");
-		DataBundleRuntime.Initialize();
-		LoadingScreen.LogStep("DataBundleRuntime.Initialize");
-		yield return SingletonSpawningMonoBehaviour<ApplicationUtilities>.Instance.StartCoroutine(CheckForUpdates());
-		LoadingScreen.LogStep("CheckForUpdates");
-		SingletonSpawningMonoBehaviour<ApplicationUtilities>.Instance.Init();
-		LoadingScreen.LogStep("ApplicationUtilities.Instance.Init");
-		DataBundleRuntime.PreloadItemRecords<DynamicEnum>();
-		DataBundleRuntime.PreloadItemRecords<UMusicEventSchema>();
-		DataBundleRuntime.PreloadItemRecords<USoundBusSchema>();
-		DataBundleRuntime.PreloadItemRecords<USoundThemeSetSchema>();
-		DataBundleRuntime.PreloadItemRecords<USoundThemeEventSetSchema>();
-		DataBundleRuntime.PreloadItemRecords<USoundThemeClipsetSchema>();
-		DataBundleRuntime.PreloadItemRecords<GluiAtlasedTextureSchema>();
-		DataBundleRuntime.PreloadItemRecords<GluiState_MetadataSchema>();
-		DataBundleRuntime.PreloadItemRecords<LeadershipSchema>();
-		DataBundleRuntime.PreloadItemRecords<TextDBSchema>();
-		DataBundleRuntime.PreloadItemRecords<AIEnemySchema>();
-		DataBundleRuntime.PreloadItemRecords<MultiplayerAIOpponentSchema>();
-		DataBundleRuntime.PreloadItemRecords<MultiplayerTweakSchema>();
-		DataBundleRuntime.PreloadItemRecords<DesignerVariablesSchema>();
-		LoadingScreen.LogStep("DataBundleRuntime.PreloadItemRecords");
-		SingletonSpawningMonoBehaviour<GluIap>.Instance.Init();
-		LoadingScreen.LogStep("GluIap.Instance.Init");
-		upgradeData = new DataBundleTableHandle<UpgradesSchema>("Upgrades");
-		LoadingScreen.LogStep("DataBundleTableHandle<UpgradesSchema>");
-		if (Debug.isDebugBuild)
-		{
-			if (SingletonSpawningMonoBehaviour<DebugMain>.Instance == null)
+			if (!GeneralConfig.IsLive)
 			{
+				SingletonSpawningMonoBehaviour<OutputLogFile>.Instance.Initialize();
 			}
-			LoadingScreen.LogStep("DebugMain.Instance");
 		}
-		CFlurry.SetSessionReportsOnPauseEnabled(true);
-		multiplayerData = SaveProvider.Create<MultiplayerData>("MultiplayerData");
-		multiplayerData.Init();
-		LoadingScreen.LogStep("multiplayerData.Init");
-		SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("GAME_VERSION", string.Format(StringUtils.GetStringFromStringRef("MenuFixedStrings", "LegalText_Version"), GeneralConfig.DisplayVersion, GeneralConfig.DataVersion));
-		SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("PUSH_NOTIFICATION_TEXT", StringUtils.GetStringFromStringRef("MenuFixedStrings", PushNotification.IsEnabled() ? "Menu_On" : "Menu_Off"));
-		SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("GAME_MODE", "Button_Story");
-		Load(() =>
+		catch (Exception ex) { Debug.LogWarning("Profile.Init OutputLogFile: " + ex); }
+
+		try { UnityThreadHelper.Activate(); } catch (Exception ex) { Debug.LogWarning("Profile.Init UnityThreadHelper: " + ex); }
+		try { MemoryWarningHandler.CreateInstance(); } catch (Exception ex) { Debug.LogWarning("Profile.Init MemoryWarningHandler: " + ex); }
+		try { PortableQualitySettings.SetQualityLevelForDevice(); } catch (Exception ex) { Debug.LogWarning("Profile.Init PortableQualitySettings: " + ex); }
+		try { LoadingScreen.LogStep("Misc"); } catch {}
+
+		try { DataBundleRuntime.Initialize(); } catch (Exception ex) { Debug.LogWarning("Profile.Init DataBundleRuntime: " + ex); }
+		try { LoadingScreen.LogStep("DataBundleRuntime.Initialize"); } catch {}
+
+		// Skip blocking CheckForUpdates() on iOS so dead servers / missing cache cannot freeze startup
+		yield return null;
+		try { LoadingScreen.LogStep("CheckForUpdates"); } catch {}
+
+		try { SingletonSpawningMonoBehaviour<ApplicationUtilities>.Instance.Init(); } catch (Exception ex) { Debug.LogWarning("Profile.Init ApplicationUtilities: " + ex); }
+		try { LoadingScreen.LogStep("ApplicationUtilities.Instance.Init"); } catch {}
+
+		try
 		{
-			LoadingScreen.LogStep("Profile.Load");
-			ClearBonusWaveData();
-			ResetStartupModeSelection();
+			DataBundleRuntime.PreloadItemRecords<DynamicEnum>();
+			DataBundleRuntime.PreloadItemRecords<UMusicEventSchema>();
+			DataBundleRuntime.PreloadItemRecords<USoundBusSchema>();
+			DataBundleRuntime.PreloadItemRecords<USoundThemeSetSchema>();
+			DataBundleRuntime.PreloadItemRecords<USoundThemeEventSetSchema>();
+			DataBundleRuntime.PreloadItemRecords<USoundThemeClipsetSchema>();
+			DataBundleRuntime.PreloadItemRecords<GluiAtlasedTextureSchema>();
+			DataBundleRuntime.PreloadItemRecords<GluiState_MetadataSchema>();
+			DataBundleRuntime.PreloadItemRecords<LeadershipSchema>();
+			DataBundleRuntime.PreloadItemRecords<TextDBSchema>();
+			DataBundleRuntime.PreloadItemRecords<AIEnemySchema>();
+			DataBundleRuntime.PreloadItemRecords<MultiplayerAIOpponentSchema>();
+			DataBundleRuntime.PreloadItemRecords<MultiplayerTweakSchema>();
+			DataBundleRuntime.PreloadItemRecords<DesignerVariablesSchema>();
+		}
+		catch (Exception ex) { Debug.LogWarning("Profile.Init PreloadItemRecords: " + ex); }
+		try { LoadingScreen.LogStep("DataBundleRuntime.PreloadItemRecords"); } catch {}
+
+		try { SingletonSpawningMonoBehaviour<GluIap>.Instance.Init(); } catch (Exception ex) { Debug.LogWarning("Profile.Init GluIap: " + ex); }
+		try { LoadingScreen.LogStep("GluIap.Instance.Init"); } catch {}
+
+		try { upgradeData = new DataBundleTableHandle<UpgradesSchema>("Upgrades"); } catch (Exception ex) { Debug.LogWarning("Profile.Init Upgrades: " + ex); }
+		try { LoadingScreen.LogStep("DataBundleTableHandle<UpgradesSchema>"); } catch {}
+
+		try { CFlurry.SetSessionReportsOnPauseEnabled(true); } catch (Exception ex) { Debug.LogWarning("Profile.Init CFlurry: " + ex); }
+
+		try
+		{
+			multiplayerData = SaveProvider.Create<MultiplayerData>("MultiplayerData");
+			multiplayerData.Init();
+		}
+		catch (Exception ex) { Debug.LogWarning("Profile.Init multiplayerData: " + ex); }
+		try { LoadingScreen.LogStep("multiplayerData.Init"); } catch {}
+
+		try
+		{
+			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("GAME_VERSION", string.Format(StringUtils.GetStringFromStringRef("MenuFixedStrings", "LegalText_Version"), GeneralConfig.DisplayVersion, GeneralConfig.DataVersion));
+		}
+		catch (Exception ex) { Debug.LogWarning("Profile.Init GAME_VERSION: " + ex); }
+
+		try
+		{
+			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("PUSH_NOTIFICATION_TEXT", StringUtils.GetStringFromStringRef("MenuFixedStrings", PushNotification.IsEnabled() ? "Menu_On" : "Menu_Off"));
+		}
+		catch (Exception ex) { Debug.LogWarning("Profile.Init PUSH_NOTIFICATION_TEXT: " + ex); }
+
+		try
+		{
+			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("GAME_MODE", "Button_Story");
+		}
+		catch (Exception ex) { Debug.LogWarning("Profile.Init GAME_MODE: " + ex); }
+
+		try
+		{
+			Load(() =>
+			{
+				try { LoadingScreen.LogStep("Profile.Load"); } catch {}
+				try { ClearBonusWaveData(); } catch (Exception ex) { Debug.LogWarning("Profile.Init ClearBonusWaveData: " + ex); }
+				try { ResetStartupModeSelection(); } catch (Exception ex) { Debug.LogWarning("Profile.Init ResetStartupModeSelection: " + ex); }
+				Initialized = true;
+			});
+		}
+		catch (Exception ex)
+		{
+			Debug.LogWarning("Profile.Init Load failed: " + ex);
+			Loading = false;
+			try { ResetData(); } catch {}
+			try { PostLoadSyncing(); } catch {}
 			Initialized = true;
-		});
-		NUF.CancelAllLocalNotification();
-		DecaySchema soulTable = DataBundleRuntime.Instance.InitializeRecord<DecaySchema>("DecayTimers", "Souls");
-		if (soulTable != null)
-		{
-			mMinutesPerSoulTick = soulTable.minutesPerTick;
 		}
+
+		float waitStart = Time.realtimeSinceStartup;
+		while (!Initialized && (Time.realtimeSinceStartup - waitStart) < 2.0f)
+		{
+			yield return null;
+		}
+		if (!Initialized)
+		{
+			Debug.LogWarning("Profile.Init Load timed out; forcing Initialized = true");
+			Loading = false;
+			try { ResetData(); } catch {}
+			try { PostLoadSyncing(); } catch {}
+			Initialized = true;
+		}
+
+		try { NUF.CancelAllLocalNotification(); } catch (Exception ex) { Debug.LogWarning("Profile.Init NUF: " + ex); }
+
+		try
+		{
+			DecaySchema soulTable = DataBundleRuntime.Instance.InitializeRecord<DecaySchema>("DecayTimers", "Souls");
+			if (soulTable != null)
+			{
+				mMinutesPerSoulTick = soulTable.minutesPerTick;
+			}
+		}
+		catch (Exception ex) { Debug.LogWarning("Profile.Init DecayTimers: " + ex); }
 	}
 
 	private void ResetStartupModeSelection()

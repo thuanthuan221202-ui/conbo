@@ -1699,7 +1699,7 @@ public class Hero : Character
 			return false;
 		}
 		string name = child.name;
-		return name.IndexOf("Weapon", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Glow", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Katana", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Bow", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Sword", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Dagger", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Staff", StringComparison.OrdinalIgnoreCase) >= 0 || child.GetComponent<MeleeWeaponTrail>() != null || child.GetComponent<ParticleSystem>() != null || child.GetComponent<ParticleEmitter>() != null;
+		return name.IndexOf("Weapon", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Glow", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Katana", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Bow", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Sword", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Dagger", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Staff", StringComparison.OrdinalIgnoreCase) >= 0 || child.GetComponent<MeleeWeaponTrail>() != null || child.GetComponent<ParticleSystem>() != null;
 	}
 
 	private void RestoreRangedWeapon()

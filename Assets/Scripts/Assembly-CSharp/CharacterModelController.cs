@@ -1264,42 +1264,6 @@ public class CharacterModelController : TaggedAnimPlayerController
 
 	private static void ScaleLifeStealLegacyParticles(GameObject spawnedEffect)
 	{
-		if (spawnedEffect == null)
-		{
-			return;
-		}
-		ParticleEmitter[] componentsInChildren = spawnedEffect.GetComponentsInChildren<ParticleEmitter>(true);
-		ParticleEmitter[] array = componentsInChildren;
-		foreach (ParticleEmitter particleEmitter in array)
-		{
-			if (!(particleEmitter == null))
-			{
-				particleEmitter.minSize *= 0.35f;
-				particleEmitter.maxSize *= 0.35f;
-				particleEmitter.worldVelocity *= 0.35f;
-				particleEmitter.localVelocity *= 0.35f;
-				particleEmitter.rndVelocity *= 0.35f;
-				particleEmitter.emitterVelocityScale *= 0.35f;
-			}
-		}
-		ParticleAnimator[] componentsInChildren2 = spawnedEffect.GetComponentsInChildren<ParticleAnimator>(true);
-		ParticleAnimator[] array2 = componentsInChildren2;
-		foreach (ParticleAnimator particleAnimator in array2)
-		{
-			if (particleAnimator != null)
-			{
-				particleAnimator.sizeGrow *= 0.35f;
-			}
-		}
-		ParticleRenderer[] componentsInChildren3 = spawnedEffect.GetComponentsInChildren<ParticleRenderer>(true);
-		ParticleRenderer[] array3 = componentsInChildren3;
-		foreach (ParticleRenderer particleRenderer in array3)
-		{
-			if (particleRenderer != null)
-			{
-				particleRenderer.maxParticleSize = Mathf.Min(particleRenderer.maxParticleSize, 0.35f);
-			}
-		}
 	}
 
 	private void AdjustCharacterSpecificJointSpawn(GameObject spawnedObject, string theJointLabel)
@@ -1491,18 +1455,6 @@ public class CharacterModelController : TaggedAnimPlayerController
 				particleSystem.Stop();
 				particleSystem.Clear();
 				particleSystem.Play();
-			}
-		}
-		ParticleEmitter[] componentsInChildren2 = spawnedEffect.GetComponentsInChildren<ParticleEmitter>(true);
-		ParticleEmitter[] array3 = componentsInChildren2;
-		ParticleEmitter[] array4 = array3;
-		foreach (ParticleEmitter particleEmitter in array4)
-		{
-			if (particleEmitter != null)
-			{
-				particleEmitter.ClearParticles();
-				particleEmitter.emit = false;
-				particleEmitter.Emit();
 			}
 		}
 	}

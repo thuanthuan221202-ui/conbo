@@ -43,12 +43,6 @@ public static class HeroProjectileCollectionGlow
 		{
 			meshRenderer.enabled = true;
 		}
-		ParticleEmitter[] componentsInChildren2 = gameObject.GetComponentsInChildren<ParticleEmitter>(true);
-		ParticleEmitter[] array2 = componentsInChildren2;
-		foreach (ParticleEmitter particleEmitter in array2)
-		{
-			particleEmitter.emit = true;
-		}
 		ParticleSystem[] componentsInChildren3 = gameObject.GetComponentsInChildren<ParticleSystem>(true);
 		ParticleSystem[] array3 = componentsInChildren3;
 		foreach (ParticleSystem particleSystem in array3)

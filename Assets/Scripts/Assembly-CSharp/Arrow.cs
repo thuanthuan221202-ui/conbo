@@ -132,18 +132,6 @@ public class Arrow : Projectile
 		{
 			meshRenderer.enabled = true;
 		}
-		ParticleRenderer[] componentsInChildren2 = base.gameObject.GetComponentsInChildren<ParticleRenderer>();
-		ParticleRenderer[] array2 = componentsInChildren2;
-		foreach (ParticleRenderer particleRenderer in array2)
-		{
-			particleRenderer.enabled = true;
-		}
-		ParticleEmitter[] componentsInChildren3 = base.gameObject.GetComponentsInChildren<ParticleEmitter>();
-		ParticleEmitter[] array3 = componentsInChildren3;
-		foreach (ParticleEmitter particleEmitter in array3)
-		{
-			particleEmitter.emit = true;
-		}
 		ParticleSystem[] componentsInChildren4 = base.gameObject.GetComponentsInChildren<ParticleSystem>();
 		ParticleSystem[] array4 = componentsInChildren4;
 		foreach (ParticleSystem particleSystem in array4)
@@ -183,12 +171,6 @@ public class Arrow : Projectile
 			foreach (MeshRenderer meshRenderer in array)
 			{
 				meshRenderer.enabled = false;
-			}
-			ParticleEmitter[] componentsInChildren2 = base.gameObject.GetComponentsInChildren<ParticleEmitter>();
-			ParticleEmitter[] array2 = componentsInChildren2;
-			foreach (ParticleEmitter particleEmitter in array2)
-			{
-				particleEmitter.emit = false;
 			}
 			ParticleSystem[] componentsInChildren3 = base.gameObject.GetComponentsInChildren<ParticleSystem>();
 			ParticleSystem[] array3 = componentsInChildren3;
@@ -453,19 +435,6 @@ public class Arrow : Projectile
 				mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
 				mTargetRef.ptr.controller.autoPaperdoll.AttachObjectToJoint(base.gameObject, "impact_target", false);
 				ProjectileAttachmentMarker.Mark(base.gameObject);
-				if (!KeepImpactParticlesVisible())
-				{
-					ParticleRenderer[] componentsInChildren = base.gameObject.GetComponentsInChildren<ParticleRenderer>();
-					ParticleRenderer[] array = componentsInChildren;
-					ParticleRenderer[] array2 = array;
-					foreach (ParticleRenderer particleRenderer in array2)
-					{
-						if (particleRenderer != null)
-						{
-							particleRenderer.enabled = false;
-						}
-					}
-				}
 				DestroyArrowTimed(2.5f);
 			}
 			else
@@ -642,19 +611,6 @@ public class Arrow : Projectile
 		}
 		mTargetRef.ptr.controller.autoPaperdoll.AttachObjectToJoint(base.gameObject, "impact_target", false);
 		ProjectileAttachmentMarker.Mark(base.gameObject);
-		if (!KeepImpactParticlesVisible())
-		{
-			ParticleRenderer[] componentsInChildren = base.gameObject.GetComponentsInChildren<ParticleRenderer>();
-			ParticleRenderer[] array = componentsInChildren;
-			ParticleRenderer[] array2 = array;
-			foreach (ParticleRenderer particleRenderer in array2)
-			{
-				if (particleRenderer != null)
-				{
-					particleRenderer.enabled = false;
-				}
-			}
-		}
 		DestroyArrowTimed(2.5f);
 	}
 
