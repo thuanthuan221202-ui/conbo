@@ -89,16 +89,14 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 				mBaseEnemyStats[dataBundleRecordHandle.Data.id] = new int[] { dataBundleRecordHandle.Data.health, dataBundleRecordHandle.Data.meleeDamage, dataBundleRecordHandle.Data.bowDamage };
 			}
 		}
-		if (!ModeAvailabilityRules.IsZombieSinglePlayerContext() && !string.Equals(primaryTable, ZombieTableName, System.StringComparison.OrdinalIgnoreCase))
+		string secondaryTable = string.Equals(primaryTable, ZombieTableName, System.StringComparison.OrdinalIgnoreCase) ? "Enemies" : ZombieTableName;
+		foreach (string item2 in DataBundleRuntime.Instance.EnumerateRecordKeys(typeof(EnemySchema), secondaryTable))
 		{
-			foreach (string item2 in DataBundleRuntime.Instance.EnumerateRecordKeys(typeof(EnemySchema), ZombieTableName))
+			DataBundleRecordHandle<EnemySchema> handle2 = new DataBundleRecordHandle<EnemySchema>(secondaryTable, item2);
+			if (handle2.Data != null && !mData.ContainsKey(handle2.Data.id))
 			{
-				DataBundleRecordHandle<EnemySchema> handle2 = new DataBundleRecordHandle<EnemySchema>(ZombieTableName, item2);
-				if (handle2.Data != null && !mData.ContainsKey(handle2.Data.id))
-				{
-					mData[handle2.Data.id] = handle2;
-					mBaseEnemyStats[handle2.Data.id] = new int[] { handle2.Data.health, handle2.Data.meleeDamage, handle2.Data.bowDamage };
-				}
+				mData[handle2.Data.id] = handle2;
+				mBaseEnemyStats[handle2.Data.id] = new int[] { handle2.Data.health, handle2.Data.meleeDamage, handle2.Data.bowDamage };
 			}
 		}
 		CacheSimpleIDList();
