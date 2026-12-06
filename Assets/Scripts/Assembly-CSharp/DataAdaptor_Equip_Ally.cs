@@ -120,45 +120,51 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 				text = helperSchema.monsterEnemyId;
 			}
 			num = (int)helperSchema.resourcesCost;
-			if (Singleton<Profile>.Instance.GetGoldenHelperUnlocked(helperSchema.id))
+			try
 			{
-				texture2D2 = helperSchema.TryGetChampionIcon();
-			}
-			if (Singleton<Profile>.Instance.inDailyChallenge)
-			{
-				if (!Singleton<Profile>.Instance.dailyChallengeHelpers.Contains(helperSchema.id))
+				if (Singleton<Profile>.Instance.GetGoldenHelperUnlocked(helperSchema.id))
 				{
-					texture2D = helperSchema.TryGetLockedIcon();
-					flag = true;
+					texture2D2 = helperSchema.TryGetChampionIcon();
+				}
+				if (Singleton<Profile>.Instance.inDailyChallenge)
+				{
+					if (!Singleton<Profile>.Instance.dailyChallengeHelpers.Contains(helperSchema.id))
+					{
+						texture2D = helperSchema.TryGetLockedIcon();
+						flag = true;
+					}
+					else
+					{
+						texture2D = helperSchema.TryGetHUDIcon();
+						flag2 = true;
+						flag = false;
+					}
 				}
 				else
 				{
-					texture2D = helperSchema.TryGetHUDIcon();
-					flag2 = true;
-					flag = false;
+					if (Singleton<Profile>.Instance.readyToStartBonusWave)
+					{
+						texture2D = helperSchema.TryGetHUDIcon();
+						flag = false;
+					}
+					else if (helperSchema.Locked)
+					{
+						texture2D = helperSchema.TryGetLockedIcon();
+						flag = true;
+					}
+					else
+					{
+						texture2D = helperSchema.TryGetHUDIcon();
+						flag = false;
+					}
+					if (helperSchema.id == "Farmer" && Singleton<Profile>.Instance.waveToPlay == 2 && Singleton<Profile>.Instance.GetWaveLevel(2) == 1 && !Singleton<Profile>.Instance.readyToStartBonusWave && !Singleton<Profile>.Instance.inVSMultiplayerWave && !Singleton<Profile>.Instance.ChangingDefenseLoadout)
+					{
+						flag2 = true;
+					}
 				}
 			}
-			else
+			catch (Exception)
 			{
-				if (Singleton<Profile>.Instance.readyToStartBonusWave)
-				{
-					texture2D = helperSchema.TryGetHUDIcon();
-					flag = false;
-				}
-				else if (helperSchema.Locked)
-				{
-					texture2D = helperSchema.TryGetLockedIcon();
-					flag = true;
-				}
-				else
-				{
-					texture2D = helperSchema.TryGetHUDIcon();
-					flag = false;
-				}
-				if (helperSchema.id == "Farmer" && Singleton<Profile>.Instance.waveToPlay == 2 && Singleton<Profile>.Instance.GetWaveLevel(2) == 1 && !Singleton<Profile>.Instance.readyToStartBonusWave && !Singleton<Profile>.Instance.inVSMultiplayerWave && !Singleton<Profile>.Instance.ChangingDefenseLoadout)
-				{
-					flag2 = true;
-				}
 			}
 		}
 		else if (data is AbilitySchema)

@@ -201,7 +201,7 @@ public class ResultsMenuImpl : UIHandler<ResultsMenuImpl>, IGluiActionHandler
 			{
 				UnlockedFeature unlockedFeature2 = new UnlockedFeature();
 				unlockedFeature2.id = id2;
-				unlockedFeature2.icon = helperSchema.HUDIcon;
+				unlockedFeature2.icon = (helperSchema.HUDIcon != null) ? helperSchema.HUDIcon : helperSchema.TryGetHUDIcon();
 				unlockedFeature2.text = StringUtils.GetStringFromStringRef(helperSchema.displayName);
 				list.Add(unlockedFeature2);
 				if (doPlayHavenRequest && !string.IsNullOrEmpty(helperSchema.unlockPlayhavenRequest))

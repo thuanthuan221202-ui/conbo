@@ -140,7 +140,7 @@ public class EquipPageHeroes : EquipPage, UIHandlerComponent
 			}
 			SelectHero(num4, false);
 		}
-		else if (waveData.recommendedHeroIsRequired && !Singleton<Profile>.Instance.inMultiplayerWave && !Singleton<Profile>.Instance.ChangingDefenseLoadout)
+		else if (waveData.recommendedHeroIsRequired && !Singleton<Profile>.Instance.inMultiplayerWave && !Singleton<Profile>.Instance.ChangingDefenseLoadout && !ModeAvailabilityRules.IsZombieSinglePlayerContext())
 		{
 			mRequiredSelection = FindIndexFromID(waveData.recommendedHero.Key);
 			if (mRequiredSelection < 0 && mCards.Count > 0)

@@ -345,12 +345,26 @@ public static class EnemyPortraitCache
 		{
 			return badge;
 		}
+		// Real 2D icons are already circular badges and have isReadable=false on iOS; return directly without GetPixels()
+		Texture2D real2D = TryGetReal2DIcon(enemyId);
+		if (real2D != null)
+		{
+			circleBadges[enemyId] = real2D;
+			return real2D;
+		}
 		Texture2D portrait = GetPortrait(enemyId);
 		if (portrait == null)
 		{
 			return null;
 		}
-		badge = BuildCircleBadge(portrait);
+		try
+		{
+			badge = BuildCircleBadge(portrait);
+		}
+		catch (Exception)
+		{
+			badge = portrait;
+		}
 		circleBadges[enemyId] = badge;
 		return badge;
 	}
