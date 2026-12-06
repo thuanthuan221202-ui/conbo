@@ -2242,13 +2242,7 @@ public class Profile : Singleton<Profile>
 	{
 		string[] allIDs = Singleton<HeroesDatabase>.Instance.AllIDs;
 		string[] array = allIDs;
-		foreach (string heroId in array)
-		{
-			if (!ModeAvailabilityRules.IsZombieExclusiveHeroId(heroId))
-			{
-				ClearHeroProgressionFromSubSection(heroId, zombieSubSection);
-			}
-		}
+		// All heroes are playable in Zombies Rising; preserve their selectedHelpers/selectedAbilities in zombieSubSection.
 		HashSet<string> hashSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (string item in DataBundleRuntime.Instance.EnumerateRecordKeys<HelperSchema>("Helpers"))
 		{

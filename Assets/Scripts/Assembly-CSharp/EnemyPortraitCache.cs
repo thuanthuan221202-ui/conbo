@@ -143,15 +143,6 @@ public static class EnemyPortraitCache
 				}
 			}
 		}
-		string zrIconName = ResolveZrAllyIconName(low);
-		if (!string.IsNullOrEmpty(zrIconName))
-		{
-			Texture2D zrTex = Resources.Load<Texture2D>("ui/textures/dynamicicons/zr_allies/" + zrIconName);
-			if (zrTex != null)
-			{
-				return zrTex;
-			}
-		}
 		string iconName = ResolveDynamicAllyIconName(low);
 		if (!string.IsNullOrEmpty(iconName))
 		{
@@ -159,6 +150,15 @@ public static class EnemyPortraitCache
 			if (loaded != null)
 			{
 				return loaded;
+			}
+		}
+		string zrIconName = ResolveZrAllyIconName(low);
+		if (!string.IsNullOrEmpty(zrIconName))
+		{
+			Texture2D zrTex = Resources.Load<Texture2D>("ui/textures/dynamicicons/zr_allies/" + zrIconName);
+			if (zrTex != null)
+			{
+				return zrTex;
 			}
 		}
 		return null;
