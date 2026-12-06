@@ -235,6 +235,11 @@ public static class EnemyPortraitCache
 
 	private static string ResolveDynamicAllyIconName(string low)
 	{
+		if (low == "evil_wayundo_wood_2") return "Ally_Zato";
+		if (low == "evil_wayundo_wood_3") return "Ally_Nobunga";
+		if (low == "evil_wayundo_wood_4") return "Ally_TakedaShingen";
+		if (low == "evil_panzer_charm") return "Ally_PanzerSamurai";
+		if (low == "evil_farmer_charm") return "Ally_Farmer";
 		if (low.Contains("shutendoji") || low.Contains("shuten_doji") || low.Contains("doji_kin")) return "Ally_Doji_Kin";
 		if (low.Contains("doji")) return "Ally_Doji";
 		if (low.Contains("akaname")) return "Ally_Akaname";
@@ -318,7 +323,9 @@ public static class EnemyPortraitCache
 		string low = raw.ToLowerInvariant();
 		if (low == "evil_farmer" || low == "evil_nobunaga" || low == "evil_takeda" ||
 			low == "evil_panzer" || low == "evil_ninja" || low == "evil_ice" ||
-			low == "evil_zombie_gun" || low.StartsWith("corrupt_"))
+			low == "evil_zombie_gun" || low == "evil_wayundo_wood_2" || low == "evil_wayundo_wood_3" ||
+			low == "evil_wayundo_wood_4" || low == "evil_panzer_charm" || low == "evil_farmer_charm" ||
+			low.StartsWith("corrupt_"))
 		{
 			return true;
 		}

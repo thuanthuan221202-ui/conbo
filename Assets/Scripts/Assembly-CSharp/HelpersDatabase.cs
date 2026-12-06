@@ -939,15 +939,22 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		for (int i = 0; i < enemyIds.Length; i++)
 		{
 			string eid = enemyIds[i];
+			bool isGiantRisingBoss =
+				string.Equals(eid, "evil_wayundo_wood_2", StringComparison.OrdinalIgnoreCase) ||
+				string.Equals(eid, "evil_wayundo_wood_3", StringComparison.OrdinalIgnoreCase) ||
+				string.Equals(eid, "evil_wayundo_wood_4", StringComparison.OrdinalIgnoreCase) ||
+				string.Equals(eid, "evil_panzer_charm", StringComparison.OrdinalIgnoreCase) ||
+				string.Equals(eid, "evil_farmer_charm", StringComparison.OrdinalIgnoreCase);
 			if (string.IsNullOrEmpty(eid) || eid.StartsWith("EnemyHero_") || eid.StartsWith("EnemyAlly_") ||
 				eid.StartsWith("Test_", StringComparison.OrdinalIgnoreCase) ||
 				string.Equals(eid, "TakedaBig", StringComparison.OrdinalIgnoreCase) ||
 				eid.StartsWith("zombiehero_boss_", StringComparison.OrdinalIgnoreCase) ||
-				eid.EndsWith("_2", StringComparison.OrdinalIgnoreCase) ||
-				eid.EndsWith("_3", StringComparison.OrdinalIgnoreCase) ||
-				eid.EndsWith("_4", StringComparison.OrdinalIgnoreCase) ||
+				(!isGiantRisingBoss && (
+					eid.EndsWith("_2", StringComparison.OrdinalIgnoreCase) ||
+					eid.EndsWith("_3", StringComparison.OrdinalIgnoreCase) ||
+					eid.EndsWith("_4", StringComparison.OrdinalIgnoreCase) ||
+					eid.IndexOf("_charm", StringComparison.OrdinalIgnoreCase) >= 0)) ||
 				eid.IndexOf("tutorial", StringComparison.OrdinalIgnoreCase) >= 0 ||
-				eid.IndexOf("_charm", StringComparison.OrdinalIgnoreCase) >= 0 ||
 				eid.IndexOf("Cart", StringComparison.OrdinalIgnoreCase) >= 0 ||
 				eid.IndexOf("Dragon", StringComparison.OrdinalIgnoreCase) >= 0 ||
 				existingHelperIds.Contains(eid))
@@ -982,10 +989,15 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			if (es.exploseOnMelee) rawPower *= 1.15f;
 			float logP = Mathf.Log(1f + Mathf.Max(1f, rawPower));
 
-			// Separate distinct visual buckets so giant bosses (e.g. NobunagaBig) and real Zombie-skinned variants (e.g. evil_nobunaga) do not overwrite each other
+			// Separate distinct visual buckets so giant bosses (e.g. NobunagaBig), giant Rising Zombie Bosses, and real Zombie-skinned variants do not overwrite each other
 			int tier = 0;
 			string bucket = "base";
-			if (eid.StartsWith("evil_", StringComparison.OrdinalIgnoreCase) && resKey.IndexOf("Zombie", StringComparison.OrdinalIgnoreCase) >= 0)
+			if (isGiantRisingBoss)
+			{
+				tier = 3;
+				bucket = "zmboss_" + eid.ToLowerInvariant();
+			}
+			else if (eid.StartsWith("evil_", StringComparison.OrdinalIgnoreCase) && resKey.IndexOf("Zombie", StringComparison.OrdinalIgnoreCase) >= 0)
 			{
 				tier = 2;
 				bucket = "zombie";
