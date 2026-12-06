@@ -2406,14 +2406,6 @@ public class Profile : Singleton<Profile>
 		{
 			return GetZombieModeStoreSubSection();
 		}
-		if (ModeAvailabilityRules.IsMultiplayerContext() || (MultiplayerData != null && MultiplayerData.IsMultiplayerGameSessionActive()))
-		{
-			return null;
-		}
-		if (!useCrossModeStoreProgression)
-		{
-			return progressionSubSection;
-		}
 		return null;
 	}
 
@@ -2941,43 +2933,8 @@ public class Profile : Singleton<Profile>
 	public static IEnumerator CheckForUpdates()
 	{
 		SingletonSpawningMonoBehaviour<UpdateSystem>.Instance.DataBundlesModified = false;
-		DateTime now = DateTime.Now;
-		bool forceUpdate = false;
-		if (!timeBetweenUpdateChecks.HasValue)
-		{
-			string text = ConfigSchema.Entry("CheckForUpdatesMinutes");
-			if (!string.IsNullOrEmpty(text))
-			{
-				timeBetweenUpdateChecks = TimeSpan.FromMinutes(double.Parse(text));
-			}
-			else
-			{
-				timeBetweenUpdateChecks = TimeSpan.FromMinutes(60.0);
-				forceUpdate = true;
-			}
-		}
-		if (lastUpdateCheck.HasValue && !(now - lastUpdateCheck.Value >= timeBetweenUpdateChecks.Value))
-		{
-			yield break;
-		}
-		yield return SingletonSpawningMonoBehaviour<ApplicationUtilities>.Instance.StartCoroutine(SingletonSpawningMonoBehaviour<UpdateSystem>.Instance.BeginUpdate(true));
-		if (SingletonSpawningMonoBehaviour<UpdateSystem>.Instance.Error != null)
-		{
-			UpdateSystem.UpdateError.ErrorType type = SingletonSpawningMonoBehaviour<UpdateSystem>.Instance.Error.type;
-			if (type == UpdateSystem.UpdateError.ErrorType.AppBundleAssetMissing || type == UpdateSystem.UpdateError.ErrorType.CacheMissingFile)
-			{
-				ShowRestartPopup();
-				while (true)
-				{
-					yield return null;
-				}
-			}
-		}
-		if (SingletonSpawningMonoBehaviour<UpdateSystem>.Instance.DataBundlesModified || forceUpdate)
-		{
-			DataBundleRuntime.Instance.Reinitialize();
-			ConfigSchema.Init();
-		}
+		lastUpdateCheck = DateTime.Now;
+		yield break;
 	}
 
 	public static void ShowRestartPopup()
@@ -4373,7 +4330,16 @@ public class Profile : Singleton<Profile>
 			}
 			return FilterSelectedHelpersForCurrentMode(activeSavedData.GetSubNodeValueList("dailychallenge_selectedHelpers", playModeSubSection));
 		}
-		return FilterSelectedHelpersForCurrentMode(activeSavedData.GetSubNodeValueList(heroStat(heroID, "selectedHelpers"), playModeSubSection));
+		List<string> list = FilterSelectedHelpersForCurrentMode(activeSavedData.GetSubNodeValueList(heroStat(heroID, "selectedHelpers"), playModeSubSection));
+		if ((list == null || list.Count == 0) && !string.IsNullOrEmpty(playModeSubSection))
+		{
+			list = FilterSelectedHelpersForCurrentMode(activeSavedData.GetSubNodeValueList(heroStat(heroID, "selectedHelpers"), null));
+			if (list == null || list.Count == 0)
+			{
+				list = FilterSelectedHelpersForCurrentMode(activeSavedData.GetSubNodeValueList(heroStat("HeroZombie", "selectedHelpers"), playModeSubSection));
+			}
+		}
+		return list;
 	}
 
 	public void SetSelectedHelpers(List<string> helpers)
@@ -4461,9 +4427,17 @@ public class Profile : Singleton<Profile>
 		string storeProgressionSubSectionForAbility = GetStoreProgressionSubSectionForAbility(abilityID);
 		string key = NormalizeSharedAbilityProgressionID(abilityID);
 		int progressionDictInt = GetProgressionDictInt("abilityLevels", key, storeProgressionSubSectionForAbility);
-		if (progressionDictInt <= 0 && IsZombieHeroExclusiveAbility(abilityID) && !string.IsNullOrEmpty(storeProgressionSubSectionForAbility))
+		if (progressionDictInt <= 0 && !string.IsNullOrEmpty(storeProgressionSubSectionForAbility))
 		{
 			progressionDictInt = GetProgressionDictInt("abilityLevels", key, null);
+		}
+		if (progressionDictInt <= 0 && string.IsNullOrEmpty(storeProgressionSubSectionForAbility))
+		{
+			string zombieModeStoreSubSection = GetZombieModeStoreSubSection();
+			if (!string.IsNullOrEmpty(zombieModeStoreSubSection))
+			{
+				progressionDictInt = GetProgressionDictInt("abilityLevels", key, zombieModeStoreSubSection);
+			}
 		}
 		return progressionDictInt;
 	}
@@ -4483,6 +4457,10 @@ public class Profile : Singleton<Profile>
 			return GetSelectedDefendAbilities();
 		}
 		List<string> list = ((!inDailyChallenge) ? activeSavedData.GetSubNodeValueList(heroStat(heroID, "selectedAbilities"), playModeSubSection) : ((dailyChallengeAbilities != null) ? new List<string>(dailyChallengeAbilities) : activeSavedData.GetSubNodeValueList("dailychallenge_selectedAbilities", playModeSubSection)));
+		if (!inDailyChallenge && (list == null || list.Count == 0) && !string.IsNullOrEmpty(playModeSubSection))
+		{
+			list = activeSavedData.GetSubNodeValueList(heroStat(heroID, "selectedAbilities"), null);
+		}
 		NormalizeSelectedAbilitiesForCurrentMode(list);
 		return FilterOutDuplicateIDs(list);
 	}

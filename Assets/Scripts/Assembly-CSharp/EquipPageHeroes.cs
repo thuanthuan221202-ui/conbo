@@ -420,6 +420,10 @@ public class EquipPageHeroes : EquipPage, UIHandlerComponent
 		{
 			return false;
 		}
+		if (!ModeAvailabilityRules.IsZombieExclusiveHeroId(Singleton<Profile>.Instance.heroID))
+		{
+			return false;
+		}
 		if (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking)
 		{
 			return true;
