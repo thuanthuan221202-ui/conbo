@@ -982,20 +982,28 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			if (es.exploseOnMelee) rawPower *= 1.15f;
 			float logP = Mathf.Log(1f + Mathf.Max(1f, rawPower));
 
-			// Prefer real Zombie-skinned human variants (evil_nobunaga -> NobunagaZombie, evil_takeda -> TakedaZombie, evil_farmer -> FarmerZombie, etc.), then Corrupt_* skins, then plain enemy variants
+			// Separate distinct visual buckets so giant bosses (e.g. NobunagaBig) and real Zombie-skinned variants (e.g. evil_nobunaga) do not overwrite each other
 			int tier = 0;
+			string bucket = "base";
 			if (eid.StartsWith("evil_", StringComparison.OrdinalIgnoreCase) && resKey.IndexOf("Zombie", StringComparison.OrdinalIgnoreCase) >= 0)
 			{
 				tier = 2;
+				bucket = "zombie";
+			}
+			else if (eid.EndsWith("Big", StringComparison.OrdinalIgnoreCase) || resKey.EndsWith("Big", StringComparison.OrdinalIgnoreCase))
+			{
+				tier = 2;
+				bucket = "boss";
 			}
 			else if (eid.StartsWith("Corrupt_", StringComparison.OrdinalIgnoreCase))
 			{
 				tier = 1;
+				bucket = "base";
 			}
 
 			string dName = !DataBundleRecordKey.IsNullOrEmpty(es.displayName) ? StringUtils.GetStringFromStringRef(es.displayName) : eid;
 			if (string.IsNullOrEmpty(dName)) dName = eid;
-			string dedupKey = dName.Trim().ToLowerInvariant();
+			string dedupKey = dName.Trim().ToLowerInvariant() + "|" + bucket;
 			int prevIdx;
 			if (dedupIndex.TryGetValue(dedupKey, out prevIdx))
 			{
@@ -1011,6 +1019,30 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			validEnemies.Add(es);
 			logPowers.Add(logP);
 			variantTiers.Add(tier);
+		}
+		// Remove redundant plain "base" human-ally copy when a real "zombie" variant already exists for the same displayName
+		HashSet<string> hasZombieVariantNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (string dk in dedupIndex.Keys)
+		{
+			if (dk.EndsWith("|zombie"))
+			{
+				hasZombieVariantNames.Add(dk.Substring(0, dk.Length - "|zombie".Length));
+			}
+		}
+		for (int i = validEnemies.Count - 1; i >= 0; i--)
+		{
+			EnemySchema ve = validEnemies[i];
+			string dn = !DataBundleRecordKey.IsNullOrEmpty(ve.displayName) ? StringUtils.GetStringFromStringRef(ve.displayName) : ve.id;
+			if (string.IsNullOrEmpty(dn)) dn = ve.id;
+			string lowName = dn.Trim().ToLowerInvariant();
+			string rk = (ve.resources != null && !string.IsNullOrEmpty(ve.resources.Key)) ? ve.resources.Key : string.Empty;
+			bool isZombieBucket = ve.id.StartsWith("evil_", StringComparison.OrdinalIgnoreCase) && rk.IndexOf("Zombie", StringComparison.OrdinalIgnoreCase) >= 0;
+			bool isBossBucket = ve.id.EndsWith("Big", StringComparison.OrdinalIgnoreCase) || rk.EndsWith("Big", StringComparison.OrdinalIgnoreCase);
+			if (!isZombieBucket && !isBossBucket && hasZombieVariantNames.Contains(lowName))
+			{
+				validEnemies.RemoveAt(i);
+				logPowers.RemoveAt(i);
+			}
 		}
 		for (int i = 0; i < logPowers.Count; i++)
 		{

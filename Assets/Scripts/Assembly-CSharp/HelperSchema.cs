@@ -649,9 +649,20 @@ public class HelperSchema
 			{
 				stringFromStringRef = monsterEnemyId;
 			}
-			if (EnemyPortraitCache.IsCorruptedHumanVariant(monsterEnemyId) && stringFromStringRef.IndexOf("[Z]", StringComparison.OrdinalIgnoreCase) < 0)
+			if (EnemyPortraitCache.IsCorruptedHumanVariant(monsterEnemyId))
 			{
-				return stringFromStringRef + " [Z]";
+				if (monsterEnemyId.StartsWith("evil_", StringComparison.OrdinalIgnoreCase) && stringFromStringRef.IndexOf("[ZM]", StringComparison.OrdinalIgnoreCase) < 0)
+				{
+					return stringFromStringRef + " [ZM]";
+				}
+				if (monsterEnemyId.EndsWith("Big", StringComparison.OrdinalIgnoreCase) && stringFromStringRef.IndexOf("[BOSS]", StringComparison.OrdinalIgnoreCase) < 0)
+				{
+					return stringFromStringRef + " [BOSS]";
+				}
+				if (stringFromStringRef.IndexOf("[Z]", StringComparison.OrdinalIgnoreCase) < 0)
+				{
+					return stringFromStringRef + " [Z]";
+				}
 			}
 			return stringFromStringRef;
 		}
