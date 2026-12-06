@@ -650,6 +650,7 @@ public class HelperSchema
 			if (string.Equals(monsterEnemyId, "evil_wayundo_wood_4", StringComparison.OrdinalIgnoreCase)) return "TAKEDA SHINGEN [ZM BOSS]";
 			if (string.Equals(monsterEnemyId, "evil_panzer_charm", StringComparison.OrdinalIgnoreCase)) return "PANZER SAMURAI [ZM BOSS]";
 			if (string.Equals(monsterEnemyId, "evil_farmer_charm", StringComparison.OrdinalIgnoreCase)) return "FARMER [ZM BOSS]";
+			if (string.Equals(monsterEnemyId, "taiko_drummer_2", StringComparison.OrdinalIgnoreCase)) return "RIFLESMITH [ZM]";
 			if (string.IsNullOrEmpty(stringFromStringRef))
 			{
 				stringFromStringRef = monsterEnemyId;

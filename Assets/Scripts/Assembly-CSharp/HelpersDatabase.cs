@@ -945,11 +945,12 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 				string.Equals(eid, "evil_wayundo_wood_4", StringComparison.OrdinalIgnoreCase) ||
 				string.Equals(eid, "evil_panzer_charm", StringComparison.OrdinalIgnoreCase) ||
 				string.Equals(eid, "evil_farmer_charm", StringComparison.OrdinalIgnoreCase);
+			bool isRiflesmithZombie = string.Equals(eid, "taiko_drummer_2", StringComparison.OrdinalIgnoreCase);
 			if (string.IsNullOrEmpty(eid) || eid.StartsWith("EnemyHero_") || eid.StartsWith("EnemyAlly_") ||
 				eid.StartsWith("Test_", StringComparison.OrdinalIgnoreCase) ||
 				string.Equals(eid, "TakedaBig", StringComparison.OrdinalIgnoreCase) ||
 				eid.StartsWith("zombiehero_boss_", StringComparison.OrdinalIgnoreCase) ||
-				(!isGiantRisingBoss && (
+				(!isGiantRisingBoss && !isRiflesmithZombie && (
 					eid.EndsWith("_2", StringComparison.OrdinalIgnoreCase) ||
 					eid.EndsWith("_3", StringComparison.OrdinalIgnoreCase) ||
 					eid.EndsWith("_4", StringComparison.OrdinalIgnoreCase) ||
@@ -971,7 +972,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			{
 				continue;
 			}
-			bool isSupportOrRanged = es.damageBuffPercent > 0f || !DataBundleRecordKey.IsNullOrEmpty(es.projectile);
+			bool isSupportOrRanged = isRiflesmithZombie || es.damageBuffPercent > 0f || !DataBundleRecordKey.IsNullOrEmpty(es.projectile);
 			if (es.meleeDamage <= 0 && es.bowDamage <= 0 && !isSupportOrRanged)
 			{
 				continue;
@@ -996,6 +997,11 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			{
 				tier = 3;
 				bucket = "zmboss_" + eid.ToLowerInvariant();
+			}
+			else if (isRiflesmithZombie)
+			{
+				tier = 3;
+				bucket = "riflesmith_zm";
 			}
 			else if (eid.StartsWith("evil_", StringComparison.OrdinalIgnoreCase) && resKey.IndexOf("Zombie", StringComparison.OrdinalIgnoreCase) >= 0)
 			{

@@ -240,6 +240,7 @@ public static class EnemyPortraitCache
 		if (low == "evil_wayundo_wood_4") return "Ally_TakedaShingen";
 		if (low == "evil_panzer_charm") return "Ally_PanzerSamurai";
 		if (low == "evil_farmer_charm") return "Ally_Farmer";
+		if (low == "taiko_drummer_2") return "Ally_Riflesmith";
 		if (low.Contains("shutendoji") || low.Contains("shuten_doji") || low.Contains("doji_kin")) return "Ally_Doji_Kin";
 		if (low.Contains("doji")) return "Ally_Doji";
 		if (low.Contains("akaname")) return "Ally_Akaname";
@@ -325,7 +326,7 @@ public static class EnemyPortraitCache
 			low == "evil_panzer" || low == "evil_ninja" || low == "evil_ice" ||
 			low == "evil_zombie_gun" || low == "evil_wayundo_wood_2" || low == "evil_wayundo_wood_3" ||
 			low == "evil_wayundo_wood_4" || low == "evil_panzer_charm" || low == "evil_farmer_charm" ||
-			low.StartsWith("corrupt_"))
+			low == "taiko_drummer_2" || low.StartsWith("corrupt_"))
 		{
 			return true;
 		}
