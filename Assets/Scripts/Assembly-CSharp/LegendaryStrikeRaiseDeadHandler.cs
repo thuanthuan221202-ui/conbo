@@ -25,6 +25,7 @@ public class LegendaryStrikeRaiseDeadHandler : AbilityHandler
 				string helperID = WeakGlobalMonoBehavior<InGameImpl>.Instance.LegendaryStrikeEnemies[Random.Range(0, WeakGlobalMonoBehavior<InGameImpl>.Instance.LegendaryStrikeEnemies.Count)];
 				Character character = leadership.SpawnForFree(helperID, spawnOffsetHorizontal * 0.25f, vector);
 				character.dynamicSpawn = true;
+				ApplyCustomLegendaryStrikeScale(character);
 			}
 			else if (WeakGlobalInstance<WaveManager>.Instance != null)
 			{
@@ -48,12 +49,29 @@ public class LegendaryStrikeRaiseDeadHandler : AbilityHandler
 					string helperID2 = WeakGlobalMonoBehavior<InGameImpl>.Instance.LegendaryStrikeEnemies[Random.Range(0, WeakGlobalMonoBehavior<InGameImpl>.Instance.LegendaryStrikeEnemies.Count)];
 					Character character2 = leadership.SpawnForFree(helperID2, spawnOffsetHorizontal * 0.25f, vector2);
 					character2.dynamicSpawn = true;
+					ApplyCustomLegendaryStrikeScale(character2);
 				}
 				else if (WeakGlobalInstance<WaveManager>.Instance != null)
 				{
 					WeakGlobalInstance<WaveManager>.Instance.SpawnRandomEnemy(vector2, spawnOffsetHorizontal * 0.25f);
 				}
 			}
+		}
+	}
+
+	private static void ApplyCustomLegendaryStrikeScale(Character c)
+	{
+		if (c == null || !CustomWaveConfig.IsCustomWaveActive)
+		{
+			return;
+		}
+		float mult = Mathf.Max(0.1f, CustomWaveConfig.LegendaryStrikePowerMultiplier);
+		if (!Mathf.Approximately(mult, 1f))
+		{
+			c.maxHealth *= mult;
+			c.health = c.maxHealth;
+			c.meleeDamage *= mult;
+			c.bowDamage *= mult;
 		}
 	}
 }

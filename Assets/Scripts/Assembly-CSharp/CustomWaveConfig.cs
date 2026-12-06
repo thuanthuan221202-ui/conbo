@@ -37,6 +37,8 @@ public static class CustomWaveConfig
 
 	public static bool EnableEnemyLegendaryStrike = false;
 
+	public static float LegendaryStrikePowerMultiplier = 1f;
+
 	public static string ActiveEnemyFriendshipHelperId = string.Empty;
 
 	public static string ActiveEnemyTagHeroId = string.Empty;

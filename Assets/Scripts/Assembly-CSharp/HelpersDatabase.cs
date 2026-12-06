@@ -935,13 +935,13 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			}
 		}
 		Dictionary<string, int> dedupIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+		List<int> variantTiers = new List<int>();
 		for (int i = 0; i < enemyIds.Length; i++)
 		{
 			string eid = enemyIds[i];
 			if (string.IsNullOrEmpty(eid) || eid.StartsWith("EnemyHero_") || eid.StartsWith("EnemyAlly_") ||
 				eid.StartsWith("Test_", StringComparison.OrdinalIgnoreCase) ||
-				eid.StartsWith("evil_", StringComparison.OrdinalIgnoreCase) ||
-				eid.StartsWith("Corrupt_", StringComparison.OrdinalIgnoreCase) ||
+				string.Equals(eid, "TakedaBig", StringComparison.OrdinalIgnoreCase) ||
 				eid.StartsWith("zombiehero_boss_", StringComparison.OrdinalIgnoreCase) ||
 				eid.EndsWith("_2", StringComparison.OrdinalIgnoreCase) ||
 				eid.EndsWith("_3", StringComparison.OrdinalIgnoreCase) ||
@@ -959,6 +959,16 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			{
 				continue;
 			}
+			string resKey = (es.resources != null && !string.IsNullOrEmpty(es.resources.Key)) ? es.resources.Key : string.Empty;
+			if (string.Equals(resKey, "SamuraiArcherVillage", StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
+			bool isSupportOrRanged = es.damageBuffPercent > 0f || !DataBundleRecordKey.IsNullOrEmpty(es.projectile);
+			if (es.meleeDamage <= 0 && es.bowDamage <= 0 && !isSupportOrRanged)
+			{
+				continue;
+			}
 			float effectiveDmg = Mathf.Max(es.meleeDamage, es.bowDamage);
 			float freq = (es.attackFrequency > 0.1f) ? es.attackFrequency : 1.5f;
 			float dps = effectiveDmg / freq;
@@ -972,22 +982,35 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			if (es.exploseOnMelee) rawPower *= 1.15f;
 			float logP = Mathf.Log(1f + Mathf.Max(1f, rawPower));
 
+			// Prefer real Zombie-skinned human variants (evil_nobunaga -> NobunagaZombie, evil_takeda -> TakedaZombie, evil_farmer -> FarmerZombie, etc.), then Corrupt_* skins, then plain enemy variants
+			int tier = 0;
+			if (eid.StartsWith("evil_", StringComparison.OrdinalIgnoreCase) && resKey.IndexOf("Zombie", StringComparison.OrdinalIgnoreCase) >= 0)
+			{
+				tier = 2;
+			}
+			else if (eid.StartsWith("Corrupt_", StringComparison.OrdinalIgnoreCase))
+			{
+				tier = 1;
+			}
+
 			string dName = !DataBundleRecordKey.IsNullOrEmpty(es.displayName) ? StringUtils.GetStringFromStringRef(es.displayName) : eid;
 			if (string.IsNullOrEmpty(dName)) dName = eid;
 			string dedupKey = dName.Trim().ToLowerInvariant();
 			int prevIdx;
 			if (dedupIndex.TryGetValue(dedupKey, out prevIdx))
 			{
-				if (logP > logPowers[prevIdx])
+				if (tier > variantTiers[prevIdx] || (tier == variantTiers[prevIdx] && logP > logPowers[prevIdx]))
 				{
 					validEnemies[prevIdx] = es;
 					logPowers[prevIdx] = logP;
+					variantTiers[prevIdx] = tier;
 				}
 				continue;
 			}
 			dedupIndex[dedupKey] = validEnemies.Count;
 			validEnemies.Add(es);
 			logPowers.Add(logP);
+			variantTiers.Add(tier);
 		}
 		for (int i = 0; i < logPowers.Count; i++)
 		{

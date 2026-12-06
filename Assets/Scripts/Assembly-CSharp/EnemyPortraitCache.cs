@@ -316,6 +316,12 @@ public static class EnemyPortraitCache
 			return false;
 		}
 		string low = raw.ToLowerInvariant();
+		if (low == "evil_farmer" || low == "evil_nobunaga" || low == "evil_takeda" ||
+			low == "evil_panzer" || low == "evil_ninja" || low == "evil_ice" ||
+			low == "evil_zombie_gun" || low.StartsWith("corrupt_"))
+		{
+			return true;
+		}
 		// Real monsters/demons/zombies are NOT corrupted human allies
 		if (!string.IsNullOrEmpty(ResolveZrAllyIconName(low)) ||
 			low.Contains("doji") || low.Contains("akaname") || low.Contains("amanojaku") ||

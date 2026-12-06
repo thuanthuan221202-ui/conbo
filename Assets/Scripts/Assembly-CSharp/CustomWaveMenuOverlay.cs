@@ -19,7 +19,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 	private float dragLastY;
 	private float dragTotalMoved;
 	private int activeSliderIndex = -1;
-	private readonly Rect[] sliderScreenRects = new Rect[5];
+	private readonly Rect[] sliderScreenRects = new Rect[6];
 
 	// Enemy data
 	private List<string> cachedEnemyIds;
@@ -776,7 +776,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		float lsSectionH = labelH + 2f + rowBtnH + 6f;
 		float charmSectionH = (labelH + 2f) + (rowBtnH * 2f + smallGap) + (labelH + 8f);
 		float slidersStartY = 2f + heroSectionH + skinSectionH + lsSectionH + charmSectionH;
-		float contentH = slidersStartY + rowStep * 6f + 6f;
+		float contentH = slidersStartY + rowStep * 7f + 6f;
 		float innerW = sViewRect.width - scrollBarW - 8f;
 
 		float defW = Mathf.Max(52f, innerW * 0.16f);
@@ -900,6 +900,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		DrawSliderRow(2, ref cyRight, innerW, labelH, rowBtnH, "Sức Mạnh Quân Phe Ta:", 5f, 0.1f, 1f, "1x", false, ref CustomWaveConfig.AllyStrengthMultiplier);
 		DrawSliderRow(3, ref cyRight, innerW, labelH, rowBtnH, "Tỷ Lệ Rớt Xu Vàng (Boss/Hero):", 1f, 0.01f, -1f, "M.Đ", true, ref CustomWaveConfig.BossGemDropRate);
 		DrawSliderRow(4, ref cyRight, innerW, labelH, rowBtnH, "Tỷ Lệ Rớt Hộp Quà (Boss/Hero):", 1f, 0.01f, -1f, "M.Đ", true, ref CustomWaveConfig.BossPresentDropRate);
+		DrawSliderRow(5, ref cyRight, innerW, labelH, rowBtnH, "Sức Mạnh Legendary Strike:", 5f, 0.1f, 1f, "1x", false, ref CustomWaveConfig.LegendaryStrikePowerMultiplier);
 
 		GUI.Label(new Rect(0f, cyRight, innerW, labelH), "Tốc Độ Ra Quái:", sectionStyle);
 		cyRight += labelH + 2f;

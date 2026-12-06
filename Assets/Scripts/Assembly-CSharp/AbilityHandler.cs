@@ -42,6 +42,10 @@ public class AbilityHandler : IAbilityHandler
 					num *= CustomWaveConfig.DamageMultiplier;
 				}
 			}
+			if (CustomWaveConfig.IsCustomWaveActive && schema != null && !string.IsNullOrEmpty(schema.id) && schema.id.StartsWith("LS", System.StringComparison.OrdinalIgnoreCase))
+			{
+				num *= Mathf.Max(0.1f, CustomWaveConfig.LegendaryStrikePowerMultiplier);
+			}
 			return num;
 		}
 		set
