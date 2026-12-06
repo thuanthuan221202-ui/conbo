@@ -33,9 +33,18 @@ public static class CustomWaveConfig
 
 	public static bool IsReverseMode = false;
 
+	public static bool EnablePlayerLegendaryStrike = false;
+
+	public static bool EnableEnemyLegendaryStrike = false;
+
 	public static string ActiveEnemyFriendshipHelperId = string.Empty;
 
 	public static string ActiveEnemyTagHeroId = string.Empty;
+
+	public static bool HasAnyCustomLegendaryStrike
+	{
+		get { return IsCustomWaveActive && (EnablePlayerLegendaryStrike || EnableEnemyLegendaryStrike); }
+	}
 
 	public static bool HasEnemyHero
 	{

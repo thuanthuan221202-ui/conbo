@@ -99,11 +99,63 @@ public class EnemyLeadership : Leadership
 
 	private int mLegendaryStrikeUses;
 
+	private static float sCustomEnemyLSDamage;
+
+	private static float sCustomEnemyLSCooldown;
+
 	private bool LegendaryStrikeAvailable
 	{
 		get
 		{
-			return mLegendaryStrikeUses < 5 && mLegendaryStrikeAccumulatedDamage >= mLegendaryStrikeDamageThreshold;
+			bool unlimited = CustomWaveConfig.IsCustomWaveActive && CustomWaveConfig.EnableEnemyLegendaryStrike;
+			return (unlimited || mLegendaryStrikeUses < 5) && mLegendaryStrikeAccumulatedDamage >= mLegendaryStrikeDamageThreshold;
+		}
+	}
+
+	private static bool IsEnemyLegendaryStrikeEnabled()
+	{
+		if (!Singleton<Profile>.Exists)
+		{
+			return false;
+		}
+		if (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking)
+		{
+			return true;
+		}
+		return CustomWaveConfig.IsCustomWaveActive && CustomWaveConfig.EnableEnemyLegendaryStrike;
+	}
+
+	public static void ResetCustomEnemyLegendaryStrike()
+	{
+		sCustomEnemyLSDamage = 0f;
+		sCustomEnemyLSCooldown = 0f;
+	}
+
+	public static void UpdateStandaloneCustomLegendaryStrike(float deltaTime)
+	{
+		if (!CustomWaveConfig.IsCustomWaveActive || !CustomWaveConfig.EnableEnemyLegendaryStrike || WeakGlobalMonoBehavior<InGameImpl>.Instance == null || WeakGlobalMonoBehavior<InGameImpl>.Instance.gameOver)
+		{
+			return;
+		}
+		if (WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(1) is EnemyLeadership)
+		{
+			return;
+		}
+		if (sCustomEnemyLSCooldown > 0f)
+		{
+			sCustomEnemyLSCooldown = Mathf.Max(0f, sCustomEnemyLSCooldown - deltaTime);
+		}
+		float threshold = Mathf.Max(1f, SingletonSpawningMonoBehaviour<DesignerVariables>.Instance.GetVariable("LegendaryStrikeAccumDamage", 1f));
+		if (sCustomEnemyLSDamage >= threshold && sCustomEnemyLSCooldown <= 0f)
+		{
+			if (WeakGlobalMonoBehavior<BannerManager>.Instance != null)
+			{
+				WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new LSTriggerBanner(3f));
+			}
+			int randIdx = UnityEngine.Random.Range(0, PlayerWaveEventData.LegendaryStrikeID.Length);
+			Hero.DoLegendaryStrike(PlayerWaveEventData.LegendaryStrikeID[randIdx], 1);
+			sCustomEnemyLSDamage = 0f;
+			sCustomEnemyLSCooldown = 6f;
 		}
 	}
 
@@ -541,24 +593,31 @@ public class EnemyLeadership : Leadership
 
 	public static void TryAccumulateLegendaryStrikeDamage(Character attacker, float damage)
 	{
-		if (damage <= 0f || attacker == null || WeakGlobalMonoBehavior<InGameImpl>.Instance == null || !Singleton<Profile>.Exists || !Singleton<Profile>.Instance.inVSMultiplayerWave || !Singleton<PlayModesManager>.Instance.Attacking)
+		if (damage <= 0f || attacker == null || WeakGlobalMonoBehavior<InGameImpl>.Instance == null || !IsEnemyLegendaryStrikeEnabled())
 		{
 			return;
 		}
+		bool isCustomEnemyLS = CustomWaveConfig.IsCustomWaveActive && CustomWaveConfig.EnableEnemyLegendaryStrike;
 		Hero hero = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(1);
-		if (attacker == hero)
+		bool validAttacker = (attacker == hero) || (isCustomEnemyLS && attacker.ownerId == 1);
+		if (!validAttacker)
 		{
-			EnemyLeadership enemyLeadership = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(1) as EnemyLeadership;
-			if (enemyLeadership != null)
-			{
-				enemyLeadership.AccumulateLegendaryStrikeDamage(damage);
-			}
+			return;
+		}
+		EnemyLeadership enemyLeadership = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(1) as EnemyLeadership;
+		if (enemyLeadership != null)
+		{
+			enemyLeadership.AccumulateLegendaryStrikeDamage(damage);
+		}
+		else if (isCustomEnemyLS)
+		{
+			sCustomEnemyLSDamage += damage;
 		}
 	}
 
 	private void UpdateLegendaryStrike(float deltaTime)
 	{
-		if (Singleton<PlayModesManager>.Instance.Attacking)
+		if (IsEnemyLegendaryStrikeEnabled())
 		{
 			mLegendaryStrikeCycleTimer += deltaTime;
 			while (mLegendaryStrikeCycleTimer >= 3f)
@@ -582,16 +641,23 @@ public class EnemyLeadership : Leadership
 
 	private void TryUseLegendaryStrike()
 	{
-		if (Singleton<PlayModesManager>.Instance.Attacking && LegendaryStrikeAvailable && base.hero != null && !(base.hero.health <= 0f) && !base.hero.isInKnockback && !WeakGlobalMonoBehavior<InGameImpl>.Instance.gameOver && !(mLegendaryStrikeAccumulatedDamage < mLegendaryStrikeDamageThreshold))
+		if (!IsEnemyLegendaryStrikeEnabled() || !LegendaryStrikeAvailable || WeakGlobalMonoBehavior<InGameImpl>.Instance.gameOver || mLegendaryStrikeAccumulatedDamage < mLegendaryStrikeDamageThreshold)
 		{
-			if (WeakGlobalMonoBehavior<BannerManager>.Instance != null)
-			{
-				WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new LSTriggerBanner(3f));
-			}
-			Hero.DoLegendaryStrike(PlayerWaveEventData.LegendaryStrikeID[mLegendaryStrikeIndex], mOwnerId);
-			mLegendaryStrikeUses++;
-			mLegendaryStrikeAccumulatedDamage = 0f;
+			return;
 		}
+		bool isCustomEnemyLS = CustomWaveConfig.IsCustomWaveActive && CustomWaveConfig.EnableEnemyLegendaryStrike;
+		if (!isCustomEnemyLS && (base.hero == null || base.hero.health <= 0f || base.hero.isInKnockback))
+		{
+			return;
+		}
+		if (WeakGlobalMonoBehavior<BannerManager>.Instance != null)
+		{
+			WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new LSTriggerBanner(3f));
+		}
+		int strikeIndex = isCustomEnemyLS ? UnityEngine.Random.Range(0, PlayerWaveEventData.LegendaryStrikeID.Length) : mLegendaryStrikeIndex;
+		Hero.DoLegendaryStrike(PlayerWaveEventData.LegendaryStrikeID[strikeIndex], mOwnerId);
+		mLegendaryStrikeUses++;
+		mLegendaryStrikeAccumulatedDamage = 0f;
 	}
 
 	private void CheckForLivingEnemies()

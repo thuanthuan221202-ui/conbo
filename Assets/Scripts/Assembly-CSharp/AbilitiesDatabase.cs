@@ -548,14 +548,14 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 	public void LoadInGameData(List<string> ids, bool unloadNotFound)
 	{
 		List<string> list = ids;
-		if (Singleton<Profile>.Instance.inMultiplayerWave || CustomWaveConfig.HasCustomOpponent)
+		if (Singleton<Profile>.Instance.inMultiplayerWave || CustomWaveConfig.HasCustomOpponent || CustomWaveConfig.HasAnyCustomLegendaryStrike)
 		{
 			list = new List<string>();
 			foreach (string id in ids)
 			{
 				list.Add(id);
 			}
-			if (Singleton<Profile>.Instance.inMultiplayerWave)
+			if (Singleton<Profile>.Instance.inMultiplayerWave || CustomWaveConfig.HasAnyCustomLegendaryStrike)
 			{
 				for (int i = 0; i < 4; i++)
 				{

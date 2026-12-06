@@ -1573,6 +1573,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			this.hero.HUDBloodEffect = UnityEngine.Object.Instantiate(res3.Resource) as GameObject;
 		}
 		Singleton<PlayerWaveEventData>.Instance.StartWave();
+		EnemyLeadership.ResetCustomEnemyLegendaryStrike();
 		Shader.WarmupAllShaders();
 		MemoryWarningHandler.Instance.unloadOnMemoryWarning = true;
 		if (PortableQualitySettings.GetQuality() == EPortableQualitySetting.Low)
@@ -1853,6 +1854,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			}
 		}
 		Singleton<PlayerWaveEventData>.Instance.Update(Time.deltaTime);
+		EnemyLeadership.UpdateStandaloneCustomLegendaryStrike(Time.deltaTime);
 		if (mGameTimer > 0f)
 		{
 			mGameTimer -= Time.deltaTime;
@@ -2032,6 +2034,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 	{
 		WaveManager.LoadSceneForWave();
 		Singleton<PlayerWaveEventData>.Instance.StartWave();
+		EnemyLeadership.ResetCustomEnemyLegendaryStrike();
 	}
 
 	public void OnHudRestart()

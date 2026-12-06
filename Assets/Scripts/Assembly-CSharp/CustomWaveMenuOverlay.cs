@@ -773,8 +773,9 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		float smallGap = 4f;
 		float heroSectionH = (labelH + 2f) + (rowBtnH * 2f + smallGap) + (labelH + 6f);
 		float skinSectionH = (labelH + 2f + rowBtnH + 6f) * 2f;
+		float lsSectionH = labelH + 2f + rowBtnH + 6f;
 		float charmSectionH = (labelH + 2f) + (rowBtnH * 2f + smallGap) + (labelH + 8f);
-		float slidersStartY = 2f + heroSectionH + skinSectionH + charmSectionH;
+		float slidersStartY = 2f + heroSectionH + skinSectionH + lsSectionH + charmSectionH;
 		float contentH = slidersStartY + rowStep * 6f + 6f;
 		float innerW = sViewRect.width - scrollBarW - 8f;
 
@@ -856,6 +857,22 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			{
 				CustomWaveConfig.EnemyHeroSkin = s;
 			}
+		}
+		cyRight += rowBtnH + 6f;
+
+		// Legendary Strike toggles (Player & Enemy AI)
+		GUI.Label(new Rect(0f, cyRight, innerW, labelH), "Legendary Strike (Đòn Huyền Thoại):", sectionStyle);
+		cyRight += labelH + 2f;
+		float lsW = (innerW - 6f) / 2f;
+		string playerLsLabel = CustomWaveConfig.EnablePlayerLegendaryStrike ? "Phe Ta: BẬT" : "Phe Ta: TẮT";
+		if (GUI.Button(new Rect(0f, cyRight, lsW, rowBtnH), playerLsLabel, CustomWaveConfig.EnablePlayerLegendaryStrike ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
+		{
+			CustomWaveConfig.EnablePlayerLegendaryStrike = !CustomWaveConfig.EnablePlayerLegendaryStrike;
+		}
+		string enemyLsLabel = CustomWaveConfig.EnableEnemyLegendaryStrike ? "Phe Địch (AI): BẬT" : "Phe Địch (AI): TẮT";
+		if (GUI.Button(new Rect(lsW + 6f, cyRight, lsW, rowBtnH), enemyLsLabel, CustomWaveConfig.EnableEnemyLegendaryStrike ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)
+		{
+			CustomWaveConfig.EnableEnemyLegendaryStrike = !CustomWaveConfig.EnableEnemyLegendaryStrike;
 		}
 		cyRight += rowBtnH + 6f;
 

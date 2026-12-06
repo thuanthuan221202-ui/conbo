@@ -53,7 +53,7 @@ public class HUDLegendaryStrike : MonoBehaviour
 	public static HUDLegendaryStrike Create(GameObject parent)
 	{
 		HUDLegendaryStrike result = null;
-		if (Singleton<Profile>.Exists && Singleton<Profile>.Instance.inMultiplayerWave)
+		if (Singleton<Profile>.Exists && (Singleton<Profile>.Instance.inMultiplayerWave || (CustomWaveConfig.IsCustomWaveActive && CustomWaveConfig.EnablePlayerLegendaryStrike)))
 		{
 			GameObject gameObject = Object.Instantiate(Resources.Load("UI/Prefabs/HUD/HUD_MultiplayerAddition")) as GameObject;
 			result = ((!(gameObject != null)) ? null : gameObject.GetComponent<HUDLegendaryStrike>());
@@ -80,9 +80,10 @@ public class HUDLegendaryStrike : MonoBehaviour
 		mTutorialTimer = 3f;
 		if (TimerSprite != null && TimerText != null)
 		{
-			TimerSprite.gameObject.SetActive(Singleton<PlayModesManager>.Instance.Attacking);
-			TimerText.gameObject.SetActive(Singleton<PlayModesManager>.Instance.Attacking);
-			if (Singleton<PlayModesManager>.Instance.Attacking)
+			bool showTimer = Singleton<Profile>.Exists && Singleton<Profile>.Instance.inMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking;
+			TimerSprite.gameObject.SetActive(showTimer);
+			TimerText.gameObject.SetActive(showTimer);
+			if (showTimer)
 			{
 				UpdateTimer();
 			}
