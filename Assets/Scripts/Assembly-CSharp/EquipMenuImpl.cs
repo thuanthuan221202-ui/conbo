@@ -98,10 +98,10 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 				if (!string.IsNullOrEmpty(helperSchema.monsterEnemyId) && Singleton<EnemiesDatabase>.Exists && Singleton<EnemiesDatabase>.Instance[helperSchema.monsterEnemyId] != null)
 				{
 					EnemySchema es = Singleton<EnemiesDatabase>.Instance[helperSchema.monsterEnemyId];
-					string mName = StringUtils.GetStringFromStringRef(helperSchema.displayName);
+					string mName = helperSchema.GetDisplayNameText();
 					if (string.IsNullOrEmpty(mName)) mName = es.id;
 					int dmg = Mathf.Max(es.meleeDamage, es.bowDamage);
-					mCommonInfoText.Text = mName + "  |  HP: " + es.health + "  |  DMG: " + dmg + "  |  Triệu hồi: " + (int)helperSchema.resourcesCost;
+					mCommonInfoText.Text = mName + "  |  HP: " + es.health + "  |  DMG: " + dmg + "  |  COST: " + (int)helperSchema.resourcesCost;
 				}
 				else
 				{

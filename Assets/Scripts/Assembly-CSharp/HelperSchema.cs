@@ -643,6 +643,18 @@ public class HelperSchema
 	private string GetDisplayNameText(int level, bool useNightmareHorseName)
 	{
 		string stringFromStringRef = StringUtils.GetStringFromStringRef(GetDisplayName(level));
+		if (!string.IsNullOrEmpty(monsterEnemyId))
+		{
+			if (string.IsNullOrEmpty(stringFromStringRef))
+			{
+				stringFromStringRef = monsterEnemyId;
+			}
+			if (EnemyPortraitCache.IsCorruptedHumanVariant(monsterEnemyId) && stringFromStringRef.IndexOf("[Z]", StringComparison.OrdinalIgnoreCase) < 0)
+			{
+				return stringFromStringRef + " [Z]";
+			}
+			return stringFromStringRef;
+		}
 		if (useNightmareHorseName && !string.IsNullOrEmpty(stringFromStringRef) && stringFromStringRef.IndexOf("Nightmare", StringComparison.OrdinalIgnoreCase) < 0)
 		{
 			return stringFromStringRef + " Nightmare";

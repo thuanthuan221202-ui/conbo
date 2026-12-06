@@ -334,6 +334,95 @@ public static class EnemyPortraitCache
 		return null;
 	}
 
+	public static bool IsCorruptedHumanVariant(string enemyId)
+	{
+		if (string.IsNullOrEmpty(enemyId))
+		{
+			return false;
+		}
+		string raw = enemyId;
+		if (raw.StartsWith("EnemyAlly_", StringComparison.OrdinalIgnoreCase))
+		{
+			return false;
+		}
+		string low = raw.ToLowerInvariant();
+		if (!string.IsNullOrEmpty(ResolveZrAllyIconName(low)))
+		{
+			return false;
+		}
+		if (!string.IsNullOrEmpty(ResolveDynamicAllyIconName(low)))
+		{
+			return true;
+		}
+		if (Singleton<HelpersDatabase>.Exists)
+		{
+			string[] candidates = new string[]
+			{
+				raw,
+				low.StartsWith("evil_") ? raw.Substring(5) : null,
+				low.EndsWith("_zm") ? raw.Substring(0, raw.Length - 3) : null,
+				low.StartsWith("zm_") ? raw.Substring(3) : null
+			};
+			HelperSchema[] classics = Singleton<HelpersDatabase>.Instance.GetClassicHelpers();
+			if (classics != null)
+			{
+				for (int i = 0; i < candidates.Length; i++)
+				{
+					if (string.IsNullOrEmpty(candidates[i])) continue;
+					for (int c = 0; c < classics.Length; c++)
+					{
+						if (classics[c] != null && string.Equals(classics[c].id, candidates[i], StringComparison.OrdinalIgnoreCase))
+						{
+							return true;
+						}
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	private static Texture2D TintUndeadIcon(Texture2D src)
+	{
+		if (src == null)
+		{
+			return null;
+		}
+		RenderTexture prev = RenderTexture.active;
+		RenderTexture rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32);
+		try
+		{
+			Graphics.Blit(src, rt);
+			RenderTexture.active = rt;
+			Texture2D dst = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false);
+			dst.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0);
+			Color32[] pixels = dst.GetPixels32();
+			for (int i = 0; i < pixels.Length; i++)
+			{
+				Color32 p = pixels[i];
+				if (p.a < 10) continue;
+				// Subtle pale undead violet tint while preserving bright highlights and dark outlines
+				int lum = (p.r * 77 + p.g * 150 + p.b * 29) >> 8;
+				int nr = Mathf.Clamp((int)(p.r * 0.62f + lum * 0.24f + 26f), 0, 255);
+				int ng = Mathf.Clamp((int)(p.g * 0.52f + lum * 0.20f + 12f), 0, 255);
+				int nb = Mathf.Clamp((int)(p.b * 0.68f + lum * 0.34f + 42f), 0, 255);
+				pixels[i] = new Color32((byte)nr, (byte)ng, (byte)nb, p.a);
+			}
+			dst.SetPixels32(pixels);
+			dst.Apply(false, true);
+			return dst;
+		}
+		catch (Exception)
+		{
+			return src;
+		}
+		finally
+		{
+			RenderTexture.active = prev;
+			RenderTexture.ReleaseTemporary(rt);
+		}
+	}
+
 	public static Texture2D GetCircleBadge(string enemyId)
 	{
 		if (string.IsNullOrEmpty(enemyId))
@@ -345,12 +434,13 @@ public static class EnemyPortraitCache
 		{
 			return badge;
 		}
-		// Real 2D icons are already circular badges and have isReadable=false on iOS; return directly without GetPixels()
+		// Real 2D icons are already circular badges and have isReadable=false on iOS; tint undead human variants via GPU blit
 		Texture2D real2D = TryGetReal2DIcon(enemyId);
 		if (real2D != null)
 		{
-			circleBadges[enemyId] = real2D;
-			return real2D;
+			Texture2D finalTex = IsCorruptedHumanVariant(enemyId) ? TintUndeadIcon(real2D) : real2D;
+			circleBadges[enemyId] = finalTex;
+			return finalTex;
 		}
 		Texture2D portrait = GetPortrait(enemyId);
 		if (portrait == null)

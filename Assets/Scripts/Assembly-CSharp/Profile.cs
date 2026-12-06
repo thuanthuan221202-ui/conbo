@@ -2355,11 +2355,7 @@ public class Profile : Singleton<Profile>
 		{
 			if (helperSchema != null && string.Equals(helperSchema.id, helperId, StringComparison.OrdinalIgnoreCase))
 			{
-				if (ModeAvailabilityRules.IsMultiplayerContext() || (MultiplayerData != null && MultiplayerData.IsMultiplayerGameSessionActive()))
-				{
-					return null;
-				}
-				return useCrossModeStoreProgression ? null : progressionSubSection;
+				return null;
 			}
 		}
 		HelperSchema[] zombieOnlyHelpers = Singleton<HelpersDatabase>.Instance.GetZombieOnlyHelpers();

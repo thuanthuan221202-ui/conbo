@@ -934,6 +934,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 				if (existingZ[z] != null && !string.IsNullOrEmpty(existingZ[z].id)) existingHelperIds.Add(existingZ[z].id);
 			}
 		}
+		Dictionary<string, int> dedupIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 		for (int i = 0; i < enemyIds.Length; i++)
 		{
 			string eid = enemyIds[i];
@@ -970,10 +971,29 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			if (es.flying) rawPower *= 1.15f;
 			if (es.exploseOnMelee) rawPower *= 1.15f;
 			float logP = Mathf.Log(1f + Mathf.Max(1f, rawPower));
-			if (logP < minLogP) minLogP = logP;
-			if (logP > maxLogP) maxLogP = logP;
+
+			string dName = !DataBundleRecordKey.IsNullOrEmpty(es.displayName) ? StringUtils.GetStringFromStringRef(es.displayName) : eid;
+			if (string.IsNullOrEmpty(dName)) dName = eid;
+			string resKey = (es.resources != null && !string.IsNullOrEmpty(es.resources.Key)) ? es.resources.Key : eid;
+			string dedupKey = dName.Trim().ToLowerInvariant() + "|" + resKey.Trim().ToLowerInvariant();
+			int prevIdx;
+			if (dedupIndex.TryGetValue(dedupKey, out prevIdx))
+			{
+				if (logP > logPowers[prevIdx])
+				{
+					validEnemies[prevIdx] = es;
+					logPowers[prevIdx] = logP;
+				}
+				continue;
+			}
+			dedupIndex[dedupKey] = validEnemies.Count;
 			validEnemies.Add(es);
 			logPowers.Add(logP);
+		}
+		for (int i = 0; i < logPowers.Count; i++)
+		{
+			if (logPowers[i] < minLogP) minLogP = logPowers[i];
+			if (logPowers[i] > maxLogP) maxLogP = logPowers[i];
 		}
 		float logSpan = Mathf.Max(0.001f, maxLogP - minLogP);
 		for (int i = 0; i < validEnemies.Count; i++)
