@@ -25,6 +25,9 @@ public class WeaponLevelSchema
 	[DataBundleField(StaticResource = true, Group = (DataBundleResourceGroup.InGame | DataBundleResourceGroup.Preview))]
 	public GameObject prefab;
 
+	[DataBundleField(StaticResource = true, Group = (DataBundleResourceGroup.InGame | DataBundleResourceGroup.Preview))]
+	public GameObject prefab2;
+
 	[DataBundleRecordTableFilter("Projectile")]
 	[DataBundleSchemaFilter(typeof(DynamicEnum), false)]
 	public DataBundleRecordKey projectile;

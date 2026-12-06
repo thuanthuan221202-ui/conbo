@@ -295,9 +295,17 @@ public class StoreMenuImpl : SingletonMonoBehaviour<StoreMenuImpl>, IGluiActionH
 	private void GetData_Allies(List<object> results)
 	{
 		results.Add("Allies");
+		if (StoreAvailability_Helpers.HasZombieHelpers())
+		{
+			results.Add("ZombieHelpers");
+		}
 		if (StoreAvailability_Helpers.IsAnyChampionForSale())
 		{
 			results.Add("Champions");
+		}
+		if (StoreAvailability_Helpers.IsAnyZombieChampionForSale())
+		{
+			results.Add("ZombieChampions");
 		}
 	}
 
@@ -315,7 +323,7 @@ public class StoreMenuImpl : SingletonMonoBehaviour<StoreMenuImpl>, IGluiActionH
 		for (int hi = list.Count - 1; hi >= 0; hi--)
 		{
 			DataBundleRecordHandle<HeroSchema> h = list[hi];
-			if (h == null || h.Data == null || h.Data.disabled || (hideUnpurchased && h.Data.hideUntilUnlocked && h.Data.Locked))
+			if (h == null || h.Data == null || h.Data.disabled || ModeAvailabilityRules.IsBonusWaveHeroId(h.Data.id) || (hideUnpurchased && h.Data.hideUntilUnlocked && h.Data.Locked))
 			{
 				list.RemoveAt(hi);
 			}

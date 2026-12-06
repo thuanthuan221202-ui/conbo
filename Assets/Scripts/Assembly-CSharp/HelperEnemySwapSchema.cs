@@ -7,6 +7,12 @@ public class HelperEnemySwapSchema
 	[DataBundleSchemaFilter(typeof(EnemySchema), false)]
 	public DataBundleRecordKey enemySwapTo;
 
+	[DataBundleSchemaFilter(typeof(EnemySchema), false)]
+	public DataBundleRecordKey enemySwapFrom;
+
+	[DataBundleKey(Schema = typeof(HelperSchema))]
+	public DataBundleRecordKey helperSwapTo;
+
 	public static HelperEnemySwapSchema Initialize(DataBundleRecordKey record)
 	{
 		return DataBundleUtils.InitializeRecord<HelperEnemySwapSchema>(record);

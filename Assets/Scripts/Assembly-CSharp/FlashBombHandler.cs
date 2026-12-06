@@ -10,11 +10,11 @@ public class FlashBombHandler : AbilityHandlerComponent
 	{
 		float num = Mathf.Max(0.0001f, Extrapolate((AbilityLevelSchema als) => als.duration));
 		mVelocity.z = Extrapolate((AbilityLevelSchema als) => als.distance) / num;
-		if (!leftToRightGameplay)
+		if (!base.leftToRightGameplay)
 		{
 			mVelocity.z = 0f - mVelocity.z;
 		}
-		mVelocity.y = 0.5f * gravityAccel * num;
+		mVelocity.y = 0.5f * base.gravityAccel * num;
 	}
 
 	private void Update()
@@ -26,7 +26,7 @@ public class FlashBombHandler : AbilityHandlerComponent
 		if (base.transform.position.y < y)
 		{
 			base.transform.Translate(0f, y - base.transform.position.y, 0f);
-			List<Character> charactersInRange = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(base.transform.position.z - num, base.transform.position.z + num, 1 - base.handlerObject.activatingPlayer);
+			List<Character> charactersInRange = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(base.transform.position.z - num, base.transform.position.z + num, base.OpponentPlayerId);
 			float num2 = Extrapolate((AbilityLevelSchema als) => als.damage);
 			float healAmount = num2 * Extrapolate((AbilityLevelSchema als) => als.lifeSteal);
 			bool flag = false;
@@ -35,21 +35,21 @@ public class FlashBombHandler : AbilityHandlerComponent
 				if (item != null)
 				{
 					item.controller.stunnedTimer = Extrapolate((AbilityLevelSchema als) => als.effectDuration);
-					item.RecievedAttack(EAttackType.Flash, num2, mExecutor);
+					item.RecievedAttack(EAttackType.Flash, num2, base.AbilityAttacker);
 					flag = true;
 				}
 			}
-			if (flag && mExecutor != null)
+			if (flag && base.AbilityAttacker != null)
 			{
-				mExecutor.RecievedHealing(healAmount);
+				base.AbilityAttacker.RecievedHealing(healAmount);
 			}
-			GameObject obj = GameObjectPool.DefaultObjectPool.Acquire(schema.resultFX, base.transform.position, Quaternion.identity);
-			GameObjectPool.DefaultObjectPool.Release(obj, 1f);
+			GameObject effect = GameObjectPool.DefaultObjectPool.Acquire(base.schema.resultFX, base.transform.position, Quaternion.identity);
+			EffectKiller.AddKiller(effect, GameObjectPool.DefaultObjectPool);
 			GameObjectPool.DefaultObjectPool.Release(base.gameObject);
 		}
 		else
 		{
-			mVelocity.y -= gravityAccel * Time.deltaTime;
+			mVelocity.y -= base.gravityAccel * Time.deltaTime;
 		}
 	}
 }

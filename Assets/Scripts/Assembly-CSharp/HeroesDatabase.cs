@@ -1,9 +1,16 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 public class HeroesDatabase : Singleton<HeroesDatabase>
 {
+	private const string kFallbackHeroId = "HeroBalanced";
+
 	private List<DataBundleRecordHandle<HeroSchema>> mData = new List<DataBundleRecordHandle<HeroSchema>>();
+
+	private List<HeroSchema> mCustomHeroes = new List<HeroSchema>();
+
+	private bool mCustomHeroesBuilt;
 
 	private string[] mAllIDs;
 
@@ -31,12 +38,41 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 		}
 	}
 
+	public List<HeroSchema> AllHeroSchemas
+	{
+		get
+		{
+			EnsureCustomHeroesBuilt();
+			List<HeroSchema> list = new List<HeroSchema>(mData.Count + mCustomHeroes.Count);
+			foreach (DataBundleRecordHandle<HeroSchema> mDatum in mData)
+			{
+				list.Add(mDatum.Data);
+			}
+			list.AddRange(mCustomHeroes);
+			return list;
+		}
+	}
+
 	public HeroSchema this[string id]
 	{
 		get
 		{
-			DataBundleRecordHandle<HeroSchema> dataBundleRecordHandle = mData.Find((DataBundleRecordHandle<HeroSchema> d) => d.Data.id.Equals(id, StringComparison.OrdinalIgnoreCase));
-			return (dataBundleRecordHandle == null) ? null : dataBundleRecordHandle.Data;
+			EnsureCustomHeroesBuilt();
+			HeroSchema heroSchema = FindBuiltInHero(id);
+			if (heroSchema != null)
+			{
+				return heroSchema;
+			}
+			heroSchema = FindCustomHero(id);
+			if (heroSchema != null)
+			{
+				return heroSchema;
+			}
+			if (ModeAvailabilityRules.IsBaseZombieHeroId(id))
+			{
+				return FindBaseZombieHeroSchema();
+			}
+			return null;
 		}
 	}
 
@@ -45,9 +81,49 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 		ResetCachedData();
 	}
 
+	public bool IsHeroAvailableForCurrentMode(HeroSchema heroSchema)
+	{
+		return heroSchema != null && IsHeroAvailableForCurrentMode(heroSchema.id);
+	}
+
+	public bool IsHeroAvailableForCurrentMode(string heroId)
+	{
+		return ModeAvailabilityRules.IsHeroAvailableForCurrentMode(heroId);
+	}
+
+	public bool IsHeroSelectableForCurrentMode(HeroSchema heroSchema)
+	{
+		return heroSchema != null && IsHeroSelectableForCurrentMode(heroSchema.id);
+	}
+
+	public bool IsHeroSelectableForCurrentMode(string heroId)
+	{
+		return ModeAvailabilityRules.IsHeroSelectableForCurrentMode(heroId);
+	}
+
+	public HeroSchema ResolveSchemaForLoadout(string id)
+	{
+		HeroSchema heroSchema = this[id];
+		if (heroSchema == null)
+		{
+			string sharedHeroResourceId = ModeAvailabilityRules.GetSharedHeroResourceId(id);
+			if (!string.Equals(sharedHeroResourceId, id, StringComparison.OrdinalIgnoreCase))
+			{
+				heroSchema = this[sharedHeroResourceId];
+			}
+		}
+		if (heroSchema == null && string.Equals(ModeAvailabilityRules.GetSharedHeroResourceId(id), "ZombieHero", StringComparison.OrdinalIgnoreCase))
+		{
+			heroSchema = this["HeroBalanced"];
+		}
+		return heroSchema;
+	}
+
 	public void ResetCachedData()
 	{
 		mData.Clear();
+		mCustomHeroes.Clear();
+		mCustomHeroesBuilt = false;
 		if (DataBundleRuntime.Instance == null || !DataBundleRuntime.Instance.Initialized)
 		{
 			return;
@@ -58,15 +134,27 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 			dataBundleRecordHandle.Data.Initialize(UdamanTableName);
 			mData.Add(dataBundleRecordHandle);
 		}
+		BuildCustomHeroes();
 		CacheSimpleIDList();
 	}
 
 	public bool Contains(string id)
 	{
-		if (mAllIDs == null) return false;
+		EnsureCustomHeroesBuilt();
+		if (ModeAvailabilityRules.IsBaseZombieHeroId(id) && FindBaseZombieHeroSchema() != null)
+		{
+			return true;
+		}
+		if (mAllIDs == null)
+		{
+			return false;
+		}
 		for (int i = 0; i < mAllIDs.Length; i++)
 		{
-			if (string.Compare(mAllIDs[i], id, true) == 0) return true;
+			if (string.Compare(mAllIDs[i], id, true) == 0)
+			{
+				return true;
+			}
 		}
 		return false;
 	}
@@ -85,7 +173,7 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 	{
 		foreach (DataBundleRecordHandle<HeroSchema> mDatum in mData)
 		{
-			mDatum.Load(DataBundleResourceGroup.FrontEnd, false, delegate(HeroSchema s)
+			mDatum.Load(DataBundleResourceGroup.FrontEnd, false, (HeroSchema s) =>
 			{
 				int meleeWeaponLevel = Singleton<Profile>.Instance.GetMeleeWeaponLevel(s.id);
 				int rangedWeaponLevel = Singleton<Profile>.Instance.GetRangedWeaponLevel(s.id);
@@ -93,23 +181,35 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 				s.LoadCachedResources(meleeWeaponLevel, rangedWeaponLevel, armorLevel, true);
 			});
 		}
+		foreach (HeroSchema mCustomHero in mCustomHeroes)
+		{
+			LoadCustomHeroFrontEndData(mCustomHero);
+		}
 	}
 
 	public void LoadInGameData(string id, int ownerId)
 	{
-		DataBundleResourceGroup groupToLoad = ((!WeakGlobalMonoBehavior<InGameImpl>.Exists) ? DataBundleResourceGroup.Preview : DataBundleResourceGroup.InGame);
+		DataBundleResourceGroup groupToLoad = (WeakGlobalMonoBehavior<InGameImpl>.Exists ? DataBundleResourceGroup.InGame : DataBundleResourceGroup.Preview);
+		HeroSchema heroSchema = this[id];
+		string a = ((heroSchema != null) ? heroSchema.id : id);
 		foreach (DataBundleRecordHandle<HeroSchema> mDatum in mData)
 		{
-			if (string.Equals(id, mDatum.Data.id))
+			if (string.Equals(a, mDatum.Data.id))
 			{
-				int swordLevel = ((ownerId != 0) ? Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.meleeLevel : Singleton<Profile>.Instance.GetMeleeWeaponLevel(mDatum.Data.id));
-				int bowLevel = ((ownerId != 0) ? Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowLevel : Singleton<Profile>.Instance.GetRangedWeaponLevel(mDatum.Data.id));
-				int armorLevel = ((ownerId != 0) ? Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.armorLevel : Singleton<Profile>.Instance.GetArmorLevel(mDatum.Data.id));
-				mDatum.Load(groupToLoad, true, delegate(HeroSchema s)
+				int swordLevel = ((ownerId == 0) ? Singleton<Profile>.Instance.GetMeleeWeaponLevel(mDatum.Data.id) : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.meleeLevel);
+				int bowLevel = ((ownerId == 0) ? Singleton<Profile>.Instance.GetRangedWeaponLevel(mDatum.Data.id) : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowLevel);
+				int armorLevel = ((ownerId == 0) ? Singleton<Profile>.Instance.GetArmorLevel(mDatum.Data.id) : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.armorLevel);
+				mDatum.Load(groupToLoad, true, (HeroSchema s) =>
 				{
 					s.LoadCachedResources(swordLevel, bowLevel, armorLevel, false);
 				});
+				return;
 			}
+		}
+		HeroSchema heroSchema2 = heroSchema;
+		if (heroSchema2 != null)
+		{
+			LoadCustomHeroInGameData(heroSchema2, ownerId, groupToLoad);
 		}
 	}
 
@@ -128,15 +228,167 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 			mDatum.Data.UnloadCachedResources(meleeWeaponLevel, rangedWeaponLevel, armorLevel);
 			mDatum.Unload();
 		}
+		foreach (HeroSchema mCustomHero in mCustomHeroes)
+		{
+			ClearCustomHeroLoadedResources(mCustomHero);
+		}
 	}
 
 	private void CacheSimpleIDList()
 	{
-		mAllIDs = new string[mData.Count];
+		mAllIDs = new string[mData.Count + mCustomHeroes.Count];
 		int num = 0;
 		foreach (DataBundleRecordHandle<HeroSchema> mDatum in mData)
 		{
 			mAllIDs[num++] = mDatum.Data.id;
 		}
+		foreach (HeroSchema mCustomHero in mCustomHeroes)
+		{
+			mAllIDs[num++] = mCustomHero.id;
+		}
+	}
+
+	private void BuildCustomHeroes()
+	{
+		mCustomHeroesBuilt = true;
+	}
+
+	private void EnsureCustomHeroesBuilt()
+	{
+		if (!mCustomHeroesBuilt)
+		{
+			BuildCustomHeroes();
+			CacheSimpleIDList();
+		}
+	}
+
+	private void LoadCustomHeroFrontEndData(HeroSchema customHero)
+	{
+		HeroSchema sharedHeroData = GetSharedHeroData(customHero.id);
+		CopySharedHeroFrontEndResources(sharedHeroData, customHero);
+	}
+
+	private void LoadCustomHeroInGameData(HeroSchema customHero, int ownerId, DataBundleResourceGroup groupToLoad)
+	{
+		DataBundleRecordHandle<HeroSchema> sharedHeroHandle = GetSharedHeroHandle(customHero.id);
+		if (sharedHeroHandle != null)
+		{
+			sharedHeroHandle.Load(groupToLoad, true, null);
+			CopySharedHeroFrontEndResources(sharedHeroHandle.Data, customHero);
+			CopyWeaponPrefabs(sharedHeroHandle.Data.MeleeWeapon, customHero.MeleeWeapon);
+			CopyWeaponPrefabs(sharedHeroHandle.Data.RangedWeapon, customHero.RangedWeapon);
+		}
+	}
+
+	private void CopySharedHeroFrontEndResources(HeroSchema sourceHero, HeroSchema targetHero)
+	{
+		if (sourceHero == null || targetHero == null)
+		{
+			return;
+		}
+		targetHero.icon = sourceHero.icon;
+		targetHero.storePortrait = sourceHero.storePortrait;
+		if (targetHero.icon == null && !string.IsNullOrEmpty(targetHero.IconPath))
+		{
+			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource(targetHero.IconPath, 1);
+			if (cachedResource != null)
+			{
+				targetHero.icon = cachedResource.Resource as Texture2D;
+			}
+		}
+		if (targetHero.storePortrait == null && !WeakGlobalMonoBehavior<InGameImpl>.Exists)
+		{
+			SharedResourceLoader.SharedResource cachedResource2 = ResourceCache.GetCachedResource("UI/Textures/DynamicIcons/Misc/Store_" + ModeAvailabilityRules.GetSharedHeroResourceId(targetHero.id), 1);
+			if (cachedResource2 != null)
+			{
+				targetHero.storePortrait = cachedResource2.Resource as Texture2D;
+			}
+		}
+	}
+
+	private void CopyWeaponPrefabs(WeaponSchema sourceWeapon, WeaponSchema targetWeapon)
+	{
+		if (sourceWeapon != null && targetWeapon != null && sourceWeapon.Levels != null && targetWeapon.Levels != null && sourceWeapon.Levels.Length != 0 && targetWeapon.Levels.Length != 0)
+		{
+			for (int i = 0; i < targetWeapon.Levels.Length; i++)
+			{
+				int num = Mathf.Clamp(i, 0, sourceWeapon.Levels.Length - 1);
+				targetWeapon.Levels[i].prefab = sourceWeapon.Levels[num].prefab;
+				targetWeapon.Levels[i].prefab2 = sourceWeapon.Levels[num].prefab2;
+			}
+		}
+	}
+
+	private void ClearCustomHeroLoadedResources(HeroSchema customHero)
+	{
+		if (customHero != null)
+		{
+			customHero.icon = null;
+			customHero.storePortrait = null;
+			ClearWeaponPrefabs(customHero.MeleeWeapon);
+			ClearWeaponPrefabs(customHero.RangedWeapon);
+		}
+	}
+
+	private void ClearWeaponPrefabs(WeaponSchema weapon)
+	{
+		if (weapon != null && weapon.Levels != null)
+		{
+			WeaponLevelSchema[] levels = weapon.Levels;
+			foreach (WeaponLevelSchema weaponLevelSchema in levels)
+			{
+				weaponLevelSchema.prefab = null;
+				weaponLevelSchema.prefab2 = null;
+			}
+		}
+	}
+
+	private DataBundleRecordHandle<HeroSchema> GetSharedHeroHandle(string heroId)
+	{
+		string sharedHeroResourceId = ModeAvailabilityRules.GetSharedHeroResourceId(heroId);
+		DataBundleRecordHandle<HeroSchema> dataBundleRecordHandle = FindBuiltInHeroHandle(sharedHeroResourceId);
+		if (dataBundleRecordHandle == null && ModeAvailabilityRules.IsBaseZombieHeroId(sharedHeroResourceId))
+		{
+			return FindBaseZombieHeroHandle();
+		}
+		return dataBundleRecordHandle;
+	}
+
+	private HeroSchema GetSharedHeroData(string heroId)
+	{
+		DataBundleRecordHandle<HeroSchema> sharedHeroHandle = GetSharedHeroHandle(heroId);
+		return (sharedHeroHandle != null) ? sharedHeroHandle.Data : null;
+	}
+
+	private DataBundleRecordHandle<HeroSchema> FindBuiltInHeroHandle(string id)
+	{
+		return mData.Find((DataBundleRecordHandle<HeroSchema> d) => d.Data.id.Equals(id, StringComparison.OrdinalIgnoreCase));
+	}
+
+	private HeroSchema FindBuiltInHero(string id)
+	{
+		DataBundleRecordHandle<HeroSchema> dataBundleRecordHandle = FindBuiltInHeroHandle(id);
+		return (dataBundleRecordHandle != null) ? dataBundleRecordHandle.Data : null;
+	}
+
+	private HeroSchema FindCustomHero(string id)
+	{
+		return mCustomHeroes.Find((HeroSchema s) => string.Equals(s.id, id, StringComparison.OrdinalIgnoreCase));
+	}
+
+	private DataBundleRecordHandle<HeroSchema> FindBaseZombieHeroHandle()
+	{
+		DataBundleRecordHandle<HeroSchema> dataBundleRecordHandle = FindBuiltInHeroHandle("HeroZombie");
+		if (dataBundleRecordHandle == null)
+		{
+			dataBundleRecordHandle = FindBuiltInHeroHandle("ZombieHero");
+		}
+		return dataBundleRecordHandle;
+	}
+
+	private HeroSchema FindBaseZombieHeroSchema()
+	{
+		DataBundleRecordHandle<HeroSchema> dataBundleRecordHandle = FindBaseZombieHeroHandle();
+		return (dataBundleRecordHandle != null) ? dataBundleRecordHandle.Data : null;
 	}
 }

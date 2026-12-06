@@ -45,6 +45,8 @@ public class EnemySchema
 
 	public float damageBuffPercent;
 
+	public float meleeFreeze;
+
 	public float eatCooldown;
 
 	public int award;
@@ -62,6 +64,10 @@ public class EnemySchema
 	public bool flying;
 
 	public bool canMeleeFliers;
+
+	public bool canMeleeProjectiles;
+
+	public bool canBeEaten;
 
 	public bool exploseOnMelee;
 

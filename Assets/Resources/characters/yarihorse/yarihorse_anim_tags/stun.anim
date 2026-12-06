@@ -1,0 +1,2288 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!74 &7400000
+AnimationClip:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 0}
+  m_Name: stun
+  m_Legacy: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.44422704, y: -0.47800577, z: -0.5190616, w: 0.5520397}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.44422704, y: -0.47800577, z: -0.5190616, w: 0.5520397}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.99427605, y: -0.09980433, z: -0.038123, w: 0.0009775013}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.99427605, y: -0.09980433, z: -0.038123, w: 0.0009775013}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.45845556, y: 0.8883273, z: 0.01369871, w: 0.022482742}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: -0.0062765493, y: -0.0032511624, z: -0.0020827758, w: 0.000118531956}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.66
+        value: {x: -0.47018573, y: 0.8821748, z: 0.0097847385, w: 0.02443792}
+        inSlope: {x: 0.07996956, y: 0.04262635, z: -0.00011429867, w: -8.184349E-05}
+        outSlope: {x: 0.08015665, y: 0.042729568, z: -3.749481E-05, w: -0.00016207433}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.43
+        value: {x: -0.46627563, y: 0.88424766, z: 0.009784748, w: 0.024437916}
+        inSlope: {x: -0.041065283, y: -0.021906644, z: -0.017136337, w: 0.013539255}
+        outSlope: {x: -0.041060977, y: -0.021665815, z: -0.017077204, w: 0.013434698}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.06
+        value: {x: -0.45845556, y: 0.8883273, z: 0.01369871, w: 0.022482742}
+        inSlope: {x: 0.018969415, y: 0.009934108, z: 0.0057742, w: -0.0077758045}
+        outSlope: {x: 0.019158589, y: 0.009366421, z: 0.0054681804, w: -0.007290907}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.45845556, y: 0.8883273, z: 0.01369871, w: 0.022482742}
+        inSlope: {x: 0.0038317177, y: 0.0017029857, z: 0.0022218642, w: -0.00282057}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_lf_upLeg_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.0019569474, y: -0.0009775172, z: -0.0009775172, w: 0.99999714}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: -5.465508E-08, z: -5.465508E-08, w: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.0019569474, y: -0.0009775172, z: -0.0009775172, w: 0.99999714}
+        inSlope: {x: -1.0931016E-07, y: -1.0931016E-07, z: -1.0931016E-07, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_lf_upLeg_jnt/yarihorse:horse_lf_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.8670383, y: -0.49510744, z: 0.05571845, w: -0.0029325709}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0.0028899221, y: -0.004380038, z: 0.005226695, w: -0.0008720566}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.66
+        value: {x: -0.8600894, y: -0.5068492, z: 0.05767344, w: -0.004887635}
+        inSlope: {x: -0.045877513, y: 0.07829882, z: 0.004752567, w: 0.005139207}
+        outSlope: {x: -0.04590332, y: 0.07849236, z: 0.0048719062, w: 0.005242016}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.43
+        value: {x: -0.8623838, y: -0.50293535, z: 0.057673365, w: -0.0048876703}
+        inSlope: {x: 0.02391927, y: -0.039091364, z: 0.014828593, w: -0.016819445}
+        outSlope: {x: 0.023652637, y: -0.038979545, z: 0.014912988, w: -0.016781546}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.06
+        value: {x: -0.8670383, y: -0.49510744, z: 0.05571845, w: -0.0029325709}
+        inSlope: {x: -0.011164045, y: 0.0188275, z: -0.0048073987, w: 0.0090767}
+        outSlope: {x: -0.010217914, y: 0.017455604, z: -0.0055347034, w: 0.008647975}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.8670383, y: -0.49510744, z: 0.05571845, w: -0.0029325709}
+        inSlope: {x: -0.005108957, y: 0.009366421, z: -0.0011175843, w: 0.004789647}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_lf_upLeg_jnt/yarihorse:horse_lf_knee_jnt/yarihorse:horse_lf_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.8550213, y: -0.518591, z: -0.0009774044, w: -0.0009775859}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: -5.465508E-08}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.8550213, y: -0.518591, z: -0.0009774044, w: -0.0009775859}
+        inSlope: {x: 0, y: 0, z: -5.465508E-08, w: -5.465508E-08}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_lf_upLeg_jnt/yarihorse:horse_lf_knee_jnt/yarihorse:horse_lf_ankle_jnt/yarihorse:horse_lf_ball_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.93360746, y: -0.35420734, z: -0.05376336, w: 0.004887549}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: -0.0055631, y: -0.013311704, z: -0.005364418, w: -0.0046845526}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.3
+        value: {x: 0.937978, y: -0.34246567, z: -0.053763434, w: 0.00488758}
+        inSlope: {x: 0.059008595, y: 0.16321738, z: -0.011101365, w: -0.016729657}
+        outSlope: {x: 0.05940596, y: 0.16341606, z: -0.010778506, w: -0.016881773}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.6
+        value: {x: 0.9434334, y: -0.32681015, z: -0.055718325, w: 0.0048875352}
+        inSlope: {x: -0.07331371, y: -0.21169582, z: 0.0013783574, w: 0.007205332}
+        outSlope: {x: -0.07333964, y: -0.21185568, z: 0.0009394212, w: 0.0073534003}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.83
+        value: {x: 0.9321008, y: -0.3581212, z: -0.05376336, w: 0.0068425816}
+        inSlope: {x: 0.013994137, y: 0.036799397, z: -0.0047295, w: -0.010868131}
+        outSlope: {x: 0.014149141, y: 0.03715542, z: -0.005006512, w: -0.010791157}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.9
+        value: {x: 0.9305876, y: -0.36203513, z: -0.053763404, w: 0.0068425993}
+        inSlope: {x: 0.011419582, y: 0.029802324, z: -0.0052537043, w: -0.010744155}
+        outSlope: {x: 0.01114347, y: 0.029543154, z: -0.0048914654, w: -0.010904566}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.93360746, y: -0.35420734, z: -0.05376336, w: 0.004887549}
+        inSlope: {x: 0, y: -0.00038872572, z: -0.0046485118, w: -0.004976499}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_rt_upLeg_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.0009775171, y: -0.0009775171, z: -0.7812106, w: 0.6242661}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: -0.0011891825, y: -0.0011830707, z: -0.012814999, w: -0.016093254}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.4
+        value: {x: -0.0009775171, y: -0.0009775173, z: -0.7934678, w: 0.6086105}
+        inSlope: {x: -0.0011821976, y: -0.0011865632, z: 0.0071525574, w: 0.009089708}
+        outSlope: {x: -0.0011828339, y: -0.0011858119, z: 0.007208004, w: 0.0094258515}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.83
+        value: {x: -0.0009775171, y: -0.0009775172, z: -0.787402, w: 0.6164383}
+        inSlope: {x: -0.001155219, y: -0.0012082828, z: 0.0959219, w: 0.12253606}
+        outSlope: {x: -0.0011554841, y: -0.0012079948, z: 0.09600153, w: 0.122506574}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.3
+        value: {x: -0.0009775172, y: -0.0009775175, z: -0.78432214, w: 0.6203522}
+        inSlope: {x: -0.0012045271, y: -0.0011495395, z: -0.091689706, w: -0.11591202}
+        outSlope: {x: -0.0012047886, y: -0.0011498757, z: -0.091768645, w: -0.11594788}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.83
+        value: {x: -0.000977517, y: -0.0009775172, z: -0.80233765, w: 0.5968688}
+        inSlope: {x: -0.0011551473, y: -0.0012098405, z: 0.07714864, w: 0.10368957}
+        outSlope: {x: -0.0011552278, y: -0.001209555, z: 0.07728734, w: 0.10391074}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.0009775171, y: -0.0009775171, z: -0.7812106, w: 0.6242661}
+        inSlope: {x: -0.0011820033, y: -0.0011862719, z: 0.010927516, w: 0.013510383}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_rt_upLeg_jnt/yarihorse:horse_rt_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.8376275, y: -0.54598814, z: 0.010752734, w: -0.012707696}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0.00745058, y: -0.011424223, z: 0.009574513, w: 0.009357205}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.36
+        value: {x: -0.813581, y: -0.5812133, z: 0.010752654, w: -0.012707748}
+        inSlope: {x: 0.102321304, y: -0.14288558, z: 0.0093106385, w: -0.006317471}
+        outSlope: {x: 0.102321304, y: -0.1424551, z: 0.009151796, w: -0.0064354385}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.66
+        value: {x: -0.8191166, y: -0.57338554, z: 0.010752706, w: -0.012707713}
+        inSlope: {x: -0.13093153, y: 0.18656254, z: 0.009449819, w: 0.015239541}
+        outSlope: {x: -0.13080804, y: 0.18678808, z: 0.009086688, w: 0.014967865}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.4
+        value: {x: -0.82985556, y: -0.55772996, z: 0.01075261, w: -0.012707779}
+        inSlope: {x: 0.0583159, y: -0.08666838, z: 0.0095208865, w: 0.0039442773}
+        outSlope: {x: 0.058412552, y: -0.086545944, z: 0.009693205, w: 0.004058704}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.9
+        value: {x: -0.82985556, y: -0.55772996, z: 0.01075261, w: -0.012707779}
+        inSlope: {x: -0.05555153, y: 0.08261204, z: 0.0041965395, w: 0.014727935}
+        outSlope: {x: -0.055458203, y: 0.08240985, z: 0.0043043275, w: 0.014799922}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.8376275, y: -0.54598814, z: 0.010752734, w: -0.012707696}
+        inSlope: {x: -0.011402621, y: 0.017103931, z: 0.009539977, w: 0.009422549}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_rt_upLeg_jnt/yarihorse:horse_rt_knee_jnt/yarihorse:horse_rt_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.8550213, y: -0.518591, z: -0.0009774044, w: -0.0009775859}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: -5.465508E-08}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.8550213, y: -0.518591, z: -0.0009774044, w: -0.0009775859}
+        inSlope: {x: 0, y: 0, z: -5.465508E-08, w: -5.465508E-08}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_rt_upLeg_jnt/yarihorse:horse_rt_knee_jnt/yarihorse:horse_rt_ankle_jnt/yarihorse:horse_rt_ball_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.5151514, y: 0.547634, z: 0.45205492, w: 0.4799608}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.5151514, y: 0.547634, z: 0.45205492, w: 0.4799608}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.45259044, y: -0.59889334, z: -0.4011742, w: 0.52492666}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.45259044, y: -0.59889334, z: -0.4011742, w: 0.52492666}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.9696185, y: -0.24461824, z: -0.0009774717, w: -0.0009775289}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: -5.465508E-08}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.9696185, y: -0.24461824, z: -0.0009774717, w: -0.0009775289}
+        inSlope: {x: 0, y: 0, z: 0, w: -5.465508E-08}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.31573805, y: 0.14369501, z: 0.9378842, w: -0.005870823}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: -0.13929346, y: -0.030255836, z: 0.051830124, w: 0.0582441}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.23
+        value: {x: 0.26295206, y: 0.12023461, z: 0.9571898, w: -0.013698623}
+        inSlope: {x: -0.31214693, y: -0.238289, z: 0.11169392, w: -0.3002422}
+        outSlope: {x: -0.3161254, y: -0.2295055, z: 0.11170353, w: -0.26815882}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.5
+        value: {x: 0.22385141, y: 0.09286413, z: 0.96803737, w: -0.0645792}
+        inSlope: {x: 0.24620031, y: 0.13849802, z: -0.052540395, w: 0.26157057}
+        outSlope: {x: 0.25458637, y: 0.12103469, z: -0.05781651, w: 0.18473716}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.7
+        value: {x: 0.26490715, y: 0.12218962, z: 0.9564508, w: -0.009784859}
+        inSlope: {x: -0.07972122, y: -0.03039837, z: 0.025928022, w: -0.004395843}
+        outSlope: {x: -0.08958759, y: -0.011537111, z: 0.027093021, w: 0.06505712}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.03
+        value: {x: 0.19452585, y: 0.08895409, z: 0.9761477, w: -0.03718184}
+        inSlope: {x: -0.04194903, y: -0.004628391, z: 0.01264341, w: 0.095096506}
+        outSlope: {x: -0.03584333, y: -0.014679657, z: 0.009987805, w: 0.043012}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.4
+        value: {x: 0.29227763, y: 0.13587485, z: 0.9466298, w: 0.0019567646}
+        inSlope: {x: 0.30978304, y: 0.08388951, z: -0.107610546, w: -0.08442313}
+        outSlope: {x: 0.30678332, y: 0.08904573, z: -0.107468985, w: -0.06703265}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.06
+        value: {x: 0.32355818, y: 0.14565003, z: 0.9348799, w: -0.009784829}
+        inSlope: {x: -0.1269308, y: -0.028447673, z: 0.04894806, w: 0.058650747}
+        outSlope: {x: -0.12687244, y: -0.02852501, z: 0.049386583, w: 0.059072316}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.31573805, y: 0.14369501, z: 0.9378842, w: -0.005870823}
+        inSlope: {x: -0.12687244, y: -0.029589375, z: 0.0476836, w: 0.05859335}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1/yarihorse:horsefront_lf_upLeg_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.7551269, y: -0.6555773, z: -0.0009775462, w: -0.000977492}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0.08914781, y: 0.10262365, z: -0.013451031, w: -0.013408514}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.23
+        value: {x: 0.7376821, y: -0.67514676, z: -0.000977503, w: -0.0009775298}
+        inSlope: {x: -0.3757684, y: -0.4104946, z: -0.012990684, w: -0.013827103}
+        outSlope: {x: -0.37639233, y: -0.41127208, z: -0.01305835, w: -0.013777108}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.5
+        value: {x: 0.6480938, y: -0.7615574, z: -0.0019569644, w: -0.0009774971}
+        inSlope: {x: -0.048345994, y: -0.04106098, z: -0.013358444, w: -0.01351043}
+        outSlope: {x: -0.047683712, y: -0.040427495, z: -0.01315493, w: -0.013743081}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.73
+        value: {x: 0.67546433, y: -0.7373894, z: -0.001956844, w: -0.0009776296}
+        inSlope: {x: 0.07282132, y: 0.066860855, z: -0.013524422, w: -0.0133738415}
+        outSlope: {x: 0.07281432, y: 0.06669276, z: -0.013660866, w: -0.0132326465}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.1
+        value: {x: 0.7267615, y: -0.68688846, z: -0.0009774022, w: -0.000977626}
+        inSlope: {x: 0.22536999, y: 0.23841858, z: -0.013875762, w: -0.012992579}
+        outSlope: {x: 0.22533867, y: 0.23841856, z: -0.014152869, w: -0.012745214}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.46
+        value: {x: 0.7551269, y: -0.6555773, z: -0.0009775462, w: -0.000977492}
+        inSlope: {x: -0.099175505, y: -0.1144078, z: -0.01337709, w: -0.013576128}
+        outSlope: {x: -0.09929882, y: -0.11439021, z: -0.013203977, w: -0.013727846}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.93
+        value: {x: 0.7340809, y: -0.6790606, z: -0.0009774702, w: -0.0009775604}
+        inSlope: {x: 0.07748605, y: 0.08370016, z: -0.013548393, w: -0.013382563}
+        outSlope: {x: 0.07748597, y: 0.08374446, z: -0.01411651, w: -0.012859807}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.7551269, y: -0.6555773, z: -0.0009775462, w: -0.000977492}
+        inSlope: {x: 0.118613146, y: 0.13679254, z: -0.014055392, w: -0.012932858}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1/yarihorse:horsefront_lf_upLeg_jnt/yarihorse:horsefront_lf_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.3502936, y: -0.012707762, z: -0.28054744, w: 0.89354694}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0.12952548, y: -0.017881393, z: 0.04275487, w: 0.06373112}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.26
+        value: {x: -0.27984345, y: 0.0029325336, z: -0.31378296, w: 0.9073143}
+        inSlope: {x: 0.38674247, y: 0.07926272, z: -0.28254896, w: 0.021320123}
+        outSlope: {x: 0.38656095, y: 0.07916242, z: -0.2828737, w: 0.021109978}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.5
+        value: {x: -0.24461843, y: 0.02052784, z: -0.37634408, w: 0.8933676}
+        inSlope: {x: -0.28268743, y: 0.07438163, z: -0.22960205, w: -0.17558534}
+        outSlope: {x: -0.28356913, y: 0.0743568, z: -0.22962691, w: -0.17642976}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.7
+        value: {x: -0.29158515, y: 0.026392981, z: -0.39198437, w: 0.8721409}
+        inSlope: {x: 0.06839634, y: -0.040419403, z: 0.069141395, w: 0.054538254}
+        outSlope: {x: 0.06935813, y: -0.04068469, z: 0.06944845, w: 0.055450384}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.03
+        value: {x: -0.21722116, y: 0.0068426207, z: -0.32160312, w: 0.9215963}
+        inSlope: {x: 0.023570929, y: -0.07224806, z: 0.20960967, w: 0.07965349}
+        outSlope: {x: 0.02231449, y: -0.072289266, z: 0.20928682, w: 0.07882715}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.43
+        value: {x: -0.33855188, y: -0.0107527, z: -0.28641254, w: 0.89623374}
+        inSlope: {x: -0.29169026, y: -0.012628735, z: -0.019967558, w: -0.1166761}
+        outSlope: {x: -0.29085797, y: -0.012507463, z: -0.020100715, w: -0.116546094}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.9
+        value: {x: -0.3776909, y: -0.0048876256, z: -0.30009776, w: 0.8759378}
+        inSlope: {x: 0.065691926, y: -0.018388666, z: 0.042928025, w: 0.042991433}
+        outSlope: {x: 0.06634252, y: -0.018334895, z: 0.043407705, w: 0.043018978}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.3502936, y: -0.012707762, z: -0.28054744, w: 0.89354694}
+        inSlope: {x: 0.10728829, y: -0.039390873, z: 0.0842239, w: 0.06815658}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1/yarihorse:horsefront_lf_upLeg_jnt/yarihorse:horsefront_lf_knee_jnt/yarihorse:horsefront_lf_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.0019569474, y: -0.0009775172, z: 0.3822092, w: 0.9240732}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.0019569474, y: -0.0009775172, z: 0.3822092, w: 0.9240732}
+        inSlope: {x: -1.0931016E-07, y: -5.465508E-08, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1/yarihorse:horsefront_lf_upLeg_jnt/yarihorse:horsefront_lf_knee_jnt/yarihorse:horsefront_lf_ankle_jnt/yarihorse:horsefront_lf_ball_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.95236206, y: -0.1976515, z: -0.16324532, w: 0.16520035}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.95236206, y: -0.1976515, z: -0.16324532, w: 0.16520035}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.06066536, y: 0.41348973, z: -0.08895405, w: 0.90412}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: -0.010803342, y: -0.10147691, z: -0.22377819, w: 0.023543835}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.2
+        value: {x: -0.029354207, y: 0.38611925, z: -0.088954054, w: 0.91768044}
+        inSlope: {x: 0.39368868, y: -0.19699335, z: 0.36027282, w: 0.13023615}
+        outSlope: {x: 0.39421454, y: -0.19715384, z: 0.3611526, w: 0.13067172}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.46
+        value: {x: 0.048923686, y: 0.3470186, z: 0.0068426197, w: 0.93655634}
+        inSlope: {x: -0.09841931, y: 0.09960853, z: 0.02236249, w: -0.031636313}
+        outSlope: {x: -0.099511825, y: 0.10021032, z: 0.021304006, w: -0.03228585}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.7
+        value: {x: -0.001956948, y: 0.38416427, z: -0.032258067, w: 0.922699}
+        inSlope: {x: -0.009379195, y: -0.06134312, z: -0.1311768, w: 0.02110998}
+        outSlope: {x: -0.008357956, y: -0.062159136, z: -0.13071513, w: 0.021117076}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.05
+        value: {x: 0.033268098, y: 0.3333334, z: -0.06744868, w: 0.9398046}
+        inSlope: {x: -0.12786262, y: 0.04981246, z: -0.25406483, w: -0.031505316}
+        outSlope: {x: -0.12872474, y: 0.050493646, z: -0.25444797, w: -0.03150531}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.4
+        value: {x: -0.048923686, y: 0.3978495, z: -0.10263931, w: 0.9103776}
+        inSlope: {x: -0.13533446, y: 0.17881392, z: 0.18064463, w: -0.06505421}
+        outSlope: {x: -0.13476641, y: 0.17874913, z: 0.18117867, w: -0.0650468}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.86
+        value: {x: -0.05675147, y: 0.4330401, z: -0.04398827, w: 0.8985103}
+        inSlope: {x: -0.019492986, y: -0.04243591, z: -0.07959973, w: 0.015549037}
+        outSlope: {x: -0.019564666, y: -0.042827025, z: -0.08001093, w: 0.015011535}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.06066536, y: 0.41348973, z: -0.08895405, w: 0.90412}
+        inSlope: {x: -0.0413921, y: -0.09470512, z: -0.24327517, w: 0.016336082}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt/yarihorse:horsefront_rt_upLeg_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.96338964, y: -0.26810157, z: -0.0009774307, w: -0.0009775413}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0.089108944, y: 0.31977892, z: -0.018597929, w: -0.017190468}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.2
+        value: {x: 0.9541227, y: -0.29941273, z: -0.0009775159, w: -0.0009775177}
+        inSlope: {x: -0.2965331, y: -0.9444356, z: -0.016519915, w: -0.018745195}
+        outSlope: {x: -0.29727814, y: -0.94696873, z: -0.016527336, w: -0.018734135}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.36
+        value: {x: 0.88388073, y: -0.46771032, z: -0.0009775193, w: -0.0009775162}
+        inSlope: {x: -0.423938, y: -0.80093735, z: -0.01698463, w: -0.018395802}
+        outSlope: {x: -0.423193, y: -0.79959637, z: -0.017122949, w: -0.018323774}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.56
+        value: {x: 0.8550213, y: -0.518591, z: -0.0009774044, w: -0.0009775859}
+        inSlope: {x: 0.08881093, y: 0.14632942, z: -0.018011197, w: -0.017494313}
+        outSlope: {x: 0.089406975, y: 0.14722349, z: -0.01800654, w: -0.017493732}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.76
+        value: {x: 0.879694, y: -0.4755382, z: -0.000977364, w: -0.0009775998}
+        inSlope: {x: 0.076591976, y: 0.14171006, z: -0.017521089, w: -0.017818239}
+        outSlope: {x: 0.0767848, y: 0.14173633, z: -0.01831658, w: -0.017378066}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.1
+        value: {x: 0.9336741, y: -0.35812122, z: -0.0009775261, w: -0.0009775138}
+        inSlope: {x: 0.2235174, y: 0.582723, z: -0.018958919, w: -0.016370732}
+        outSlope: {x: 0.2231201, y: 0.5824368, z: -0.018672245, w: -0.016495666}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.4
+        value: {x: 0.96553385, y: -0.26027387, z: -0.000977457, w: -0.0009775336}
+        inSlope: {x: -0.06556512, y: -0.24328633, z: -0.017168159, w: -0.018261492}
+        outSlope: {x: -0.06586314, y: -0.24430455, z: -0.017267304, w: -0.018226856}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.8
+        value: {x: 0.9336741, y: -0.35812122, z: -0.0009775261, w: -0.0009775138}
+        inSlope: {x: -0.008344651, y: -0.021681191, z: -0.017709682, w: -0.01779583}
+        outSlope: {x: -0.008308522, y: -0.021222856, z: -0.017357515, w: -0.01793924}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.96338964, y: -0.26810157, z: -0.0009774307, w: -0.0009775413}
+        inSlope: {x: 0.11613869, y: 0.4172323, z: -0.018407723, w: -0.01687845}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt/yarihorse:horsefront_rt_upLeg_jnt/yarihorse:horsefront_rt_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.34246582, y: 0.0518084, z: 0.010752687, w: 0.9380392}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: -0.1338513, y: 0.042921823, z: 0.17258622, w: 0.044314757}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.23
+        value: {x: 0.29549906, y: 0.032258064, z: -0.026392965, w: 0.95443344}
+        inSlope: {x: -0.3039837, y: -0.18362442, z: -0.49837905, w: 0.08681546}
+        outSlope: {x: -0.30420446, y: -0.18360163, z: -0.49867845, w: 0.0860956}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.5
+        value: {x: 0.2641878, y: -0.0009775199, z: -0.1358749, w: 0.95485175}
+        inSlope: {x: 0.23985352, y: -0.07897616, z: -0.20916817, w: -0.09625047}
+        outSlope: {x: 0.24088049, y: -0.078765586, z: -0.20855145, w: -0.09640402}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.73
+        value: {x: 0.29941294, y: -0.000977505, z: -0.1358749, w: 0.9443987}
+        inSlope: {x: -0.17389005, y: 0.041739445, z: 0.1453187, w: 0.07593113}
+        outSlope: {x: -0.17486514, y: 0.041760508, z: 0.14569612, w: 0.076442964}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.13
+        value: {x: 0.24461842, y: 0.028347995, z: -0.022482894, w: 0.96894413}
+        inSlope: {x: 0.16704203, y: 0.10641758, z: 0.3107218, w: -0.038295988}
+        outSlope: {x: 0.16793156, y: 0.10639653, z: 0.31050855, w: -0.038110845}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.46
+        value: {x: 0.33855185, y: 0.047898345, z: 0.002932554, w: 0.9397233}
+        inSlope: {x: 0.2155701, y: -0.023525769, z: -0.13909441, w: -0.07586045}
+        outSlope: {x: 0.21524729, y: -0.023748728, z: -0.13939571, w: -0.07614494}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.86
+        value: {x: 0.369863, y: 0.036168136, z: -0.0342131, w: 0.9277515}
+        inSlope: {x: -0.056996945, y: 0.01856126, z: 0.05704351, w: 0.024139883}
+        outSlope: {x: -0.057065908, y: 0.01870923, z: 0.05746603, w: 0.024062607}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.34246582, y: 0.0518084, z: 0.010752687, w: 0.9380392}
+        inSlope: {x: -0.12483857, y: 0.067289755, z: 0.22356562, w: 0.0392949}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt/yarihorse:horsefront_rt_upLeg_jnt/yarihorse:horsefront_rt_knee_jnt/yarihorse:horsefront_rt_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.0019569471, y: -0.0009775172, z: 0.25904205, w: 0.9658635}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 1.0931016E-07, z: 0, w: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.0019569471, y: -0.0009775172, z: 0.25904205, w: 0.9658635}
+        inSlope: {x: 0, y: 1.0931016E-07, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt/yarihorse:horsefront_rt_upLeg_jnt/yarihorse:horsefront_rt_knee_jnt/yarihorse:horsefront_rt_ankle_jnt/yarihorse:horsefront_rt_ball_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.96231693, y: -0.1937377, z: -0.19061571, w: 0.008797618}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.96231693, y: -0.1937377, z: -0.19061571, w: 0.008797618}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_spine_mid_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.68105257, y: 0.19373779, z: -0.67937434, w: -0.19257088}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.68105257, y: 0.19373779, z: -0.67937434, w: -0.19257088}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_spine_mid_jnt/yarihorse:horsefront_neck_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.05283758, y: 0.07722385, z: 0.0029325518, w: 0.9956083}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: 0.042013824, y: 0.014856458, z: 0.10972889, w: 0.000834465}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.5
+        value: {x: 0.009784738, y: 0.1358749, z: 0.0009775171, w: 0.9906772}
+        inSlope: {x: -0.07928908, y: 0.17881393, z: -0.084582716, w: -0.02360344}
+        outSlope: {x: -0.07999129, y: 0.17881392, z: -0.08464674, w: -0.023671558}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.2
+        value: {x: -0.064579256, y: 0.19257088, z: -0.06353862, w: 0.9770921}
+        inSlope: {x: 0.10199844, y: -0.06594828, z: -0.09552708, w: 0.0136239175}
+        outSlope: {x: 0.102609396, y: -0.06631017, z: -0.09544194, w: 0.01347065}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.7
+        value: {x: -0.02152642, y: 0.12414466, z: -0.055718478, w: 0.99046457}
+        inSlope: {x: -0.061359257, y: -0.17938018, z: 0.117368996, w: 0.027656555}
+        outSlope: {x: -0.061748844, y: -0.17935105, z: 0.11753722, w: 0.027723087}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.05283758, y: 0.07722385, z: 0.0029325518, w: 0.9956083}
+        inSlope: {x: -0.008836734, y: -0.008992676, z: 0.12122786, w: -0.00027723087}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_spine_mid_jnt/yarihorse:horsefront_neck_jnt/yarihorse:horsefront_head_a_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.60820186, y: 0.45205486, z: 0.33137837, w: 0.5620723}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: -0.763398, y: -0.3441022, z: -0.10293264, w: -0.4892166}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.13
+        value: {x: -0.6621247, y: 0.4168297, z: 0.34115338, w: 0.52101666}
+        inSlope: {x: -0.121960275, y: -0.09995241, z: -0.06304338, w: -0.031636313}
+        outSlope: {x: -0.09614488, y: -0.06258487, z: -0.016067337, w: -0.061677843}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.36
+        value: {x: -0.6343871, y: 0.43248528, z: 0.37829915, w: 0.5171066}
+        inSlope: {x: 0.16352403, y: 0.09186889, z: 0.2565591, w: -0.06426935}
+        outSlope: {x: 0.19967557, y: 0.13917686, z: 0.31679872, w: -0.10311604}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.46
+        value: {x: -0.5848747, y: 0.4637964, z: 0.38807452, w: 0.54056704}
+        inSlope: {x: 0.7277728, y: 0.9140373, z: -0.47862533, w: 0.34928325}
+        outSlope: {x: 0.6949902, y: 0.8654595, z: -0.5340577, w: 0.39160255}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.56
+        value: {x: -0.44031304, y: 0.5542523, z: 0.32160315, w: 0.6288881}
+        inSlope: {x: 1.5968086, y: 1.0037423, z: -0.9259582, w: 0.70810324}
+        outSlope: {x: 1.5963525, y: 1.0038122, z: -0.92755336, w: 0.7064903}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.73
+        value: {x: -0.22776149, y: 0.6721079, z: 0.22504894, w: 0.6676442}
+        inSlope: {x: 0.28785536, y: 0.30643797, z: 0.19371508, w: -0.27523318}
+        outSlope: {x: 0.28564882, y: 0.3057978, z: 0.19585313, w: -0.2772912}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.96
+        value: {x: -0.2649071, y: 0.66915387, z: 0.42074373, w: 0.5522971}
+        inSlope: {x: -0.3266594, y: -0.440297, z: 1.2501428, w: -0.5747962}
+        outSlope: {x: -0.32618645, y: -0.4422665, z: 1.2511016, w: -0.5739928}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.16
+        value: {x: -0.3352883, y: 0.546432, z: 0.6339955, w: 0.43248537}
+        inSlope: {x: 0.088512905, y: -0.6997586, z: 0.76740986, w: -0.17151238}
+        outSlope: {x: 0.08835508, y: -0.7015814, z: 0.7674971, w: -0.17127562}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.33
+        value: {x: -0.3528837, y: 0.47996107, z: 0.7024621, w: 0.38943243}
+        inSlope: {x: -0.08975754, y: -0.060481157, z: 0.0021036924, w: -0.009817231}
+        outSlope: {x: -0.08894847, y: -0.06075089, z: 0.0013754918, w: -0.009628443}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.46
+        value: {x: -0.374389, y: 0.48191598, z: 0.6854007, w: 0.3972602}
+        inSlope: {x: -0.3562524, y: -0.012608675, z: -0.2668454, w: 0.13938317}
+        outSlope: {x: -0.35792622, y: -0.012218964, z: -0.26702908, w: 0.13887896}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.56
+        value: {x: -0.39002913, y: 0.51515156, z: 0.62614053, w: 0.43639904}
+        inSlope: {x: 0.5275016, y: 0.6926066, z: -1.0281811, w: 1.128913}
+        outSlope: {x: 0.52809703, y: 0.6926058, z: -1.0281799, w: 1.1298058}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.66
+        value: {x: -0.3450635, y: 0.61040604, z: 0.4716243, w: 0.53470176}
+        inSlope: {x: 0.69320184, y: 0.63538533, z: -1.557469, w: 1.0949371}
+        outSlope: {x: 0.6933298, y: 0.63223505, z: -1.5548298, w: 1.0971513}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.8
+        value: {x: -0.30205274, y: 0.64178896, z: 0.3072407, w: 0.6344086}
+        inSlope: {x: -0.35741502, y: -0.25885448, z: -0.48364916, w: 0.32654834}
+        outSlope: {x: -0.3592669, y: -0.2601742, z: -0.48175442, w: 0.32544127}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2
+        value: {x: -0.479452, y: 0.5268818, z: 0.30791792, w: 0.630641}
+        inSlope: {x: -1.2961026, y: -0.514984, z: -0.03382563, w: -0.53733575}
+        outSlope: {x: -1.2957121, y: -0.5162675, z: -0.03347027, w: -0.53873384}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.60820186, y: 0.45205486, z: 0.33137837, w: 0.5620723}
+        inSlope: {x: -0.78999007, y: -0.34937462, z: -0.032553278, w: -0.5547812}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_tail1_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.3268102, y: -0.0146627575, z: -0.40566963, w: 0.85347074}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: -0.66355515, y: 0.10314195, z: -0.39196533, w: 0.069193214}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.23
+        value: {x: 0.19765168, y: 0.04789833, z: -0.42130983, w: 0.88381994}
+        inSlope: {x: -0.6719128, y: 0.1563812, z: 0.047424566, w: 0.16456065}
+        outSlope: {x: -0.6722994, y: 0.15610252, z: 0.04799202, w: 0.16463216}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.52
+        value: {x: 0.052837577, y: 0.09090909, z: -0.30400786, w: 0.9468489}
+        inSlope: {x: -0.15123396, y: -0.16265391, z: 0.47426805, w: 0.17614202}
+        outSlope: {x: -0.15046784, y: -0.16323543, z: 0.4741278, w: 0.17718834}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.63
+        value: {x: 0.099804305, y: 0.06353862, z: -0.25708696, w: 0.9591185}
+        inSlope: {x: 1.2951816, y: -0.5409798, z: 0.31021506, w: -0.01571395}
+        outSlope: {x: 1.2964007, y: -0.5408375, z: 0.30934805, w: -0.016689297}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.73
+        value: {x: 0.2876713, y: 0.014662769, z: -0.20821112, w: 0.9347076}
+        inSlope: {x: 2.021193, y: -0.58297056, z: 0.41127196, w: -0.52213657}
+        outSlope: {x: 2.0215144, y: -0.58300793, z: 0.41115743, w: -0.5213114}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.86
+        value: {x: 0.5029354, y: -0.016617782, z: -0.13000979, w: 0.8543286}
+        inSlope: {x: 0.7060858, y: -0.089980096, z: 0.5551256, w: -0.33286902}
+        outSlope: {x: 0.70452714, y: -0.08955601, z: 0.55506843, w: -0.331998}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.96
+        value: {x: 0.5146772, y: -0.004887581, z: -0.07331374, w: 0.8542298}
+        inSlope: {x: -0.076293975, y: 0.099167265, z: 0.48875827, w: 0.08881095}
+        outSlope: {x: -0.07698931, y: 0.098813295, z: 0.48863378, w: 0.08866189}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.2
+        value: {x: 0.483366, y: 0.018572822, z: 0.02639295, w: 0.87482333}
+        inSlope: {x: -0.37290144, y: 0.030345585, z: 0.16488285, w: 0.20066892}
+        outSlope: {x: -0.37447765, y: 0.030081721, z: 0.16442859, w: 0.20105106}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.46
+        value: {x: 0.23679064, y: 0.010752689, z: 0.020527858, w: 0.9712843}
+        inSlope: {x: -1.207338, y: -0.040054034, z: -0.38902062, w: 0.30329594}
+        outSlope: {x: -1.2074286, y: -0.03975195, z: -0.38978952, w: 0.30299026}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.7
+        value: {x: 0.009784738, y: 0.049853377, z: -0.11827957, w: 0.9916798}
+        inSlope: {x: -0.5418279, y: 0.20489095, z: -0.8331611, w: -0.10405977}
+        outSlope: {x: -0.54215443, y: 0.20538786, z: -0.8347142, w: -0.104308225}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.76
+        value: {x: -0.0058708414, y: 0.06744868, z: -0.1652004, w: 0.98393345}
+        inSlope: {x: 0.36363524, y: 0.09636094, z: -0.8170811, w: -0.14205787}
+        outSlope: {x: 0.3642173, y: 0.09611258, z: -0.81583935, w: -0.14007105}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.8
+        value: {x: 0.025440311, y: 0.0674487, z: -0.1886608, w: 0.979393}
+        inSlope: {x: 1.6069521, y: -0.1672657, z: -0.85607255, w: -0.19520539}
+        outSlope: {x: 1.6159672, y: -0.16825877, z: -0.8600445, w: -0.19669512}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.86
+        value: {x: 0.20156558, y: 0.036168143, z: -0.24731186, w: 0.9470481}
+        inSlope: {x: 2.9052267, y: -0.9338672, z: -1.0187417, w: -0.8473785}
+        outSlope: {x: 2.8989172, y: -0.9326007, z: -1.0158345, w: -0.84723824}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.93
+        value: {x: 0.36594915, y: -0.012707725, z: -0.2981427, w: 0.8814934}
+        inSlope: {x: 1.3602644, y: -0.6273395, z: -0.86256516, w: -0.8651197}
+        outSlope: {x: 1.3581334, y: -0.62542254, z: -0.862138, w: -0.8642667}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2
+        value: {x: 0.3855186, y: -0.026392922, z: -0.3450636, w: 0.8553421}
+        inSlope: {x: -0.2367154, y: -0.08919403, z: -0.6760865, w: -0.16774437}
+        outSlope: {x: -0.23773062, y: -0.08952151, z: -0.6751366, w: -0.16918534}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: 0.3268102, y: -0.0146627575, z: -0.40566963, w: 0.85347074}
+        inSlope: {x: -0.55592746, y: 0.10511041, z: -0.41814914, w: 0.01604739}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_tail1_jnt/yarihorse:horse_tail2_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.084148735, y: 0.0009775124, z: -0.40762463, w: 0.90926355}
+        inSlope: {x: 0, y: 0, z: 0, w: 0}
+        outSlope: {x: -0.3145635, y: 0.07815659, z: -0.32559037, w: -0.17523766}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.2
+        value: {x: -0.18199609, y: 0.045943305, z: -0.42717493, w: 0.8844706}
+        inSlope: {x: -0.70758164, y: 0.26986003, z: 0.10371208, w: -0.10967255}
+        outSlope: {x: -0.70803803, y: 0.269874, z: 0.10384247, w: -0.1097098}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.52
+        value: {x: -0.3894325, y: 0.10654932, z: -0.29814267, w: 0.86492795}
+        inSlope: {x: -0.45569614, y: -0.0691507, z: 0.50822276, w: -0.021792948}
+        outSlope: {x: -0.45554963, y: -0.06907751, z: 0.50770366, w: -0.020861618}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.66
+        value: {x: -0.42465752, y: 0.09286411, z: -0.22776155, w: 0.8713019}
+        inSlope: {x: 0.09068418, y: -0.2517231, z: 0.45650756, w: 0.1907348}
+        outSlope: {x: 0.092812955, y: -0.25193608, z: 0.45714638, w: 0.19116063}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.8
+        value: {x: -0.2759295, y: 0.04007819, z: -0.16520041, w: 0.9460261}
+        inSlope: {x: 1.932255, y: -0.33743152, z: 0.34293962, w: 0.6381955}
+        outSlope: {x: 1.9326813, y: -0.33676636, z: 0.34272683, w: 0.63776994}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.9
+        value: {x: -0.06457927, y: 0.0068426193, z: -0.11045944, w: 0.99175674}
+        inSlope: {x: 1.801849, y: -0.15297444, z: 0.48942882, w: 0.17285353}
+        outSlope: {x: 1.8015499, y: -0.15239228, z: 0.48957753, w: 0.17285343}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1
+        value: {x: 0.041095894, y: 0.0048875855, z: -0.055718474, w: 0.99758846}
+        inSlope: {x: 0.1988932, y: 0.008735804, z: 0.51811326, w: 0.02086162}
+        outSlope: {x: 0.19741173, y: 0.008847564, z: 0.5182452, w: 0.020632377}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.13
+        value: {x: 0.033268098, y: 0.014662757, z: 0.00684262, w: 0.9993155}
+        inSlope: {x: -0.12170237, y: 0.004541989, z: 0.32708767, w: 0.0018339892}
+        outSlope: {x: -0.12149304, y: 0.0043731667, z: 0.32707438, w: 0.0018140542}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.36
+        value: {x: -0.04500978, y: 0.016617794, z: 0.04594331, w: 0.9977912}
+        inSlope: {x: -0.8934055, y: -0.050291415, z: -0.11629383, w: -0.03394873}
+        outSlope: {x: -0.8953114, y: -0.05064066, z: -0.11697411, w: -0.03427267}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.6
+        value: {x: -0.30724072, y: 0.022482892, z: -0.051808413, w: 0.9499545}
+        inSlope: {x: -1.1308739, y: 0.25066546, z: -0.7322989, w: -0.41127202}
+        outSlope: {x: -1.1305445, y: 0.2513356, z: -0.7325702, w: -0.4117903}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.83
+        value: {x: -0.47553813, y: 0.09872924, z: -0.20234606, w: 0.8503952}
+        inSlope: {x: -0.12711337, y: 0.3315184, z: -0.7056671, w: -0.2775503}
+        outSlope: {x: -0.12644711, y: 0.3314447, z: -0.7050385, w: -0.27758762}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.9
+        value: {x: -0.4481409, y: 0.11045942, z: -0.2512219, w: 0.8507973}
+        inSlope: {x: 1.4019878, y: -0.17285363, z: -0.9204669, w: 0.48961005}
+        outSlope: {x: 1.4086549, y: -0.17409505, z: -0.9228776, w: 0.4907444}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.96
+        value: {x: -0.27984345, y: 0.07135876, z: -0.31378302, w: 0.9045086}
+        inSlope: {x: 2.8649936, y: -0.8614104, z: -0.9894361, w: 0.61094695}
+        outSlope: {x: 2.868689, y: -0.8638424, z: -0.99199253, w: 0.61137396}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.03
+        value: {x: -0.107632086, y: 0.012707725, z: -0.36265886, w: 0.92559844}
+        inSlope: {x: 1.5335438, y: -0.6500106, z: -0.6616122, w: -0.07152564}
+        outSlope: {x: 1.5355661, y: -0.6511193, z: -0.663599, w: -0.07549929}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.09
+        value: {x: -0.08023484, y: -0.0009775199, z: -0.39589447, w: 0.9147836}
+        inSlope: {x: -0.12169293, y: 0.006457176, z: -0.43859127, w: -0.19967575}
+        outSlope: {x: -0.121257596, y: 0.006612357, z: -0.438837, w: -0.20116466}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.13
+        value: {x: -0.084148735, y: 0.0009775124, z: -0.40762463, w: 0.90926355}
+        inSlope: {x: -0.18700863, y: 0.0065192254, z: -0.3799777, w: -0.18775369}
+        outSlope: {x: 0, y: 0, z: 0, w: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_tail1_jnt/yarihorse:horse_tail2_jnt/yarihorse:horse_tail3_jnt
+  m_CompressedRotationCurves: []
+  m_EulerCurves: []
+  m_PositionCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.03796513, y: 0.3309922, z: -0.1614422}
+        inSlope: {x: -8.054073E-16, y: -0.0032864292, z: -5.2041704E-15}
+        outSlope: {x: -8.054073E-16, y: -0.0032864292, z: -5.2041704E-15}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.3
+        value: {x: -0.03722171, y: 0.3254193, z: -0.1563242}
+        inSlope: {x: 0.0069035264, y: -0.024619399, z: 0.047529507}
+        outSlope: {x: 0.0069035264, y: -0.024619399, z: 0.047529507}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.59999996
+        value: {x: -0.03669043, y: 0.3233407, z: -0.1526666}
+        inSlope: {x: -0.0075057265, y: 0.017563716, z: -0.0516781}
+        outSlope: {x: -0.0075057265, y: 0.017563716, z: -0.0516781}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.8333333
+        value: {x: -0.03796513, y: 0.3296535, z: -0.1614422}
+        inSlope: {x: 1.330196E-07, y: 0.02937148, z: 2.1285541E-06}
+        outSlope: {x: 1.330196E-07, y: 0.02937148, z: 2.1285541E-06}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.5
+        value: {x: -0.03796513, y: 0.3245606, z: -0.1614422}
+        inSlope: {x: -1.053226E-15, y: -0.022973053, z: -2.230361E-15}
+        outSlope: {x: -1.053226E-15, y: -0.022973053, z: -2.230361E-15}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -0.03796513, y: 0.3309922, z: -0.1614422}
+        inSlope: {x: -1.053226E-15, y: 0.003758161, z: -2.230361E-15}
+        outSlope: {x: -1.053226E-15, y: 0.003758161, z: -2.230361E-15}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.0272126, y: -0.005435493, z: -0.002099621}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 0.0272126, y: -0.005435493, z: -0.002099621}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.1243397, y: 0, z: 0}
+        inSlope: {x: 0.0007199495, y: -0, z: -0}
+        outSlope: {x: 0.0007199495, y: -0, z: -0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.36666667
+        value: {x: -0.1263589, y: 0, z: 0}
+        inSlope: {x: -0.014913464, y: -0, z: -0}
+        outSlope: {x: -0.014913464, y: -0, z: -0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.6666666
+        value: {x: -0.1251113, y: 0, z: 0}
+        inSlope: {x: 0.019337507, y: -0, z: -0}
+        outSlope: {x: 0.019337507, y: -0, z: -0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.1666667
+        value: {x: -0.1247932, y: 0, z: 0}
+        inSlope: {x: 0.0035203684, y: -0, z: -0}
+        outSlope: {x: 0.0035203684, y: -0, z: -0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.9333334
+        value: {x: -0.1236057, y: 0, z: 0}
+        inSlope: {x: -0.0057668504, y: -0, z: -0}
+        outSlope: {x: -0.0057668504, y: -0, z: -0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -0.1243397, y: 0, z: 0}
+        inSlope: {x: -0.00082473736, y: -0, z: -0}
+        outSlope: {x: -0.00082473736, y: -0, z: -0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_lf_upLeg_jnt/yarihorse:horse_lf_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.1390591, y: 0, z: 0}
+        inSlope: {x: 0.00080955867, y: -0, z: -0}
+        outSlope: {x: 0.00080955867, y: -0, z: -0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.36666667
+        value: {x: -0.1413173, y: 0, z: 0}
+        inSlope: {x: -0.016680742, y: -0, z: -0}
+        outSlope: {x: -0.016680742, y: -0, z: -0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.6666666
+        value: {x: -0.139922, y: 0, z: 0}
+        inSlope: {x: 0.021628436, y: -0, z: -0}
+        outSlope: {x: 0.021628436, y: -0, z: -0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.1666667
+        value: {x: -0.1395662, y: 0, z: 0}
+        inSlope: {x: 0.0039402605, y: -0, z: -0}
+        outSlope: {x: 0.0039402605, y: -0, z: -0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.9333334
+        value: {x: -0.1382382, y: 0, z: 0}
+        inSlope: {x: -0.0064450325, y: -0, z: -0}
+        outSlope: {x: -0.0064450325, y: -0, z: -0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -0.1390591, y: 0, z: 0}
+        inSlope: {x: -0.0009230213, y: -0, z: -0}
+        outSlope: {x: -0.0009230213, y: -0, z: -0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_lf_upLeg_jnt/yarihorse:horse_lf_knee_jnt/yarihorse:horse_lf_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.105641, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 0.105641, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_rt_upLeg_jnt/yarihorse:horse_rt_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.1181464, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 0.1181464, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_rt_upLeg_jnt/yarihorse:horse_rt_knee_jnt/yarihorse:horse_rt_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.04795072, y: 0.1548977, z: -0.03245592}
+        inSlope: {x: -0.014136872, y: 0.000880999, z: 0.0032999201}
+        outSlope: {x: -0.014136872, y: 0.000880999, z: 0.0032999201}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.3
+        value: {x: 0.04671897, y: 0.1559841, z: -0.02686181}
+        inSlope: {x: 0.011969331, y: 0.0051869233, z: 0.024709271}
+        outSlope: {x: 0.011969331, y: 0.0051869233, z: 0.024709271}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.5
+        value: {x: 0.05019503, y: 0.1539722, z: -0.02382303}
+        inSlope: {x: 0.019533029, y: -0.025556127, z: 0.0016282162}
+        outSlope: {x: 0.019533029, y: -0.025556127, z: 0.0016282162}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.76666665
+        value: {x: 0.05299279, y: 0.1548255, z: -0.02394553}
+        inSlope: {x: -0.0032854157, y: 0.023675026, z: -0.0010533488}
+        outSlope: {x: -0.0032854157, y: 0.023675026, z: -0.0010533488}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.0333334
+        value: {x: 0.04949245, y: 0.1590984, z: -0.02452021}
+        inSlope: {x: -0.019570045, y: 0.0015199351, z: -0.0066860397}
+        outSlope: {x: -0.019570045, y: 0.0015199351, z: -0.0066860397}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.3666667
+        value: {x: 0.04531711, y: 0.1551614, z: -0.03026264}
+        inSlope: {x: -0.0031844073, y: -0.0054180874, z: -0.018610982}
+        outSlope: {x: -0.0031844073, y: -0.0054180874, z: -0.018610982}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.6
+        value: {x: 0.04580734, y: 0.1550309, z: -0.03245592}
+        inSlope: {x: 0.0070926338, y: -0.0004392653, z: -5.322188E-07}
+        outSlope: {x: 0.0070926338, y: -0.0004392653, z: -5.322188E-07}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1000001
+        value: {x: 0.04839286, y: 0.1548702, z: -0.03245592}
+        inSlope: {x: -0.011481129, y: 0.00071480416, z: -2.7879314E-16}
+        outSlope: {x: -0.011481129, y: 0.00071480416, z: -2.7879314E-16}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 0.04795072, y: 0.1548977, z: -0.03245592}
+        inSlope: {x: -0.013263939, y: 0.0008246948, z: -2.7879512E-16}
+        outSlope: {x: -0.013263939, y: 0.0008246948, z: -2.7879512E-16}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.02141069, y: 0.03543543, z: 0.273456}
+        inSlope: {x: -0.0032723397, y: 0.014164078, z: -0.00042076616}
+        outSlope: {x: -0.0032723397, y: 0.014164078, z: -0.00042076616}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.2
+        value: {x: -0.02445724, y: 0.03736276, z: 0.2733205}
+        inSlope: {x: -0.025339043, y: -6.0626702E-05, z: 0.0032802988}
+        outSlope: {x: -0.025339043, y: -6.0626702E-05, z: 0.0032802988}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.5
+        value: {x: -0.0298717, y: 0.03313803, z: 0.271571}
+        inSlope: {x: 0.0015007957, y: -0.02108021, z: -0.024309773}
+        outSlope: {x: 0.0015007957, y: -0.02108021, z: -0.024309773}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.7333333
+        value: {x: -0.02980117, y: 0.03029451, z: 0.2717305}
+        inSlope: {x: -0.0025774532, y: 0.0013254862, z: 0.026785497}
+        outSlope: {x: -0.0025774532, y: 0.0013254862, z: 0.026785497}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.99999994
+        value: {x: -0.02997218, y: 0.03351089, z: 0.2765519}
+        inSlope: {x: 0.002728453, y: 0.0189813, z: 0.0070912126}
+        outSlope: {x: 0.002728453, y: 0.0189813, z: 0.0070912126}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.2666667
+        value: {x: -0.02574889, y: 0.03758295, z: 0.2741945}
+        inSlope: {x: 0.022576006, y: 0.0071051186, z: -0.013258169}
+        outSlope: {x: 0.022576006, y: 0.0071051186, z: -0.013258169}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 1.5666667
+        value: {x: -0.02141069, y: 0.03779611, z: 0.273456}
+        inSlope: {x: 0.0011290432, y: -0.0056839143, z: 0.00014884143}
+        outSlope: {x: 0.0011290432, y: -0.0056839143, z: 0.00014884143}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1000001
+        value: {x: -0.02141069, y: 0.03499244, z: 0.273456}
+        inSlope: {x: -1.858621E-16, y: 0.011503783, z: 1.4868968E-15}
+        outSlope: {x: -1.858621E-16, y: 0.011503783, z: 1.4868968E-15}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -0.02141069, y: 0.03543543, z: 0.273456}
+        inSlope: {x: -1.8586342E-16, y: 0.013290085, z: 1.4869074E-15}
+        outSlope: {x: -1.8586342E-16, y: 0.013290085, z: 1.4869074E-15}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.08080073, y: -0.04231158, z: 6.938894E-18}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 0.08080073, y: -0.04231158, z: 6.938894E-18}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.08703398, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -0.08703398, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1/yarihorse:horsefront_lf_upLeg_jnt/yarihorse:horsefront_lf_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.0950178, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -0.0950178, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1/yarihorse:horsefront_lf_upLeg_jnt/yarihorse:horsefront_lf_knee_jnt/yarihorse:horsefront_lf_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.08080073, y: -0.04231158, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 0.08080073, y: -0.04231158, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.08703366, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 0.08703366, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt/yarihorse:horsefront_rt_upLeg_jnt/yarihorse:horsefront_rt_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 0.09501852, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 0.09501852, y: 0, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt/yarihorse:horsefront_rt_upLeg_jnt/yarihorse:horsefront_rt_knee_jnt/yarihorse:horsefront_rt_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.06966813, y: 2.037237E-11, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -0.06966813, y: 2.037237E-11, z: 0}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_spine_mid_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.1337511, y: -0.02851256, z: -4.248703E-10}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -0.1337511, y: -0.02851256, z: -4.248703E-10}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_spine_mid_jnt/yarihorse:horsefront_neck_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -2.775558E-17, y: 0.02021253, z: -6.152432E-10}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -2.775558E-17, y: 0.02021253, z: -6.152432E-10}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_spine_mid_jnt/yarihorse:horsefront_neck_jnt/yarihorse:horsefront_head_a_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -0.115231, y: -0.1851414, z: -2.081668E-17}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -0.115231, y: -0.1851414, z: -2.081668E-17}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_tail1_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -4.163336E-17, y: -0.1088671, z: -0.03749868}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -4.163336E-17, y: -0.1088671, z: -0.03749868}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_tail1_jnt/yarihorse:horse_tail2_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: -2.775558E-17, y: -0.08830335, z: 0.003628905}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: -2.775558E-17, y: -0.08830335, z: 0.003628905}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_tail1_jnt/yarihorse:horse_tail2_jnt/yarihorse:horse_tail3_jnt
+  m_ScaleCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_lf_upLeg_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_lf_upLeg_jnt/yarihorse:horse_lf_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_lf_upLeg_jnt/yarihorse:horse_lf_knee_jnt/yarihorse:horse_lf_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_lf_upLeg_jnt/yarihorse:horse_lf_knee_jnt/yarihorse:horse_lf_ankle_jnt/yarihorse:horse_lf_ball_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_rt_upLeg_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_rt_upLeg_jnt/yarihorse:horse_rt_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_rt_upLeg_jnt/yarihorse:horse_rt_knee_jnt/yarihorse:horse_rt_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_hip_jnt/yarihorse:horse_rt_upLeg_jnt/yarihorse:horse_rt_knee_jnt/yarihorse:horse_rt_ankle_jnt/yarihorse:horse_rt_ball_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1/yarihorse:horsefront_lf_upLeg_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1/yarihorse:horsefront_lf_upLeg_jnt/yarihorse:horsefront_lf_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1/yarihorse:horsefront_lf_upLeg_jnt/yarihorse:horsefront_lf_knee_jnt/yarihorse:horsefront_lf_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_lf_shoulder_jnt1/yarihorse:horsefront_lf_upLeg_jnt/yarihorse:horsefront_lf_knee_jnt/yarihorse:horsefront_lf_ankle_jnt/yarihorse:horsefront_lf_ball_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt/yarihorse:horsefront_rt_upLeg_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt/yarihorse:horsefront_rt_upLeg_jnt/yarihorse:horsefront_rt_knee_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt/yarihorse:horsefront_rt_upLeg_jnt/yarihorse:horsefront_rt_knee_jnt/yarihorse:horsefront_rt_ankle_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_rt_shoulder_jnt/yarihorse:horsefront_rt_upLeg_jnt/yarihorse:horsefront_rt_knee_jnt/yarihorse:horsefront_rt_ankle_jnt/yarihorse:horsefront_rt_ball_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_spine_mid_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_spine_mid_jnt/yarihorse:horsefront_neck_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_midsection_jnt/yarihorse:horsefront_spine_low_jnt/yarihorse:horsefront_spine_mid_jnt/yarihorse:horsefront_neck_jnt/yarihorse:horsefront_head_a_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_tail1_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_tail1_jnt/yarihorse:horse_tail2_jnt
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 2.1333334
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: yarihorse:skeleton_root_joint/yarihorse:horse_Skeleton_grp/yarihorse:horse_spine_low_jnt/yarihorse:horse_tail1_jnt/yarihorse:horse_tail2_jnt/yarihorse:horse_tail3_jnt
+  m_FloatCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 2
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 30
+        tangentMode: 0
+      - serializedVersion: 2
+        time: 0.93333334
+        value: 28
+        inSlope: 30
+        outSlope: 0
+        tangentMode: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: animFrame
+    path:
+    classID: 114
+    script: {fileID: 11500000, guid: bd6245a8adae9bb55440fcfe8cafc69a, type: 3}
+  m_PPtrCurves: []
+  m_SampleRate: 30
+  m_WrapMode: 0
+  m_Bounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_ClipBindingConstant:
+    genericBindings: []
+    pptrCurveMapping: []
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_AdditiveReferencePoseClip: {fileID: 0}
+    m_AdditiveReferencePoseTime: 0
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_HasAdditiveReferencePose: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_HasGenericRootTransform: 0
+  m_HasMotionFloatCurves: 0
+  m_GenerateMotionCurves: 0
+  m_Events: []

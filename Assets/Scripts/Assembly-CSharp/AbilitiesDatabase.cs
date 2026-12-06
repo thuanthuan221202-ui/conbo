@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -34,11 +35,11 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 
 		public void Initialize(OnAbilityActivateFunc activateFunc, OnAbilityExecuteFunc execFunc, OnBuildStoreDataFunc storeBuildDataFunc)
 		{
-			OnActivate = delegate(Character executor)
+			OnActivate = (Character executor) =>
 			{
 				activateFunc(executor);
 			};
-			OnExecute = delegate(Character executor)
+			OnExecute = (Character executor) =>
 			{
 				execFunc(executor);
 			};
@@ -47,7 +48,7 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 
 		public void Initialize(OnAbilityExecuteFunc execFunc, OnBuildStoreDataFunc storeBuildDataFunc)
 		{
-			OnExecute = delegate(Character executor)
+			OnExecute = (Character executor) =>
 			{
 				execFunc(executor);
 			};
@@ -71,10 +72,10 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 			: base(strID)
 		{
 			mAbilityHandler.schema = base.schema;
-			Initialize(delegate(Character executor)
+			Initialize((Character executor) =>
 			{
 				mAbilityHandler.Activate(executor);
-			}, delegate(Character executor)
+			}, (Character executor) =>
 			{
 				mAbilityHandler.Execute(executor);
 			}, onBuildStoreData);
@@ -86,7 +87,7 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 		public AbilityDataComponent(string strID, OnBuildStoreDataFunc onBuildStoreData)
 			: base(strID)
 		{
-			Initialize(delegate(Character executor)
+			Initialize((Character executor) =>
 			{
 				AttachAbilityHandler(base.schema, executor);
 			}, onBuildStoreData);
@@ -99,9 +100,9 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 			{
 				gameObject = abSchema.rightToLeftPrefab;
 			}
-			GameObject gameObject2 = ((!(gameObject != null)) ? new GameObject(abSchema.id + "_handler") : GameObjectPool.DefaultObjectPool.Acquire(gameObject));
+			GameObject gameObject2 = ((gameObject != null) ? GameObjectPool.DefaultObjectPool.Acquire(gameObject) : new GameObject(abSchema.id + "_handler"));
 			T val = gameObject2.GetComponent<T>();
-			if ((Object)val == (Object)null)
+			if (val == null)
 			{
 				val = gameObject2.AddComponent<T>();
 			}
@@ -112,6 +113,10 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 	public delegate void OnAbilityActivateFunc(Character executor);
 
 	public delegate void OnAbilityExecuteFunc(Character executor);
+
+	private const string kZombieMultiplayerExplosiveCartAbility = "ExplosiveCart";
+
+	private const string kZombieMultiplayerSummonTornadoAbility = "SummonTornado";
 
 	private List<AbilityData> mData;
 
@@ -147,8 +152,7 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 	{
 		get
 		{
-			HeroSchema heroSchema = Singleton<HeroesDatabase>.Instance[Singleton<Profile>.Instance.heroID];
-			return heroSchema.Abilities;
+			return GetAbilitiesForHeroInCurrentMode(Singleton<Profile>.Instance.heroID);
 		}
 	}
 
@@ -176,9 +180,24 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 		if (DataBundleRuntime.Instance != null && DataBundleRuntime.Instance.Initialized)
 		{
 			mData.Add(new AbilityDataHandler<KatanaSlashHandler>("KatanaSlash", StoreAvailability_Abilities.GetAbilityUpgrade_DamageOnly));
+			mData.Add(new AbilityDataHandler<KatanaSlashHandler>("LifeSteal", StoreAvailability_Abilities.GetAbilityUpgrade_DamageOnly));
+			mData.Add(new AbilityDataHandler<GraveHandsHandler>("GraveHands", StoreAvailability_Abilities.GetAbilityUpgrade_SummonLightning));
+			mData.Add(new AbilityDataHandler<NightOfTheDeadHandler>("NightOfTheDead", StoreAvailability_Abilities.GetAbilityUpgrade_NightOfTheDead));
 			mData.Add(new AbilityDataHandler<SummonLightningHandler>("SummonLightning", StoreAvailability_Abilities.GetAbilityUpgrade_SummonLightning));
 			mData.Add(new AbilityDataComponent<LethargyHandler>("Lethargy", StoreAvailability_Abilities.GetAbilityUpgrade_Lethargy));
+			if (HasAbilitySchemaRecord("LethargyZM"))
+			{
+				mData.Add(new AbilityDataComponent<LethargyHandler>("LethargyZM", StoreAvailability_Abilities.GetAbilityUpgrade_Lethargy));
+			}
 			mData.Add(new AbilityDataHandler<DivineInterventionHandler>("DivineIntervention", StoreAvailability_Abilities.GetAbilityUpgrade_DivineIntervention));
+			if (HasAbilitySchemaRecord("DivineInterventionZM"))
+			{
+				mData.Add(new AbilityDataHandler<DivineInterventionHandler>("DivineInterventionZM", StoreAvailability_Abilities.GetAbilityUpgrade_DivineIntervention));
+			}
+			if (HasAbilitySchemaRecord("DragonAttack"))
+			{
+				mData.Add(new AbilityDataComponent<DragonAttackHandler>("DragonAttack", StoreAvailability_Abilities.GetAbilityUpgrade_DamageOnly));
+			}
 			mData.Add(new AbilityDataComponent<SummonTornadoHandler>("SummonTornado", StoreAvailability_Abilities.GetAbilityUpgrade_DamageOnly));
 			mData.Add(new AbilityDataComponent<TroopTrampleHandler>("GiantWave", StoreAvailability_Abilities.GetAbilityUpgrade_DamageOnly));
 			mData.Add(new AbilityDataComponent<DivineWindHandler>("DivineWind", StoreAvailability_Abilities.GetAbilityUpgrade_DamageOnly));
@@ -203,6 +222,11 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 			CacheSimpleIDList();
 			mGlobalIDs = DataBundleRuntime.Instance.GetRecordKeys(typeof(AbilitiesListSchema), "AbilitiesGlobal", false);
 		}
+	}
+
+	private static bool HasAbilitySchemaRecord(string abilityID)
+	{
+		return DataBundleRuntime.Instance != null && DataBundleRuntime.Instance.GetRecordKeys(typeof(AbilitySchema), UdamanTableName, false).Contains(abilityID);
 	}
 
 	private void OnExecute_GraveHands(Character activator)
@@ -231,7 +255,8 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 	public bool Contains(string id)
 	{
 		string[] array = mAllIDs;
-		foreach (string strA in array)
+		string[] array2 = array;
+		foreach (string strA in array2)
 		{
 			if (string.Compare(strA, id, true) == 0)
 			{
@@ -302,16 +327,123 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 		return -1;
 	}
 
+	public AbilitySchema[] GetAbilitiesForHeroInCurrentMode(string heroId)
+	{
+		return GetAbilitiesForHero(heroId, ModeAvailabilityRules.IsMultiplayerContext());
+	}
+
+	public bool CanHeroUseAbilityForMultiplayer(string heroId, string abilityId)
+	{
+		return CanHeroUseAbility(heroId, abilityId, true);
+	}
+
+	public AbilitySchema[] GetAbilitiesForHero(string heroId, bool includeZombieMultiplayerAbilities)
+	{
+		HeroSchema heroSchema = ResolveHeroSchemaForAbilityLookup(heroId);
+		if (heroSchema == null || heroSchema.Abilities == null)
+		{
+			return new AbilitySchema[0];
+		}
+		if (!ShouldIncludeZombieMultiplayerAbilities(heroId, includeZombieMultiplayerAbilities))
+		{
+			return heroSchema.Abilities;
+		}
+		List<AbilitySchema> list = new List<AbilitySchema>(heroSchema.Abilities);
+		AddAbilityIfMissing(list, "ExplosiveCart");
+		AddAbilityIfMissing(list, "SummonTornado");
+		return list.ToArray();
+	}
+
+	private bool CanHeroUseAbility(string heroId, string abilityId, bool includeZombieMultiplayerAbilities)
+	{
+		if (string.IsNullOrEmpty(heroId) || string.IsNullOrEmpty(abilityId))
+		{
+			return false;
+		}
+		HeroSchema heroSchema = ResolveHeroSchemaForAbilityLookup(heroId);
+		if (heroSchema == null || heroSchema.Abilities == null)
+		{
+			return false;
+		}
+		if (HasAbility(heroSchema.Abilities, abilityId))
+		{
+			return true;
+		}
+		return ShouldIncludeZombieMultiplayerAbilities(heroId, includeZombieMultiplayerAbilities) && IsZombieMultiplayerAbility(abilityId) && this[abilityId] != null;
+	}
+
+	private HeroSchema ResolveHeroSchemaForAbilityLookup(string heroId)
+	{
+		if (string.IsNullOrEmpty(heroId) || !Singleton<HeroesDatabase>.Exists)
+		{
+			return null;
+		}
+		if (ModeAvailabilityRules.IsZombieExclusiveHeroId(heroId))
+		{
+			HeroSchema heroSchema = Singleton<HeroesDatabase>.Instance["HeroZombie"];
+			if (heroSchema != null)
+			{
+				return heroSchema;
+			}
+		}
+		HeroSchema heroSchema2 = Singleton<HeroesDatabase>.Instance[heroId];
+		if (heroSchema2 != null)
+		{
+			return heroSchema2;
+		}
+		return Singleton<HeroesDatabase>.Instance.ResolveSchemaForLoadout(heroId);
+	}
+
+	private bool ShouldIncludeZombieMultiplayerAbilities(string heroId, bool includeZombieMultiplayerAbilities)
+	{
+		return includeZombieMultiplayerAbilities && ModeAvailabilityRules.IsZombieExclusiveHeroId(heroId);
+	}
+
+	private bool IsZombieMultiplayerAbility(string abilityId)
+	{
+		return string.Equals(abilityId, "ExplosiveCart", StringComparison.OrdinalIgnoreCase) || string.Equals(abilityId, "SummonTornado", StringComparison.OrdinalIgnoreCase);
+	}
+
+	private bool HasAbility(IEnumerable<AbilitySchema> abilities, string abilityId)
+	{
+		if (abilities == null || string.IsNullOrEmpty(abilityId))
+		{
+			return false;
+		}
+		foreach (AbilitySchema ability in abilities)
+		{
+			if (ability != null && string.Equals(ability.id, abilityId, StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void AddAbilityIfMissing(List<AbilitySchema> abilities, string abilityId)
+	{
+		if (abilities != null && !HasAbility(abilities, abilityId))
+		{
+			AbilitySchema abilitySchema = this[abilityId];
+			if (abilitySchema != null)
+			{
+				abilities.Add(abilitySchema);
+			}
+		}
+	}
+
 	public List<HeroSchema> HeroesUsingAbility(string abilityID)
 	{
 		string text = abilityID + ": ";
 		List<HeroSchema> list = new List<HeroSchema>();
 		string[] array = Singleton<HeroesDatabase>.Instance.AllIDs;
-		foreach (string text2 in array)
+		string[] array2 = array;
+		foreach (string text2 in array2)
 		{
 			HeroSchema heroSchema = Singleton<HeroesDatabase>.Instance[text2];
 			AbilitySchema[] abilities = heroSchema.Abilities;
-			foreach (AbilitySchema abilitySchema in abilities)
+			AbilitySchema[] array3 = abilities;
+			foreach (AbilitySchema abilitySchema in array3)
 			{
 				if (abilityID == abilitySchema.id)
 				{
@@ -322,6 +454,23 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 			}
 		}
 		return list;
+	}
+
+	public bool IsAbilityAvailableForCurrentMode(string abilityID)
+	{
+		if (string.IsNullOrEmpty(abilityID) || !Singleton<HeroesDatabase>.Exists)
+		{
+			return false;
+		}
+		List<HeroSchema> list = HeroesUsingAbility(abilityID);
+		foreach (HeroSchema item in list)
+		{
+			if (item != null && Singleton<HeroesDatabase>.Instance.IsHeroAvailableForCurrentMode(item))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void CacheSimpleIDList()

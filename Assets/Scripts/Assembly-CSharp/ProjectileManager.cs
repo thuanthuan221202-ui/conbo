@@ -132,11 +132,11 @@ public class ProjectileManager : WeakGlobalInstance<ProjectileManager>
 		return targetPos;
 	}
 
-	public bool IsProjectileInRange(GameRange range, bool bIsEnemy)
+	public bool IsProjectileInRange(GameRange range, int ownerId)
 	{
 		foreach (Projectile projectile in projectiles)
 		{
-			if (bIsEnemy != projectile.shooter.isEnemy)
+			if (projectile != null && projectile.shooter != null && projectile.shooter.ownerId != ownerId && !(projectile.transform == null))
 			{
 				float z = projectile.transform.position.z;
 				if (range.Contains(z))

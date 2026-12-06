@@ -13,6 +13,14 @@ public class GluiElement_CollectionItem : GluiElement_DataAdaptor<DataAdaptor_Co
 		}
 	}
 
+	public void RefreshCollectionStatus()
+	{
+		if (adaptor != null)
+		{
+			adaptor.RefreshCollectionStatus();
+		}
+	}
+
 	private void UpdateItemTimer()
 	{
 		if (!adaptor.UpdateTimer())

@@ -117,7 +117,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			return;
 		}
 		string[] ids = Singleton<EnemiesDatabase>.Instance.allIDs;
-		if (cachedEnemyIds != null && cachedEnemyIds.Count >= ids.Length)
+		if (cachedEnemyIds != null && cachedEnemyIds.Count == ids.Length)
 		{
 			return;
 		}
@@ -497,24 +497,28 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		}
 	}
 
-	private static readonly string[] kEnemyHeroIds = new string[6]
+	private static readonly string[] kEnemyHeroIds = new string[8]
 	{
 		string.Empty,
 		"HeroBalanced",
 		"HeroAttack",
 		"HeroDefense",
 		"HeroAbility",
-		"HeroLeadership"
+		"HeroLeadership",
+		"HeroZombie",
+		"HeroGhost_Bonus"
 	};
 
-	private static readonly string[] kEnemyHeroNames = new string[6]
+	private static readonly string[] kEnemyHeroNames = new string[8]
 	{
 		"Không",
 		"Samurai",
 		"Kunoichi",
 		"Ronin",
 		"Pháp Sư",
-		"Daimyo"
+		"Daimyo",
+		"Zombie",
+		"Hồn Ma"
 	};
 
 	private static readonly string[] kEnemyCharmIds = new string[10]
@@ -743,14 +747,14 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		settingsScrollPos = GUI.BeginScrollView(sViewRect, settingsScrollPos, new Rect(0f, 0f, innerW, contentH), false, true, GUIStyle.none, vScrollBarStyle);
 		float cyRight = 2f;
 
-		// Enemy Commander Hero selector (2 rows x 3 buttons)
+		// Enemy Commander Hero selector (2 rows x 4 buttons)
 		GUI.Label(new Rect(0f, cyRight, innerW, labelH), "Chủ Tướng Đội Địch:", sectionStyle);
 		cyRight += labelH + 2f;
-		float hw = (innerW - 8f) / 3f;
+		float hw = (innerW - 12f) / 4f;
 		for (int i = 0; i < kEnemyHeroIds.Length; i++)
 		{
-			int hr = i / 3;
-			int hc = i % 3;
+			int hr = i / 4;
+			int hc = i % 4;
 			bool sel = CustomWaveConfig.SelectedEnemyHeroId == kEnemyHeroIds[i];
 			Rect bRect = new Rect(hc * (hw + 4f), cyRight + hr * (rowBtnH + smallGap), hw, rowBtnH);
 			if (GUI.Button(bRect, kEnemyHeroNames[i], sel ? activeBtnStyle : btnStyle) && dragTotalMoved <= 12f)

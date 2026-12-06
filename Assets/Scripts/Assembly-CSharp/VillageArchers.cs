@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -25,17 +26,26 @@ public class VillageArchers
 
 	private int mArcherLevel;
 
-	private bool mAgainstPlayer;
+	private int mOwnerId;
 
 	public VillageArchers()
 	{
-		mArcherLevel = Singleton<Profile>.Instance.archerLevel;
-		if ((Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking) || CustomWaveConfig.IsCustomReverseActive)
+		if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
 		{
-			if (Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
+			mArcherLevel = ((WeakGlobalInstance<WaveManager>.Instance != null) ? WeakGlobalInstance<WaveManager>.Instance.villageArchersLevel : 0);
+			mOwnerId = 1;
+		}
+		else
+		{
+			mArcherLevel = Singleton<Profile>.Instance.archerLevel;
+			if ((Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking) || CustomWaveConfig.IsCustomReverseActive)
 			{
-				mArcherLevel = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.archerLevel;
+				if (Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
+				{
+					mArcherLevel = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.archerLevel;
+				}
 			}
+			mOwnerId = (((Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking) || CustomWaveConfig.IsCustomReverseActive) ? 1 : 0);
 		}
 		if (mArcherLevel == 0)
 		{
@@ -46,7 +56,7 @@ public class VillageArchers
 		{
 			if (!string.IsNullOrEmpty(mArcherCharacterRecordName[i]))
 			{
-				mArcherList.Add(new TowerArcher(mArcherCharacterRecordName[i], WeakGlobalMonoBehavior<InGameImpl>.Instance.villageArcher[i].position, mRangedWeaponPrefab[i], mArrowType[i], mDamage[i], mRange[i], mAttackSpeed[i], mAgainstPlayer));
+				mArcherList.Add(new TowerArcher(mArcherCharacterRecordName[i], WeakGlobalMonoBehavior<InGameImpl>.Instance.villageArcher[i].position, mRangedWeaponPrefab[i], mArrowType[i], mDamage[i], mRange[i], mAttackSpeed[i], mOwnerId));
 			}
 		}
 	}
@@ -86,12 +96,81 @@ public class VillageArchers
 		mDamage[1] = data.bowDamage_2;
 		mAttackSpeed[0] = data.attackFrequency_1;
 		mAttackSpeed[1] = data.attackFrequency_2;
-		mArcherCharacterRecordName[0] = data.character_1;
-		mArcherCharacterRecordName[1] = data.character_2;
+		mArcherCharacterRecordName[0] = ResolveVillageArcherCharacterRecord(data.character_1);
+		mArcherCharacterRecordName[1] = ResolveVillageArcherCharacterRecord(data.character_2);
 		mRangedWeaponPrefab[0] = data.rangedWeaponPrefab_1;
 		mRangedWeaponPrefab[1] = data.rangedWeaponPrefab_2;
 		mArrowType[0] = DataBundleRuntime.RecordKey(data.projectile_1);
 		mArrowType[1] = DataBundleRuntime.RecordKey(data.projectile_2);
-		mAgainstPlayer = !string.IsNullOrEmpty(Singleton<Profile>.Instance.playModeSubSection) || CustomWaveConfig.IsCustomReverseActive;
+	}
+
+	private string ResolveVillageArcherCharacterRecord(DataBundleRecordKey characterRecord)
+	{
+		if (DataBundleRecordKey.IsNullOrEmpty(characterRecord) || !ShouldUsePlatinumVillageArchers())
+		{
+			return characterRecord;
+		}
+		string villageArcherHelperId = GetVillageArcherHelperId(characterRecord);
+		if (string.IsNullOrEmpty(villageArcherHelperId) || GetVillageArcherHelperLevel(villageArcherHelperId) < Helper.kPlatinumLevel)
+		{
+			return characterRecord;
+		}
+		string text = characterRecord.ToString() + "_Platinum";
+		DataBundleRecordHandle<CharacterSchema> dataBundleRecordHandle = new DataBundleRecordHandle<CharacterSchema>(text);
+		if (dataBundleRecordHandle.Data != null)
+		{
+			return text;
+		}
+		return characterRecord;
+	}
+
+	private int GetVillageArcherHelperLevel(string helperId)
+	{
+		if (((Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking) || CustomWaveConfig.IsCustomReverseActive) && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null)
+		{
+			return Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetHelperLevel(helperId);
+		}
+		return Singleton<Profile>.Instance.GetHelperLevel(helperId);
+	}
+
+	private static bool ShouldUsePlatinumVillageArchers()
+	{
+		if (!Singleton<Profile>.Exists)
+		{
+			return false;
+		}
+		if (Singleton<Profile>.Instance.inMultiplayerWave || Singleton<Profile>.Instance.inDailyChallenge)
+		{
+			return true;
+		}
+		if (!Singleton<PlayModesManager>.Exists)
+		{
+			return false;
+		}
+		return string.Equals(Singleton<PlayModesManager>.Instance.selectedMode, "classic", StringComparison.OrdinalIgnoreCase);
+	}
+
+	private static string GetVillageArcherHelperId(DataBundleRecordKey characterRecord)
+	{
+		if (DataBundleRecordKey.IsNullOrEmpty(characterRecord) || !Singleton<HelpersDatabase>.Exists)
+		{
+			return null;
+		}
+		string b = characterRecord.ToString();
+		HelperSchema[] allHelpers = Singleton<HelpersDatabase>.Instance.AllHelpers;
+		if (allHelpers == null)
+		{
+			return null;
+		}
+		HelperSchema[] array = allHelpers;
+		HelperSchema[] array2 = array;
+		foreach (HelperSchema helperSchema in array2)
+		{
+			if (helperSchema != null && !DataBundleRecordKey.IsNullOrEmpty(helperSchema.resources) && string.Equals(helperSchema.resources.ToString(), b, StringComparison.OrdinalIgnoreCase))
+			{
+				return helperSchema.id;
+			}
+		}
+		return null;
 	}
 }

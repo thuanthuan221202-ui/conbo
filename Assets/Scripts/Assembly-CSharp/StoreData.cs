@@ -93,6 +93,8 @@ public class StoreData
 
 		public Texture2D secondIcon { get; set; }
 
+		public bool keepUnlockedSortPosition { get; set; }
+
 		public Item(Action execFunc)
 		{
 			mPurchaseFunc = execFunc;

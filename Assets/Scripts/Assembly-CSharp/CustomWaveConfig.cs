@@ -277,23 +277,33 @@ public static class CustomWaveConfig
 		lo.pitLevel = Mathf.Max(1, p.pitLevel);
 		lo.archerLevel = Mathf.Max(1, p.archerLevel);
 
-		// Randomize Enemy Commander abilities: both hero-specific & global abilities from HeroSchema.Abilities,
-		// matching player's equipped ability count and exact levels
+		// Randomize Enemy Commander abilities: both hero-specific & global abilities,
+		// matching player's equipped ability count and synced to player/Zombie Rising upgraded levels
 		lo.abilityIdList.Clear();
 		if (HasEnemyHero && Singleton<HeroesDatabase>.Exists)
 		{
 			List<string> playerAbilities = GetPlayerCombatAbilities();
 			int targetCount = Mathf.Min(playerAbilities.Count, MultiplayerProfileLoadout.kMaxAbilities);
-			HeroSchema hs = Singleton<HeroesDatabase>.Instance[heroId];
-			if (hs != null && hs.Abilities != null && targetCount > 0)
+			if (targetCount > 0)
 			{
 				List<string> pool = new List<string>();
-				for (int i = 0; i < hs.Abilities.Length; i++)
+				AbilitySchema[] heroAbilities = Singleton<AbilitiesDatabase>.Exists
+					? Singleton<AbilitiesDatabase>.Instance.GetAbilitiesForHero(heroId, true)
+					: null;
+				if (heroAbilities == null || heroAbilities.Length == 0)
 				{
-					AbilitySchema ab = hs.Abilities[i];
-					if (ab != null && !string.IsNullOrEmpty(ab.id) && !pool.Contains(ab.id))
+					HeroSchema hs = Singleton<HeroesDatabase>.Instance[heroId];
+					heroAbilities = (hs != null) ? hs.Abilities : null;
+				}
+				if (heroAbilities != null)
+				{
+					for (int i = 0; i < heroAbilities.Length; i++)
 					{
-						pool.Add(ab.id);
+						AbilitySchema ab = heroAbilities[i];
+						if (ab != null && !string.IsNullOrEmpty(ab.id) && !pool.Contains(ab.id))
+						{
+							pool.Add(ab.id);
+						}
 					}
 				}
 				for (int i = pool.Count - 1; i > 0; i--)
@@ -306,8 +316,11 @@ public static class CustomWaveConfig
 				int pickCount = Mathf.Min(targetCount, pool.Count);
 				for (int i = 0; i < pickCount; i++)
 				{
-					lo.abilityIdList.Add(pool[i]);
-					lo.abilityLevel[i] = Mathf.Max(1, p.GetAbilityLevel(playerAbilities[i]));
+					string pickedAb = pool[i];
+					lo.abilityIdList.Add(pickedAb);
+					int ownUpgradedLvl = p.GetAbilityLevel(pickedAb);
+					int playerSlotLvl = p.GetAbilityLevel(playerAbilities[i]);
+					lo.abilityLevel[i] = Mathf.Max(1, Mathf.Max(ownUpgradedLvl, playerSlotLvl));
 				}
 			}
 		}
@@ -331,9 +344,9 @@ public static class CustomWaveConfig
 				{
 					hid = kv.Key.Substring("MonsterAlly_".Length);
 				}
-				if (!string.IsNullOrEmpty(hid) && Singleton<HelpersDatabase>.Instance.Contains(hid) && !helperDeck.Contains(hid))
+				if (!string.IsNullOrEmpty(hid) && !helperDeck.Contains(hid))
 				{
-					HelperSchema hs = Singleton<HelpersDatabase>.Instance[hid];
+					HelperSchema hs = Singleton<HelpersDatabase>.Instance.GetAnyMode(hid);
 					if (hs != null && !hs.isMount)
 					{
 						helperDeck.Add(hid);

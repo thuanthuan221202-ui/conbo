@@ -1,7 +1,10 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class EquipPageWaves : EquipPage, UIHandlerComponent
 {
+	private static readonly Color kZombieWaveSelectRoyalBlue = new Color(65f / 255f, 105f / 255f, 225f / 255f, 1f);
+
 	private const float kTimeBeforeCharacterReload = 0.75f;
 
 	private const float kTimePushedBeforeChange = 1f;
@@ -15,6 +18,10 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 	private float mTimePressed;
 
 	private int mSelectedWave = -1;
+
+	private bool mBonusWave;
+
+	private bool mBonusWaveSelectionEnabled;
 
 	private float mTimeSinceChange;
 
@@ -30,6 +37,16 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 
 	private GluiText mLabel;
 
+	private Color mDefaultTimesCompletedColor;
+
+	private GluiWidget[] mWaveButtonBases = new GluiWidget[0];
+
+	private Color[] mDefaultWaveButtonBaseColors = new Color[0];
+
+	private GluiButtonTintAction[] mWaveButtonBaseTintActions = new GluiButtonTintAction[0];
+
+	private Color[] mDefaultWaveButtonBaseTintColors = new Color[0];
+
 	public EquipPageWaves(GameObject uiParent)
 	{
 		if (WeakGlobalInstance<EnemiesShowCase>.Instance != null)
@@ -40,8 +57,25 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 		mButtonInc = uiParent.FindChildComponent<GluiStandardButtonContainer>("Button_WaveUp");
 		mButtonDec_10 = uiParent.FindChildComponent<GluiStandardButtonContainer>("Button_WaveDown_10");
 		mButtonInc_10 = uiParent.FindChildComponent<GluiStandardButtonContainer>("Button_WaveUp_10");
-		mLabel = ((!Singleton<Profile>.Instance.inDailyChallenge) ? uiParent.FindChildComponent<GluiText>("SwapText_Digit") : uiParent.FindChildComponent<GluiText>("SwapText_Title"));
+		mBonusWave = !Singleton<Profile>.Instance.inDailyChallenge && Singleton<Profile>.Instance.readyToStartBonusWave;
+		mBonusWaveSelectionEnabled = mBonusWave && Singleton<Profile>.Instance.bonusWaveChoiceUnlocked;
+		mLabel = ((Singleton<Profile>.Instance.inDailyChallenge || mBonusWave) ? uiParent.FindChildComponent<GluiText>("SwapText_Title") : uiParent.FindChildComponent<GluiText>("SwapText_Digit"));
+		if (mLabel == null)
+		{
+			mLabel = uiParent.FindChildComponent<GluiText>("SwapText_Digit");
+		}
+		if (mBonusWave)
+		{
+			GluiText gluiText = uiParent.FindChildComponent<GluiText>("Text_Title");
+			if (gluiText != null)
+			{
+				gluiText.Text = "SELECT A BONUS WAVE";
+			}
+		}
 		mTimesCompleted = uiParent.FindChildComponent<GluiText>("Text_TimesCompleted");
+		CacheDefaultTextColors();
+		CacheDefaultWaveButtonBaseColors();
+		ApplyZombieWaveSelectColors();
 		if (CustomWaveConfig.IsCustomWaveActive)
 		{
 			mSelectedWave = Singleton<Profile>.Instance.waveToPlay;
@@ -62,10 +96,84 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 			CustomWaveMenuOverlay.Open();
 			return;
 		}
-		SelectWave(Singleton<Profile>.Instance.waveToPlay);
+		SelectWave(mBonusWave ? Singleton<Profile>.Instance.bonusWaveToBeat : Singleton<Profile>.Instance.waveToPlay);
 		SetDefaultHero(true);
 		RefreshButtonStates();
+		ReloadEnemyShowcase();
 		Singleton<Profile>.Instance.ForceOnboardingStage("OnboardingStep11_Wave2Select");
+	}
+
+	private void CacheDefaultTextColors()
+	{
+		if (mTimesCompleted != null)
+		{
+			mDefaultTimesCompletedColor = mTimesCompleted.Color;
+		}
+	}
+
+	private void CacheDefaultWaveButtonBaseColors()
+	{
+		List<GluiWidget> list = new List<GluiWidget>();
+		List<Color> list2 = new List<Color>();
+		List<GluiButtonTintAction> list3 = new List<GluiButtonTintAction>();
+		List<Color> list4 = new List<Color>();
+		GluiStandardButtonContainer[] array = new GluiStandardButtonContainer[4] { mButtonDec, mButtonInc, mButtonDec_10, mButtonInc_10 };
+		GluiStandardButtonContainer[] array2 = array;
+		foreach (GluiStandardButtonContainer gluiStandardButtonContainer in array2)
+		{
+			if (gluiStandardButtonContainer == null)
+			{
+				continue;
+			}
+			GluiWidget gluiWidget = gluiStandardButtonContainer.gameObject.FindChildComponent<GluiWidget>("Art_Base");
+			if (gluiWidget != null)
+			{
+				list.Add(gluiWidget);
+				list2.Add(gluiWidget.Color);
+			}
+			GluiButtonTintAction[] components = gluiStandardButtonContainer.gameObject.GetComponents<GluiButtonTintAction>();
+			GluiButtonTintAction[] array3 = components;
+			foreach (GluiButtonTintAction gluiButtonTintAction in array3)
+			{
+				if (gluiButtonTintAction != null && gluiButtonTintAction.Target != null && gluiButtonTintAction.Target.name == "Art_Base")
+				{
+					list3.Add(gluiButtonTintAction);
+					list4.Add(gluiButtonTintAction.TintColor);
+				}
+			}
+		}
+		mWaveButtonBases = list.ToArray();
+		mDefaultWaveButtonBaseColors = list2.ToArray();
+		mWaveButtonBaseTintActions = list3.ToArray();
+		mDefaultWaveButtonBaseTintColors = list4.ToArray();
+	}
+
+	private void ApplyZombieWaveSelectColors()
+	{
+		bool flag = ModeAvailabilityRules.IsZombieSinglePlayerContext();
+		if (mTimesCompleted != null)
+		{
+			mTimesCompleted.Color = (flag ? kZombieWaveSelectRoyalBlue : mDefaultTimesCompletedColor);
+		}
+		ApplyZombieWaveButtonBaseColors(flag);
+	}
+
+	private void ApplyZombieWaveButtonBaseColors(bool useZombieColor)
+	{
+		for (int i = 0; i < mWaveButtonBases.Length; i++)
+		{
+			if (mWaveButtonBases[i] != null && i < mDefaultWaveButtonBaseColors.Length)
+			{
+				mWaveButtonBases[i].Color = (useZombieColor ? kZombieWaveSelectRoyalBlue : mDefaultWaveButtonBaseColors[i]);
+			}
+		}
+		for (int j = 0; j < mWaveButtonBaseTintActions.Length; j++)
+		{
+			if (mWaveButtonBaseTintActions[j] != null && j < mDefaultWaveButtonBaseTintColors.Length)
+			{
+				mWaveButtonBaseTintActions[j].TintColor = (useZombieColor ? kZombieWaveSelectRoyalBlue : mDefaultWaveButtonBaseTintColors[j]);
+			}
+		}
 	}
 
 	private void CheckForWaveChange(int minChange)
@@ -114,6 +222,10 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 		{
 			return;
 		}
+		if (mBonusWave)
+		{
+			return;
+		}
 		if (mTimePushed > 0f)
 		{
 			mTimePushed += Time.deltaTime;
@@ -136,44 +248,72 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 
 	private void StartPush(float waveIncModifier)
 	{
-		mWaveTicksPerSecond = waveIncModifier;
-		mTimePushed = 0.001f;
-		WeakGlobalInstance<EnemiesShowCase>.Instance.Clear();
-		SetDefaultHero(false);
+		if (!mBonusWave)
+		{
+			mWaveTicksPerSecond = waveIncModifier;
+			mTimePushed = 0.001f;
+			WeakGlobalInstance<EnemiesShowCase>.Instance.Clear();
+			SetDefaultHero(false);
+		}
 	}
 
 	private void StartRelease(int minChange)
 	{
-		CheckForWaveChange(minChange);
-		mWaveTicksPerSecond = 0f;
-		mTimePushed = -0.001f;
+		if (!mBonusWave)
+		{
+			CheckForWaveChange(minChange);
+			mWaveTicksPerSecond = 0f;
+			mTimePushed = -0.001f;
+		}
 	}
 
 	public bool OnUIEvent(string eventID)
 	{
-		if (eventID == "BUTTON_WAVE_INC_PRESSED")
+		if (mBonusWave && mBonusWaveSelectionEnabled)
 		{
+			switch (eventID)
+			{
+			case "BUTTON_WAVE_INC":
+				IncWave(1);
+				break;
+			case "BUTTON_WAVE_DEC":
+				DecWave(1);
+				break;
+			case "BUTTON_WAVE_INC_10":
+				IncWave(10);
+				break;
+			case "BUTTON_WAVE_DEC_10":
+				DecWave(10);
+				break;
+			}
+			return false;
+		}
+		switch (eventID)
+		{
+		case "BUTTON_WAVE_INC_PRESSED":
 			StartPush(10f);
-		}
-		else if (eventID == "BUTTON_WAVE_DEC_PRESSED")
-		{
+			break;
+		case "BUTTON_WAVE_DEC_PRESSED":
 			StartPush(-10f);
-		}
-		else if (eventID == "BUTTON_WAVE_INC_10_PRESSED")
-		{
+			break;
+		case "BUTTON_WAVE_INC_10_PRESSED":
 			StartPush(100f);
-		}
-		else if (eventID == "BUTTON_WAVE_DEC_10_PRESSED")
-		{
+			break;
+		case "BUTTON_WAVE_DEC_10_PRESSED":
 			StartPush(-100f);
-		}
-		else if (eventID == "BUTTON_WAVE_INC" || eventID == "BUTTON_WAVE_DEC")
-		{
+			break;
+		case "BUTTON_WAVE_INC":
 			StartRelease(1);
-		}
-		else if (eventID == "BUTTON_WAVE_INC_10" || eventID == "BUTTON_WAVE_DEC_10")
-		{
+			break;
+		case "BUTTON_WAVE_DEC":
+			StartRelease(1);
+			break;
+		case "BUTTON_WAVE_INC_10":
 			StartRelease(10);
+			break;
+		case "BUTTON_WAVE_DEC_10":
+			StartRelease(10);
+			break;
 		}
 		return false;
 	}
@@ -190,16 +330,24 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 	{
 		if (newWave != mSelectedWave)
 		{
+			int num = (mBonusWave ? Mathf.Max(1, Singleton<Profile>.Instance.bonusWaveCount) : Singleton<Profile>.Instance.highestUnlockedWave);
 			if (newWave < 1)
 			{
-				newWave = Singleton<Profile>.Instance.highestUnlockedWave;
+				newWave = num;
 			}
-			else if (newWave > Singleton<Profile>.Instance.highestUnlockedWave)
+			else if (newWave > num)
 			{
 				newWave = 1;
 			}
 			mSelectedWave = newWave;
-			if (Singleton<Profile>.Instance.inDailyChallenge)
+			if (mBonusWave)
+			{
+				Singleton<Profile>.Instance.bonusWaveToBeat = mSelectedWave;
+				mLabel.Text = (mBonusWaveSelectionEnabled ? mSelectedWave.ToString() : "BONUS WAVE");
+				SetDefaultHero(true);
+				ReloadEnemyShowcase();
+			}
+			else if (Singleton<Profile>.Instance.inDailyChallenge)
 			{
 				mLabel.Text = StringUtils.GetStringFromStringRef(Singleton<Profile>.Instance.dailyChallengeProceduralWaveSchema.waveDisplayName);
 			}
@@ -209,17 +357,18 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 			}
 			if (mTimesCompleted != null)
 			{
-				mTimesCompleted.Text = string.Format(StringUtils.GetStringFromStringRef("MenuFixedStrings.Menu_MPCollectionTally"), Singleton<Profile>.Instance.GetWaveLevel(mSelectedWave) - 1);
+				mTimesCompleted.Text = string.Format(StringUtils.GetStringFromStringRef("MenuFixedStrings.Menu_MPCollectionTally"), Mathf.Max(0, Singleton<Profile>.Instance.GetWaveLevel(mSelectedWave) - 1));
 			}
+			ApplyZombieWaveSelectColors();
 		}
 	}
 
 	private void SetDefaultHero(bool onlyIfForced)
 	{
-		WaveSchema waveData = WaveManager.GetWaveData(Singleton<Profile>.Instance.waveToPlay, Singleton<Profile>.Instance.waveTypeToPlay);
-		if (!onlyIfForced || (onlyIfForced && waveData.recommendedHeroIsRequired))
+		WaveSchema waveSchema = (mBonusWave ? WaveManager.GetWaveData(Singleton<Profile>.Instance.bonusWaveToBeat, WaveManager.WaveType.Wave_Bonus) : WaveManager.GetWaveData(Singleton<Profile>.Instance.waveToPlay, Singleton<Profile>.Instance.waveTypeToPlay));
+		if (!onlyIfForced || (onlyIfForced && waveSchema.recommendedHeroIsRequired))
 		{
-			Singleton<Profile>.Instance.heroID = waveData.recommendedHero.InitializeRecord<HeroSchema>().id;
+			Singleton<Profile>.Instance.heroID = waveSchema.recommendedHero.InitializeRecord<HeroSchema>().id;
 		}
 	}
 
@@ -241,7 +390,24 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 
 	private void RefreshButtonStates()
 	{
-		if (!Singleton<Profile>.Instance.inDailyChallenge)
+		if (mBonusWave)
+		{
+			SetButtonActive(mButtonDec, mBonusWaveSelectionEnabled);
+			SetButtonActive(mButtonInc, mBonusWaveSelectionEnabled);
+			SetButtonActive(mButtonDec_10, false);
+			SetButtonActive(mButtonInc_10, false);
+			if (mBonusWaveSelectionEnabled)
+			{
+				mButtonDec.Locked = false;
+				mButtonInc.Locked = false;
+			}
+			if (mTimesCompleted != null)
+			{
+				mTimesCompleted.Enabled = false;
+				mTimesCompleted.Visible = false;
+			}
+		}
+		else if (!Singleton<Profile>.Instance.inDailyChallenge)
 		{
 			if (Singleton<Profile>.Instance.allNormalWavesBeaten)
 			{
@@ -261,6 +427,22 @@ public class EquipPageWaves : EquipPage, UIHandlerComponent
 				mTimesCompleted.Enabled = false;
 				mTimesCompleted.Visible = false;
 			}
+		}
+	}
+
+	private void SetButtonActive(GluiStandardButtonContainer button, bool active)
+	{
+		if (button != null)
+		{
+			button.gameObject.SetActive(active);
+		}
+	}
+
+	private void ReloadEnemyShowcase()
+	{
+		if (WeakGlobalInstance<EnemiesShowCase>.Instance != null && mBonusWave)
+		{
+			WeakGlobalInstance<EnemiesShowCase>.Instance.Reload(WaveManager.WaveType.Wave_Bonus, Singleton<Profile>.Instance.bonusWaveToBeat);
 		}
 	}
 }

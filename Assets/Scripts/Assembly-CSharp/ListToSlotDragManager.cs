@@ -75,7 +75,7 @@ public class ListToSlotDragManager : UIHandlerComponent
 		{
 			mButtonEventID = buttonEventID;
 			mOriginalTransform = t;
-			mSlot = UnityEngine.Object.Instantiate(slotPrefab) as GameObject;
+			mSlot = UnityEngine.Object.Instantiate(slotPrefab);
 			mSlot.GetComponent<GluiElement_Equip_Ally>().adaptor.isSlot = true;
 			SetSlotVisible(true);
 			AttachToTransform(mSlot);
@@ -153,6 +153,8 @@ public class ListToSlotDragManager : UIHandlerComponent
 	private const float kIgnoreNextButtonDistanceTreshold = 10f;
 
 	public OnCheckAvailabilityDelegate onCheckAvailability;
+
+	public OnCheckAvailabilityDelegate onDuplicateSelection;
 
 	private object[] mData;
 
@@ -297,29 +299,41 @@ public class ListToSlotDragManager : UIHandlerComponent
 		{
 			return;
 		}
-		if (mSlots.Count == 1)
-		{
-			mSlotDataIndex.Clear();
-		}
-		if (mSlotDataIndex.Count >= mSlots.Count)
-		{
-			return;
-		}
 		if (!mAllowDups)
 		{
 			foreach (int item in mSlotDataIndex)
 			{
-				if (item == listItemIndex)
+				if (item != listItemIndex)
 				{
-					return;
+					continue;
 				}
+				if (onDuplicateSelection != null && onDuplicateSelection(listItemIndex))
+				{
+					RedrawAllSlots();
+					if (mScrollList != null)
+					{
+						mScrollList.ForceRedrawList();
+					}
+					if (AutoSave != null)
+					{
+						AutoSave();
+					}
+				}
+				return;
 			}
 		}
-		mSlotDataIndex.Add(listItemIndex);
-		RedrawSlot(mSlotDataIndex.Count - 1);
-		if (AutoSave != null)
+		if (mSlots.Count == 1)
 		{
-			AutoSave();
+			mSlotDataIndex.Clear();
+		}
+		if (mSlotDataIndex.Count < mSlots.Count)
+		{
+			mSlotDataIndex.Add(listItemIndex);
+			RedrawSlot(mSlotDataIndex.Count - 1);
+			if (AutoSave != null)
+			{
+				AutoSave();
+			}
 		}
 	}
 
@@ -355,11 +369,11 @@ public class ListToSlotDragManager : UIHandlerComponent
 			slot.Set(null);
 			return;
 		}
-		GameObject gameObject = UnityEngine.Object.Instantiate(mSlotPrefab) as GameObject;
+		GameObject gameObject = UnityEngine.Object.Instantiate(mSlotPrefab);
 		GluiElement_Equip_Ally component = gameObject.GetComponent<GluiElement_Equip_Ally>();
 		component.adaptor.isSlot = true;
 		GluiElement_Equip_Ally component2 = gameObject.GetComponent<GluiElement_Equip_Ally>();
-		component2.adaptor.SetData(mData[mSlotDataIndex[slotIndex]]);
+		component2.SetGluiCustomElementData(mData[mSlotDataIndex[slotIndex]]);
 		slot.Set(gameObject);
 	}
 

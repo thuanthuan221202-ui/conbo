@@ -7,7 +7,8 @@ public class EquipListController : GluiSimpleCollectionController
 	{
 		Helpers = 0,
 		Abilities = 1,
-		Charms = 2
+		Charms = 2,
+		Gates = 3
 	}
 
 	private int mFirstToShow;
@@ -35,133 +36,113 @@ public class EquipListController : GluiSimpleCollectionController
 		case DataType.Charms:
 			mData = GetCharms();
 			break;
+		case DataType.Gates:
+			mData = GetGates();
+			break;
 		default:
 			mData = new object[0];
 			break;
 		}
 	}
 
-	private static int CompareHelper(HelperSchema a, HelperSchema b)
-	{
-		if (object.ReferenceEquals(a, b))
-		{
-			return 0;
-		}
-		bool aLocked = a.Locked;
-		bool bLocked = b.Locked;
-		if (aLocked != bLocked)
-		{
-			return aLocked ? 1 : -1;
-		}
-		bool aMon = !string.IsNullOrEmpty(a.monsterEnemyId);
-		bool bMon = !string.IsNullOrEmpty(b.monsterEnemyId);
-		if (aMon != bMon)
-		{
-			return aMon ? 1 : -1;
-		}
-		if (aMon && bMon)
-		{
-			int c = a.resourcesCost.CompareTo(b.resourcesCost);
-			if (c != 0)
-			{
-				return c;
-			}
-			return string.Compare(a.id, b.id, StringComparison.Ordinal);
-		}
-		if (a.waveToUnlock != b.waveToUnlock)
-		{
-			return a.waveToUnlock.CompareTo(b.waveToUnlock);
-		}
-		if (a.availableAtWave != b.availableAtWave)
-		{
-			return a.availableAtWave.CompareTo(b.availableAtWave);
-		}
-		return string.Compare(a.id, b.id, StringComparison.Ordinal);
-	}
-
 	private object[] GetHelpers()
 	{
 		HelperSchema[] allHelpers = Singleton<HelpersDatabase>.Instance.AllHelpers;
-		List<HelperSchema> list = new List<HelperSchema>();
-		HelperSchema[] array = allHelpers;
+		List<HelperSchema> list = new List<HelperSchema>(allHelpers);
+		HelperSchema[] zombieOnlyHelpers = Singleton<HelpersDatabase>.Instance.GetZombieOnlyHelpers();
+		HelperSchema[] array = zombieOnlyHelpers;
 		foreach (HelperSchema helperSchema in array)
 		{
-			string text = (helperSchema.requiredHero != null) ? helperSchema.requiredHero.Key.ToString() : string.Empty;
-			if (!helperSchema.hideInEquip && (string.IsNullOrEmpty(text) || text == Singleton<Profile>.Instance.heroID))
+			if (helperSchema != null && !list.Exists((HelperSchema h) => string.Compare(h.id, helperSchema.id, true) == 0))
 			{
 				list.Add(helperSchema);
 			}
 		}
-		for (int i = 1; i < list.Count; i++)
+		List<HelperSchema> list2 = new List<HelperSchema>();
+		HelperSchema[] array2 = list.ToArray();
+		HelperSchema[] array3 = array2;
+		foreach (HelperSchema helperSchema2 in array3)
 		{
-			HelperSchema key = list[i];
-			int j = i - 1;
-			while (j >= 0 && CompareHelper(list[j], key) > 0)
+			string text = ((!(helperSchema2.requiredHero == null)) ? helperSchema2.requiredHero.Key.ToString() : string.Empty);
+			string heroID = Singleton<Profile>.Instance.heroID;
+			bool flag = ModeAvailabilityRules.IsMultiplayerContext();
+			bool readyToStartBonusWave = Singleton<Profile>.Instance.readyToStartBonusWave;
+			bool flag2 = readyToStartBonusWave && string.Equals(helperSchema2.id, "Mount_Balanced", StringComparison.OrdinalIgnoreCase);
+			bool flag3 = Singleton<HelpersDatabase>.Instance.IsHelperAllowedForHero(helperSchema2.id, heroID);
+			if (!flag2 && flag3 && !helperSchema2.hideInEquip && Singleton<HelpersDatabase>.Instance.IsHelperAvailableForCurrentMode(helperSchema2) && ((flag && Singleton<HelpersDatabase>.Instance.IsHelperAllowedForMultiplayerHero(helperSchema2.id, heroID)) || (!flag && (readyToStartBonusWave || string.IsNullOrEmpty(text) || string.Equals(text, heroID, StringComparison.OrdinalIgnoreCase)))))
 			{
-				list[j + 1] = list[j];
-				j--;
+				list2.Add(helperSchema2);
 			}
-			list[j + 1] = key;
 		}
-		mFirstToShow = 0;
-		foreach (HelperSchema item in list)
+		list2.Sort((HelperSchema a, HelperSchema b) =>
 		{
-			if (item.Locked)
+			bool flag4 = !Singleton<Profile>.Instance.readyToStartBonusWave && a.Locked;
+			bool flag5 = !Singleton<Profile>.Instance.readyToStartBonusWave && b.Locked;
+			if (flag4 != flag5) return flag4 ? 1 : -1;
+			bool aMon = !string.IsNullOrEmpty(a.monsterEnemyId);
+			bool bMon = !string.IsNullOrEmpty(b.monsterEnemyId);
+			if (aMon != bMon) return aMon ? 1 : -1;
+			if (aMon && bMon)
+			{
+				int c = a.resourcesCost.CompareTo(b.resourcesCost);
+				return (c != 0) ? c : string.Compare(a.id, b.id, StringComparison.Ordinal);
+			}
+			return (a.waveToUnlock == b.waveToUnlock) ? (a.availableAtWave - b.availableAtWave) : (a.waveToUnlock - b.waveToUnlock);
+		});
+		mFirstToShow = 0;
+		foreach (HelperSchema item in list2)
+		{
+			if (!Singleton<Profile>.Instance.readyToStartBonusWave && item.Locked)
 			{
 				mFirstToShow--;
 				break;
 			}
 			mFirstToShow++;
 		}
-		if (mFirstToShow >= list.Count || mFirstToShow < 0)
+		if (mFirstToShow >= list2.Count || mFirstToShow < 0)
 		{
 			mFirstToShow = 0;
 		}
-		return list.ToArray();
-	}
-
-	private static int CompareAbility(AbilitySchema[] abRef, AbilitySchema a, AbilitySchema b)
-	{
-		if (a.EquipLocked == b.EquipLocked)
-		{
-			if (a.EquipLocked)
-			{
-				return (int)(a.levelToUnlock - b.levelToUnlock);
-			}
-			if (!string.IsNullOrEmpty(a.exclusiveHero) && string.IsNullOrEmpty(b.exclusiveHero))
-			{
-				return -1;
-			}
-			if (!string.IsNullOrEmpty(b.exclusiveHero) && string.IsNullOrEmpty(a.exclusiveHero))
-			{
-				return 1;
-			}
-			return Array.IndexOf(abRef, a) - Array.IndexOf(abRef, b);
-		}
-		return a.EquipLocked ? 1 : (-1);
+		return list2.ToArray();
 	}
 
 	private object[] GetAbilities()
 	{
 		AbilitySchema[] abRef = Singleton<AbilitiesDatabase>.Instance.AllAbilitiesForActiveHero;
-		AbilitySchema[] array = new AbilitySchema[abRef.Length];
-		Array.Copy(abRef, array, abRef.Length);
-		for (int s = 1; s < array.Length; s++)
+		List<AbilitySchema> list = new List<AbilitySchema>(abRef);
+		if (Singleton<Profile>.Instance.readyToStartBonusWave)
 		{
-			AbilitySchema key = array[s];
-			int j = s - 1;
-			while (j >= 0 && CompareAbility(abRef, array[j], key) > 0)
-			{
-				array[j + 1] = array[j];
-				j--;
-			}
-			array[j + 1] = key;
+			list.RemoveAll((AbilitySchema ability) => ability != null && string.Equals(ability.id, "KatanaSlash", StringComparison.OrdinalIgnoreCase));
 		}
+		AbilitySchema[] array = list.ToArray();
+		Array.Sort(array, (AbilitySchema a, AbilitySchema b) =>
+		{
+			bool flag = !Singleton<Profile>.Instance.readyToStartBonusWave && a.EquipLocked;
+			bool flag2 = !Singleton<Profile>.Instance.readyToStartBonusWave && b.EquipLocked;
+			if (flag == flag2)
+			{
+				if (flag)
+				{
+					return (int)(a.levelToUnlock - b.levelToUnlock);
+				}
+				if (!string.IsNullOrEmpty(a.exclusiveHero) && string.IsNullOrEmpty(b.exclusiveHero))
+				{
+					return -1;
+				}
+				if (!string.IsNullOrEmpty(b.exclusiveHero) && string.IsNullOrEmpty(a.exclusiveHero))
+				{
+					return 1;
+				}
+				return Array.IndexOf(abRef, a) - Array.IndexOf(abRef, b);
+			}
+			return flag ? 1 : (-1);
+		});
 		mFirstToShow = 0;
 		AbilitySchema[] array2 = array;
-		foreach (AbilitySchema abilitySchema in array2)
+		AbilitySchema[] array3 = array2;
+		foreach (AbilitySchema abilitySchema in array3)
 		{
-			if (abilitySchema.EquipLocked)
+			if (!Singleton<Profile>.Instance.readyToStartBonusWave && abilitySchema.EquipLocked)
 			{
 				mFirstToShow--;
 				break;
@@ -178,21 +159,19 @@ public class EquipListController : GluiSimpleCollectionController
 	private object[] GetCharms()
 	{
 		List<CharmSchema> list = new List<CharmSchema>(Singleton<CharmsDatabase>.Instance.AllPlayerAvailableCharms);
-		for (int ci = list.Count - 1; ci >= 0; ci--)
+		list.RemoveAll((CharmSchema c) => c.hideInEquipMenu);
+		if (Singleton<Profile>.Exists && (Singleton<Profile>.Instance.ChangingDefenseLoadout || (Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive())) && !ModeAvailabilityRules.IsZombieModeContext())
 		{
-			if (list[ci] == null || list[ci].hideInEquipMenu)
-			{
-				list.RemoveAt(ci);
-			}
+			list.RemoveAll((CharmSchema c) => string.Equals(c.id, "friendship", StringComparison.OrdinalIgnoreCase));
 		}
 		List<CharmSchema> list2 = new List<CharmSchema>();
 		foreach (CharmSchema item in list)
 		{
-			int i = 0;
-			for (Cost cost = new Cost(item.cost, 0f); i < list2.Count && new Cost(list2[i].cost, 0f).price > cost.price; i++)
+			int num = 0;
+			for (Cost cost = new Cost(item.cost, 0f); num < list2.Count && new Cost(list2[num].cost, 0f).price > cost.price; num++)
 			{
 			}
-			list2.Insert(i, item);
+			list2.Insert(num, item);
 		}
 		mFirstToShow = 0;
 		foreach (CharmSchema item2 in list2)
@@ -208,5 +187,15 @@ public class EquipListController : GluiSimpleCollectionController
 			mFirstToShow = 0;
 		}
 		return list2.ToArray();
+	}
+
+	private object[] GetGates()
+	{
+		mFirstToShow = (Singleton<Profile>.Instance.SelectedDefendZombieGate ? 1 : 0);
+		return new object[2]
+		{
+			new MultiplayerGateChoice(false),
+			new MultiplayerGateChoice(true)
+		};
 	}
 }

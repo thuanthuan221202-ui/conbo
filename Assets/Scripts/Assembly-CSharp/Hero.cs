@@ -1,10 +1,57 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class Hero : Character
 {
+	private const string kSceneWalledFortressDay = "WalledFortress";
+
+	private const string kSceneWalledFortressNight = "WalledFortress_Night";
+
 	private const float kChickenSwordDuration = 15f;
+
+	private const string kWeaponsCollectionsGlowName = "WeaponsCollectionsGlow";
+
+	private const float kHeroBalancedWeaponUpgradeGlowZ = 0.25f;
+
+	private const float kHeroAttackWeaponUpgradeGlowZ = 0.435f;
+
+	private const float kHeroAbilityWeaponUpgradeGlowZ = 0.508f;
+
+	private const float kSorceressStaffUpgradeWeaponUpgradeGlowZ = 0.937f;
+
+	private const float kSorceressStaffWeaponUpgradeGlowZ = 0.756f;
+
+	private const float kDaimyoSwordWeaponUpgradeGlowZ = 0.9f;
+
+	private const float kHeroDefenseWeaponUpgradeGlowY = 0.045f;
+
+	private const float kHeroDefenseWeaponUpgradeGlowZ = 0.78f;
+
+	private const float kHeroDefenseUpgradeGlowLeftToRightX = -0.59f;
+
+	private const float kHeroDefenseUpgradeGlowLeftToRightZ = -0.18f;
+
+	private const string kZombieHeroArmorUnlockMaterialPath = "characters/zombiehero/materials/zombiehero_goldD";
+
+	private const string kBonusGhostMaterialPath = "characters/herobalanced/materials/herob_ghostD";
+
+	private const float kBonusGhostIdleSpeed = 2.5f;
+
+	private const string kZombieHeroStunClipResourcePath = "Characters/zombiehero/stun";
+
+	private const float kHeroDefenseUpgrade1GlowRightToLeftX = 0.33f;
+
+	private const string kHeroDefenseUpgrade1FxName = "HeroDefenseUpgrade1";
+
+	private const string kHeroDefenseUpgrade3FxName = "HeroDefenseUpgrade3";
+
+	private const string kGlowTransformName = "Glow";
+
+	private const float kHeroLeadershipWeaponUpgradeGlowZ = 0.505f;
+
+	private const float kZombieHeroWeaponUpgradeGlowZ = 37.64f;
 
 	private const float kMinLevel = 0.4f;
 
@@ -43,6 +90,8 @@ public class Hero : Character
 	private float mLeftConstraint;
 
 	private float mRightConstraint;
+
+	private bool mZombieReviveAttackResolved;
 
 	private DataBundleRecordHandle<MaterialLookupSchema> matLookupHandle { get; set; }
 
@@ -92,7 +141,7 @@ public class Hero : Character
 	{
 		get
 		{
-			return base.bowDamage * meleeDamageModifier;
+			return base.bowDamage * rangedDamageModifier;
 		}
 	}
 
@@ -107,6 +156,14 @@ public class Hero : Character
 	public float mountedHealRate { get; private set; }
 
 	public bool NoAttack { get; set; }
+
+	public override bool UseNegativeRootScaleX
+	{
+		get
+		{
+			return IsZombieHeroModel() && ShouldUseNegativeZombieHeroRootScale();
+		}
+	}
 
 	public Hero(Transform spawnPoint, int playerId)
 	{
@@ -129,14 +186,14 @@ public class Hero : Character
 		{
 			mainData = Singleton<HeroesDatabase>.Instance[Singleton<Profile>.Instance.heroID];
 		}
-		int heroLevel = Singleton<Profile>.Instance.heroLevel;
-		int level = Singleton<Profile>.Instance.swordLevel;
-		int bowLevel = Singleton<Profile>.Instance.bowLevel;
+		int heroLevel = Singleton<Profile>.Instance.GetHeroLevel(mainData.id);
+		int level = Singleton<Profile>.Instance.GetMeleeWeaponLevel(mainData.id);
+		int level2 = Singleton<Profile>.Instance.GetRangedWeaponLevel(mainData.id);
 		if (ownerId != 0)
 		{
 			heroLevel = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.heroLevel;
 			level = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.meleeLevel;
-			bowLevel = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowLevel;
+			level2 = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowLevel;
 		}
 		CharacterStats result = default(CharacterStats);
 		result.isPlayer = true;
@@ -151,7 +208,7 @@ public class Hero : Character
 		result.meleeAttackDamage += meleeWeapon.Damage(level);
 		result.meleeAttackFrequency = meleeWeapon.GetLevel(level).attackFrequency;
 		result.knockbackPower = meleeWeapon.GetLevel(level).knockbackPower;
-		switch ((ownerId != 0) ? Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.swordsCollected : Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Sword"))
+		switch ((ownerId == 0) ? Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Sword") : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.swordsCollected)
 		{
 		case 1:
 			result.meleeAttackDamage *= 1.05f;
@@ -164,6 +221,10 @@ public class Hero : Character
 			break;
 		}
 		bool flag = Singleton<PlayModesManager>.Instance.selectedModeData.allowBowOnFirstWave1;
+		if (!flag && ModeAvailabilityRules.IsZombieSinglePlayerContext() && ModeAvailabilityRules.IsZombieExclusiveHeroId(mainData.id))
+		{
+			flag = true;
+		}
 		if (!flag)
 		{
 			flag = Singleton<Profile>.Instance.waveAllowBow || CustomWaveConfig.IsCustomWaveActive;
@@ -171,17 +232,18 @@ public class Hero : Character
 		if (flag)
 		{
 			WeaponSchema rangedWeapon = mainData.RangedWeapon;
-			result.bowAttackRange = rangedWeapon.GetLevel(bowLevel).attackRange;
-			result.bowAttackDamage = rangedWeapon.Damage(bowLevel);
-			result.bowAttackFrequency = rangedWeapon.GetLevel(bowLevel).attackFrequency;
-			result.projectile = rangedWeapon.GetLevel(bowLevel).projectile.Key;
-			result.knockbackPowerRanged = rangedWeapon.GetLevel(bowLevel).knockbackPower;
-			DOTInfo dOTInfo = default(DOTInfo);
-			dOTInfo.ratio = rangedWeapon.GetLevel(bowLevel).DOTDamageRatio;
-			dOTInfo.duration = rangedWeapon.GetLevel(bowLevel).DOTDuration;
-			dOTInfo.interval = rangedWeapon.GetLevel(bowLevel).DOTInterval;
-			result.dotInfo = dOTInfo;
-			switch ((ownerId != 0) ? Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowsCollected : Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("bow"))
+			result.bowAttackRange = rangedWeapon.GetLevel(level2).attackRange;
+			result.bowAttackDamage = rangedWeapon.Damage(level2);
+			result.bowAttackFrequency = rangedWeapon.GetLevel(level2).attackFrequency;
+			result.projectile = rangedWeapon.GetLevel(level2).projectile.Key;
+			result.knockbackPowerRanged = rangedWeapon.GetLevel(level2).knockbackPower;
+			result.dotInfo = new DOTInfo
+			{
+				ratio = rangedWeapon.GetLevel(level2).DOTDamageRatio,
+				duration = rangedWeapon.GetLevel(level2).DOTDuration,
+				interval = rangedWeapon.GetLevel(level2).DOTInterval
+			};
+			switch ((ownerId == 0) ? Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("bow") : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowsCollected)
 			{
 			case 1:
 				result.bowAttackDamage *= 1.05f;
@@ -258,6 +320,7 @@ public class Hero : Character
 
 	public static string MaterialKey(string heroID, int collectionLevel)
 	{
+		heroID = ModeAvailabilityRules.GetSharedHeroResourceId(heroID);
 		switch (collectionLevel)
 		{
 		case 1:
@@ -269,61 +332,194 @@ public class Hero : Character
 		}
 	}
 
+	private int GetPreferredArmorMaterialCollectionLevel(string heroID, int collectionLevel)
+	{
+		if (base.ownerId == 0 && collectionLevel > 0 && Singleton<Profile>.Instance.GetHeroUseOriginalArmorMaterial(heroID))
+		{
+			return 0;
+		}
+		return collectionLevel;
+	}
+
+	private Material GetArmorUnlockMaterialOverride(string heroID, int collectionLevel)
+	{
+		if (collectionLevel > 0 && ModeAvailabilityRules.IsBaseZombieHeroId(ModeAvailabilityRules.GetSharedHeroResourceId(heroID)))
+		{
+			return Resources.Load("characters/zombiehero/materials/zombiehero_goldD") as Material;
+		}
+		return null;
+	}
+
 	private void AddExtraAnims(string id, GameObject character)
 	{
-		if (!Singleton<Profile>.Instance.inMultiplayerWave && !CustomWaveConfig.HasEnemyHero)
+		if (ModeAvailabilityRules.IsBaseZombieHeroId(ModeAvailabilityRules.GetSharedHeroResourceId(id)))
 		{
-			return;
+			AddStunClipToCharacter(character, Resources.Load("Characters/zombiehero/stun") as AnimationClip);
 		}
-		string text = string.Empty;
-		switch (id)
+		else
 		{
-		case "HeroAttack":
-			text = "heroa";
-			break;
-		case "HeroBalanced":
-			text = "herob";
-			break;
-		case "HeroDefense":
-			text = "herod";
-			break;
-		case "HeroLeadership":
-			text = "herol";
-			break;
-		case "HeroAbility":
-			id = "HeroAbilities";
-			text = "heroab";
-			break;
+			if (!Singleton<Profile>.Instance.inMultiplayerWave && !CustomWaveConfig.HasEnemyHero)
+			{
+				return;
+			}
+			string text = string.Empty;
+			switch (id)
+			{
+			case "HeroAttack":
+				text = "heroa";
+				break;
+			case "HeroBalanced":
+				text = "herob";
+				break;
+			case "HeroDefense":
+				text = "herod";
+				break;
+			case "HeroLeadership":
+				text = "herol";
+				break;
+			case "HeroAbility":
+				id = "HeroAbilities";
+				text = "heroab";
+				break;
+			}
+			GameObject gameObject = Resources.Load("Characters/" + id + "/" + text + "@stun") as GameObject;
+			if (!(gameObject != null))
+			{
+				AddMountedStunClipIfNeeded(id, character);
+				return;
+			}
+			Animation component = gameObject.GetComponent<Animation>();
+			IEnumerator enumerator = component.GetEnumerator();
+			while (enumerator.MoveNext())
+			{
+				AnimationState animationState = (AnimationState)enumerator.Current;
+				AnimationClip clip = animationState.clip;
+				if (clip.name == "stun")
+				{
+					AddStunClipToCharacter(character, clip);
+				}
+			}
+			AddMountedStunClipIfNeeded(id, character);
 		}
-		GameObject gameObject = Resources.Load("Characters/" + id + "/" + text + "@stun") as GameObject;
-		if (!(gameObject != null))
+	}
+
+	private void AddStunClipToCharacter(GameObject character, AnimationClip clip)
+	{
+		AddClipToCharacter(character, clip, "stun");
+	}
+
+	private void AddMountedStunClipIfNeeded(string id, GameObject character)
+	{
+		if (string.Equals(id, "HeroBalanced", StringComparison.OrdinalIgnoreCase))
+		{
+			AddClipFromPrefab(character, "characters/herobalanced/herob@horsestun", "horsestun");
+		}
+	}
+
+	private void AddClipFromPrefab(GameObject character, string resourcePath, string clipName)
+	{
+		GameObject gameObject = Resources.Load(resourcePath) as GameObject;
+		if (gameObject == null)
 		{
 			return;
 		}
 		Animation component = gameObject.GetComponent<Animation>();
+		if (component == null)
+		{
+			return;
+		}
 		IEnumerator enumerator = component.GetEnumerator();
 		while (enumerator.MoveNext())
 		{
 			AnimationState animationState = (AnimationState)enumerator.Current;
 			AnimationClip clip = animationState.clip;
-			if (!(clip.name == "stun"))
+			if (clip != null && string.Equals(clip.name, clipName, StringComparison.OrdinalIgnoreCase))
 			{
-				continue;
+				AddClipToCharacter(character, clip, clipName);
 			}
-			Animation[] componentsInChildren = character.GetComponentsInChildren<Animation>();
-			Animation[] array = componentsInChildren;
-			foreach (Animation animation in array)
+		}
+	}
+
+	private void AddClipToCharacter(GameObject character, AnimationClip clip, string clipName)
+	{
+		if (character == null || clip == null)
+		{
+			return;
+		}
+		Animation[] componentsInChildren = character.GetComponentsInChildren<Animation>();
+		Animation[] array = componentsInChildren;
+		Animation[] array2 = array;
+		foreach (Animation animation in array2)
+		{
+			if (animation.GetClip(clipName) == null)
 			{
-				if (animation.GetClip("stun") == null)
-				{
-					animation.AddClip(clip, "stun");
-				}
+				animation.AddClip(clip, clipName);
 			}
+		}
+	}
+
+	public void ApplyHeroSkeletonMirroring()
+	{
+		if (IsZombieHeroModel())
+		{
+			SetMirroredSkeleton(false);
+			ApplyZombieHeroRootScale();
+		}
+		else
+		{
+			SetMirroredSkeleton(base.controller.facing == FacingType.Left);
+		}
+	}
+
+	private bool IsZombieHeroModel()
+	{
+		return mainData != null && ModeAvailabilityRules.IsZombieExclusiveHeroId(mainData.id);
+	}
+
+	public bool IsZombieHero()
+	{
+		return IsZombieHeroModel();
+	}
+
+	private bool ShouldUseNegativeZombieHeroRootScale()
+	{
+		if (IsTagTeamZombieHero())
+		{
+			return base.LeftToRight;
+		}
+		if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+		{
+			return false;
+		}
+		return base.LeftToRight;
+	}
+
+	private bool IsTagTeamZombieHero()
+	{
+		if (base.controlledObject == null)
+		{
+			return false;
+		}
+		TagTeamAbilityComponent component = base.controlledObject.GetComponent<TagTeamAbilityComponent>();
+		return component != null && ModeAvailabilityRules.IsZombieExclusiveHeroId(component.TagHeroID);
+	}
+
+	private void ApplyZombieHeroRootScale()
+	{
+		if (IsZombieHeroModel() && !(base.rootObject == null))
+		{
+			Vector3 localScale = base.rootObject.transform.localScale;
+			localScale.x = ((!UseNegativeRootScaleX) ? Mathf.Abs(localScale.x) : (0f - Mathf.Abs(localScale.x)));
+			base.rootObject.transform.localScale = localScale;
 		}
 	}
 
 	private void Init(Vector3 spawnPoint, int playerId, string heroID, bool isLocalPlayer)
 	{
+		if (ModeAvailabilityRules.IsMultiplayerContext())
+		{
+			heroID = ModeAvailabilityRules.GetMultiplayerSafeHeroId(heroID);
+		}
 		base.isPlayer = true;
 		base.ownerId = playerId;
 		mIsLeftToRightGameplay = Singleton<PlayModesManager>.Instance.gameDirection == PlayModesManager.GameDirection.LeftToRight;
@@ -336,25 +532,28 @@ public class Hero : Character
 		bool includeSounds = playerId != 0 || isLocalPlayer;
 		Singleton<HeroesDatabase>.Instance.LoadInGameData(heroID, playerId);
 		mainData = Singleton<HeroesDatabase>.Instance[heroID];
-		if (Singleton<Profile>.Instance.inBonusWave)
-		{
-			base.controlledObject = CharacterSchema.Deserialize(mainData.resourcesGhost, includeSounds);
-		}
-		else
-		{
-			base.controlledObject = CharacterSchema.Deserialize(mainData.resources, includeSounds);
-		}
+		DataBundleRecordKey record = ((!Singleton<Profile>.Instance.inBonusWave || DataBundleRecordKey.IsNullOrEmpty(mainData.resourcesGhost)) ? mainData.resources : mainData.resourcesGhost);
+		base.controlledObject = CharacterSchema.Deserialize(record, includeSounds);
 		base.controller.position = spawnPoint;
 		base.controller.updatesNoSnap = 0;
-		base.controller.MaxBackPedalTime = Singleton<HeroesDatabase>.Instance[Singleton<Profile>.Instance.heroID].backPedalTime;
+		base.controller.MaxBackPedalTime = mainData.backPedalTime;
 		heroObject = base.controlledObject;
-		heroModel = base.controller.animPlayer.jointAnimation.gameObject;
+		base.controller.CollectionFxCharacterId = ((mainData == null) ? heroObject.name : mainData.id);
+		base.controller.CollectionFxOwnerId = base.ownerId;
+		RepairMissingJointAnimationFromNestedPrefab();
+		ApplyBonusGhostSoundTheme();
+		Animation assignedJointAnimation = GetAssignedJointAnimation(base.controller.animPlayer);
+		heroModel = ((!(assignedJointAnimation != null)) ? heroObject : assignedJointAnimation.gameObject);
 		AddExtraAnims(heroID, heroObject);
 		CheckForUpgradeFXArmor(heroID);
+		ApplyBonusGhostMaterial();
 		ResetController();
 		SetDefaultFacing();
-		SetMirroredSkeleton(base.controller.facing == FacingType.Left);
+		ApplyHeroSkeletonMirroring();
+		ApplyBonusGhostIdleAnimation();
 		base.stats = GetHeroStats(mainData, base.ownerId);
+		ApplyBonusGhostNonAttackingStats();
+		ApplyBonusWaveEnemyIgnore();
 		if (WeakGlobalMonoBehavior<InGameImpl>.Exists && playerId == 0 && isLocalPlayer)
 		{
 			mPlayerControls = new HeroControls();
@@ -363,16 +562,14 @@ public class Hero : Character
 			mPlayerControls.onDontMove = onDontMove;
 		}
 		CheckForUpgradeFXSword();
-		if (!Singleton<Profile>.Instance.inBonusWave)
-		{
-			RestoreMeleeWeapon();
-		}
+		RestoreMeleeWeapon();
 		if (base.ownerId != 0 && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null)
 		{
 			base.resourceDrops.guaranteedCoinsAward = 25 * (Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.heroLevel + Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.meleeLevel + Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowLevel);
 		}
 		CheckForUpgradeFXBow();
 		RestoreRangedWeapon();
+		ApplyBonusGhostWeaponlessLoadout();
 		SetRangeAttackMode(false);
 		NoAttack = true;
 		if (WeakGlobalMonoBehavior<InGameImpl>.Instance != null && WeakGlobalMonoBehavior<InGameImpl>.Instance.HasWealthCharm())
@@ -387,36 +584,227 @@ public class Hero : Character
 		{
 			ActivateHealthBar();
 		}
-		base.BlocksHeroMovement = mainData.blocksHeroMovement || SingletonSpawningMonoBehaviour<DesignerVariables>.Instance.GetVariable("HeroBlockMovement", true);
+		base.BlocksHeroMovement = mainData.blocksHeroMovement || SingletonSpawningMonoBehaviour<DesignerVariables>.Instance.GetVariable("HeroBlockMovement", false);
 		if (!WeakGlobalMonoBehavior<InGameImpl>.Exists)
 		{
 			return;
 		}
 		mLeftConstraint = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkLeftEdge.position.z;
-		mRightConstraint = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkRightEdge.position.z;
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyLeadershipAI)
+		mRightConstraint = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkRightConstraintZ;
+		if (!Singleton<Profile>.Instance.inVSMultiplayerWave && !CustomWaveConfig.HasEnemyLeadershipAI)
 		{
-			if (base.LeftToRight)
+			return;
+		}
+		if (base.LeftToRight)
+		{
+			mLeftConstraint--;
+			if (!ShouldUseClassicRightEdgeInMultiplayer())
 			{
-				mLeftConstraint -= 1f;
 				mRightConstraint = WeakGlobalMonoBehavior<InGameImpl>.Instance.enemiesSpawnAreaRight.transform.position.z - 0.288f;
 			}
-			else
+		}
+		else
+		{
+			if (!ShouldUseClassicRightEdgeInMultiplayer())
 			{
-				mRightConstraint += 1f;
-				mLeftConstraint = WeakGlobalMonoBehavior<InGameImpl>.Instance.helpersSpawnAreaLeft.transform.position.z + 0.288f;
+				mRightConstraint++;
 			}
-			if (WeakGlobalInstance<CollectableManager>.Instance != null && base.ownerId == 0)
+			mLeftConstraint = WeakGlobalMonoBehavior<InGameImpl>.Instance.helpersSpawnAreaLeft.transform.position.z + 0.288f;
+		}
+		if (WeakGlobalInstance<CollectableManager>.Instance != null && base.ownerId == 0)
+		{
+			WeakGlobalInstance<CollectableManager>.Instance.LeftEdge = mLeftConstraint + 0.16f;
+			WeakGlobalInstance<CollectableManager>.Instance.RightEdge = mRightConstraint - 0.16f;
+		}
+	}
+
+	private void ApplyBonusWaveEnemyIgnore()
+	{
+		base.enemyIgnoresMe = Singleton<Profile>.Exists && Singleton<Profile>.Instance.inBonusWave && base.ownerId == 0 && mainData != null && ModeAvailabilityRules.IsBonusWaveHeroId(mainData.id);
+	}
+
+	private void RepairMissingJointAnimationFromNestedPrefab()
+	{
+		if (base.controller == null || base.controller.animPlayer == null || GetAssignedJointAnimation(base.controller.animPlayer) != null || base.controlledObject == null)
+		{
+			return;
+		}
+		TaggedAnimPlayer[] componentsInChildren = base.controlledObject.GetComponentsInChildren<TaggedAnimPlayer>(true);
+		TaggedAnimPlayer[] array = componentsInChildren;
+		foreach (TaggedAnimPlayer taggedAnimPlayer in array)
+		{
+			Animation assignedJointAnimation = GetAssignedJointAnimation(taggedAnimPlayer);
+			if (taggedAnimPlayer != null && taggedAnimPlayer != base.controller.animPlayer && assignedJointAnimation != null)
 			{
-				WeakGlobalInstance<CollectableManager>.Instance.LeftEdge = mLeftConstraint + 0.16f;
-				WeakGlobalInstance<CollectableManager>.Instance.RightEdge = mRightConstraint - 0.16f;
+				base.controller.animPlayer.jointAnimation = assignedJointAnimation;
+				return;
+			}
+		}
+		Animation component = base.controller.animPlayer.GetComponent<Animation>();
+		Animation[] componentsInChildren2 = base.controlledObject.GetComponentsInChildren<Animation>(true);
+		Animation[] array2 = componentsInChildren2;
+		foreach (Animation animation in array2)
+		{
+			if (animation != null && animation != component)
+			{
+				base.controller.animPlayer.jointAnimation = animation;
+				break;
 			}
 		}
 	}
 
+	private void ApplyBonusGhostSoundTheme()
+	{
+		if (mainData == null || !ModeAvailabilityRules.IsBonusWaveHeroId(mainData.id) || base.controlledObject == null)
+		{
+			return;
+		}
+		DataBundleRecordKey dataBundleRecordKey = new DataBundleRecordKey("Themes", "HeroBalanced");
+		ApplyBonusGhostSoundTheme(base.controlledObject, dataBundleRecordKey);
+		if (base.controller != null)
+		{
+			ApplyBonusGhostSoundTheme(base.controller.gameObject, dataBundleRecordKey);
+			if (base.controller.SoundPlayer != null)
+			{
+				base.controller.SoundPlayer.soundThemeKey = dataBundleRecordKey;
+			}
+			if (base.controller.animPlayer != null)
+			{
+				ApplyBonusGhostSoundTheme(base.controller.animPlayer.gameObject, dataBundleRecordKey);
+				Animation assignedJointAnimation = GetAssignedJointAnimation(base.controller.animPlayer);
+				if (assignedJointAnimation != null)
+				{
+					ApplyBonusGhostSoundTheme(assignedJointAnimation.gameObject, dataBundleRecordKey);
+				}
+			}
+		}
+		if (SingletonSpawningMonoBehaviour<USoundThemeManager>.Exists)
+		{
+			SingletonSpawningMonoBehaviour<USoundThemeManager>.Instance.GetSoundTheme(dataBundleRecordKey);
+		}
+	}
+
+	private void ApplyBonusGhostSoundTheme(GameObject target, DataBundleRecordKey heroBalancedTheme)
+	{
+		if (!(target == null))
+		{
+			UdamanSoundThemePlayer udamanSoundThemePlayer = target.GetComponent<UdamanSoundThemePlayer>();
+			if (udamanSoundThemePlayer == null)
+			{
+				udamanSoundThemePlayer = target.AddComponent<UdamanSoundThemePlayer>();
+			}
+			udamanSoundThemePlayer.soundThemeKey = heroBalancedTheme;
+		}
+	}
+
+	private void ApplyBonusGhostMaterial()
+	{
+		if (mainData == null || !ModeAvailabilityRules.IsBonusWaveHeroId(mainData.id))
+		{
+			return;
+		}
+		Material material = null;
+		CharacterSchema characterSchema = CharacterSchema.Initialize(mainData.resources);
+		if (characterSchema != null)
+		{
+			material = BundleUtils.ValidateMaterial(characterSchema.material);
+		}
+		if (material == null)
+		{
+			material = BundleUtils.ValidateMaterial(Resources.Load("characters/herobalanced/materials/herob_ghostD") as Material);
+		}
+		if (material == null)
+		{
+			return;
+		}
+		GameObject gameObject = ((!(heroModel != null)) ? base.controlledObject : heroModel);
+		if (gameObject == null)
+		{
+			return;
+		}
+		Renderer[] componentsInChildren = gameObject.GetComponentsInChildren<Renderer>(true);
+		Renderer[] array = componentsInChildren;
+		foreach (Renderer renderer in array)
+		{
+			if (renderer != null)
+			{
+				renderer.sharedMaterial = material;
+			}
+		}
+	}
+
+	private void ApplyBonusGhostIdleAnimation()
+	{
+		if (mainData == null || !ModeAvailabilityRules.IsBonusWaveHeroId(mainData.id) || base.controller == null || base.controller.animPlayer == null)
+		{
+			return;
+		}
+		ConfigureIdleAnimationState(base.controller.animPlayer.GetComponent<Animation>());
+		ConfigureIdleAnimationState(GetAssignedJointAnimation(base.controller.animPlayer));
+		if (base.controlledObject != null)
+		{
+			Animation[] componentsInChildren = base.controlledObject.GetComponentsInChildren<Animation>(true);
+			Animation[] array = componentsInChildren;
+			foreach (Animation animation in array)
+			{
+				ConfigureIdleAnimationState(animation);
+			}
+		}
+		base.controller.animPlayer.ClearBaseAnim();
+		if (base.controller.HasAnim("idle"))
+		{
+			base.controller.SetBaseAnim("idle");
+			base.controller.animPlayer.baseAnimSpeed = 2.5f;
+		}
+	}
+
+	private static void ConfigureIdleAnimationState(Animation animation)
+	{
+		if (animation == null)
+		{
+			return;
+		}
+		AnimationState animationState = animation["idle"];
+		if (!(animationState == null))
+		{
+			if (animationState.clip != null)
+			{
+				animationState.clip.wrapMode = WrapMode.Loop;
+			}
+			animationState.wrapMode = WrapMode.Loop;
+			animationState.speed = 2.5f;
+		}
+	}
+
+	private static Animation GetAssignedJointAnimation(TaggedAnimPlayer animPlayer)
+	{
+		if (animPlayer == null)
+		{
+			return null;
+		}
+		try
+		{
+			return animPlayer.jointAnimation;
+		}
+		catch (UnassignedReferenceException)
+		{
+			return null;
+		}
+		catch (MissingReferenceException)
+		{
+			return null;
+		}
+	}
+
+	private bool ShouldUseClassicRightEdgeInMultiplayer()
+	{
+		string loadedLevelName = Application.loadedLevelName;
+		return loadedLevelName == "WalledFortress" || loadedLevelName == "WalledFortress_Night";
+	}
+
 	private void CheckForUpgradeFXSword()
 	{
-		if ((base.ownerId == 0 && Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Sword") > 0) || (base.ownerId != 0 && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.swordsCollected > 0))
+		if (!IsBonusGhostHero() && ((base.ownerId == 0 && Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Sword") > 0) || (base.ownerId != 0 && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.swordsCollected > 0)))
 		{
 			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/WeaponsCollectionsGlow.prefab", 1);
 			if (cachedResource != null)
@@ -428,7 +816,7 @@ public class Hero : Character
 
 	private void CheckForUpgradeFXBow()
 	{
-		if ((base.ownerId == 0 && Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Bow") > 0) || (base.ownerId != 0 && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowsCollected > 0))
+		if (!IsBonusGhostHero() && ((base.ownerId == 0 && Mathf.Max(Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Bow"), Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("bow")) > 0) || (base.ownerId != 0 && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowsCollected > 0)))
 		{
 			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/WeaponsCollectionsGlow.prefab", 1);
 			if (cachedResource != null)
@@ -441,21 +829,28 @@ public class Hero : Character
 	private void CheckForUpgradeFXArmor(string heroID)
 	{
 		int num = -1;
-		num = ((base.ownerId != 0) ? Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.armorLevel : Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Armor"));
+		num = ((base.ownerId == 0) ? Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Armor") : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.armorCollected);
 		Renderer componentInChildren = heroModel.GetComponentInChildren<Renderer>();
 		if (componentInChildren != null)
 		{
-			string key = MaterialKey(heroID, num);
+			int preferredArmorMaterialCollectionLevel = GetPreferredArmorMaterialCollectionLevel(heroID, num);
+			string key = MaterialKey(heroID, preferredArmorMaterialCollectionLevel);
 			DataBundleRecordKey dataBundleRecordKey = new DataBundleRecordKey(key);
 			matLookupHandle = new DataBundleRecordHandle<MaterialLookupSchema>(dataBundleRecordKey);
 			matLookupHandle.Load(null);
+			Material material = null;
 			if (matLookupHandle.Data != null && matLookupHandle.Data.material != null)
 			{
-				Material material = SchemaFieldAdapter.Deserialize(matLookupHandle.Data.material);
-				if (material != null)
-				{
-					componentInChildren.sharedMaterial = SchemaFieldAdapter.Deserialize(material);
-				}
+				material = SchemaFieldAdapter.Deserialize(matLookupHandle.Data.material);
+			}
+			Material armorUnlockMaterialOverride = GetArmorUnlockMaterialOverride(heroID, preferredArmorMaterialCollectionLevel);
+			if (armorUnlockMaterialOverride != null)
+			{
+				material = armorUnlockMaterialOverride;
+			}
+			if (material != null)
+			{
+				componentInChildren.sharedMaterial = material;
 			}
 		}
 		if (num > 0)
@@ -467,22 +862,22 @@ public class Hero : Character
 				GameObject visualFX = mCollectionArmorSchema.visualFX;
 				if (visualFX != null)
 				{
-					base.controller.SpawnEffectAtJoint(visualFX, "body_effect", true);
+					AdjustHeroDefenseArmorGlowForRightToLeft(base.controller.SpawnEffectAtJoint(visualFX, "body_effect", true), visualFX);
 				}
 			}
 		}
-		int level = Singleton<Profile>.Instance.armorLevel;
+		int armorLevel = Singleton<Profile>.Instance.GetArmorLevel(mainData.id);
 		if (base.ownerId != 0)
 		{
-			level = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.armorCollected;
+			armorLevel = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.armorLevel;
 		}
-		mCharacterArmorSchema = mainData.GetArmorLevel(level);
+		mCharacterArmorSchema = mainData.GetArmorLevel(armorLevel);
 		if (mCharacterArmorSchema != null)
 		{
 			GameObject visualFX2 = mCharacterArmorSchema.visualFX;
 			if (visualFX2 != null)
 			{
-				base.controller.SpawnEffectAtJoint(visualFX2, "body_effect", true);
+				AdjustHeroDefenseArmorGlowForRightToLeft(base.controller.SpawnEffectAtJoint(visualFX2, "body_effect", true), visualFX2);
 			}
 		}
 	}
@@ -543,6 +938,7 @@ public class Hero : Character
 	public override void Update()
 	{
 		base.Update();
+		ApplyZombieHeroRootScale();
 		if (base.health > 0f)
 		{
 			UpdateConstraints();
@@ -566,7 +962,8 @@ public class Hero : Character
 		}
 		Character character = null;
 		Character[] array2 = array;
-		foreach (Character character2 in array2)
+		Character[] array3 = array2;
+		foreach (Character character2 in array3)
 		{
 			if (character2.health > 0f && character2.BlocksHeroMovement && ((base.LeftToRight && character2.transform.position.z < num && character2.transform.position.z > base.transform.position.z) || (!base.LeftToRight && character2.transform.position.z > num && character2.transform.position.z < base.transform.position.z)))
 			{
@@ -601,7 +998,7 @@ public class Hero : Character
 		}
 		if (WeakGlobalMonoBehavior<InGameImpl>.Instance == null)
 		{
-			Object.Destroy(base.controlledObject);
+			UnityEngine.Object.Destroy(base.controlledObject);
 		}
 		if (matLookupHandle != null)
 		{
@@ -612,21 +1009,34 @@ public class Hero : Character
 
 	public void UpdateAttacks()
 	{
-		if (!base.isEffectivelyIdle || base.controller.isMoving)
+		InGameImpl instance = WeakGlobalMonoBehavior<InGameImpl>.Instance;
+		if (instance != null && instance.enemiesWon && base.ownerId != 0)
 		{
-			return;
-		}
-		if (WeakGlobalMonoBehavior<InGameImpl>.Instance.playerWon && base.ownerId == 0)
-		{
-			base.controller.PlayVictoryAnim();
+			if (base.health > 0f)
+			{
+				base.controller.ClearStun();
+				base.controller.PlayVictoryAnim();
+			}
 		}
 		else
 		{
-			if (Singleton<Profile>.Instance.inBonusWave)
+			if (!base.isEffectivelyIdle || base.controller.isMoving)
 			{
 				return;
 			}
-			if (IsInMeleeRangeOfOpponent(true))
+			if (IsBonusGhostHero())
+			{
+				UpdateBonusGhostNonAttackingState();
+				if (WeakGlobalMonoBehavior<InGameImpl>.Instance.playerWon && base.ownerId == 0)
+				{
+					base.controller.PlayVictoryAnim();
+				}
+			}
+			else if (WeakGlobalMonoBehavior<InGameImpl>.Instance.playerWon && base.ownerId == 0)
+			{
+				base.controller.PlayVictoryAnim();
+			}
+			else if (IsInMeleeRangeOfOpponent(true))
 			{
 				SetRangeAttackMode(false);
 				if (base.canMeleeAttack)
@@ -671,7 +1081,7 @@ public class Hero : Character
 			case EAttackType.Slice:
 			case EAttackType.Trample:
 			case EAttackType.Stomp:
-				if (Random.Range(0f, 1f) <= armorSchema.meleeBlockRatio)
+				if (UnityEngine.Random.Range(0f, 1f) <= armorSchema.meleeBlockRatio)
 				{
 					damage = 0f;
 					if (armorSchema.blockFX != null)
@@ -689,7 +1099,7 @@ public class Hero : Character
 			case EAttackType.FireArrow:
 			case EAttackType.Explosion:
 			case EAttackType.Bullet:
-				if (Random.Range(0f, 1f) <= armorSchema.rangedBlockRatio)
+				if (UnityEngine.Random.Range(0f, 1f) <= armorSchema.rangedBlockRatio)
 				{
 					damage = 0f;
 					if (armorSchema.blockFX != null)
@@ -747,7 +1157,12 @@ public class Hero : Character
 
 	public override void RecievedHealing(float healAmount)
 	{
-		base.RecievedHealing(healAmount);
+		RecievedHealing(healAmount, null);
+	}
+
+	public override void RecievedHealing(float healAmount, string impactFxPath)
+	{
+		base.RecievedHealing(healAmount, impactFxPath);
 		if (base.mountedHealthMax > 0f)
 		{
 			base.mountedHealth += healAmount;
@@ -772,7 +1187,8 @@ public class Hero : Character
 			if (Mathf.Abs(f) < 0.1f)
 			{
 				Renderer[] componentsInChildren = mount.controlledObject.GetComponentsInChildren<Renderer>();
-				foreach (Renderer renderer in componentsInChildren)
+				Renderer[] array = componentsInChildren;
+				foreach (Renderer renderer in array)
 				{
 					if (renderer.enabled)
 					{
@@ -794,7 +1210,7 @@ public class Hero : Character
 		if (WeakGlobalMonoBehavior<InGameImpl>.Instance != null)
 		{
 			base.controller.constraintLeft = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkLeftEdge.position.z;
-			base.controller.constraintRight = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkRightEdge.position.z;
+			base.controller.constraintRight = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkRightConstraintZ;
 			if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyHero)
 			{
 				Hero hero = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(1 - base.ownerId);
@@ -827,7 +1243,8 @@ public class Hero : Character
 			mountObject.transform.localPosition = Vector3.zero;
 			horseModel = newMount.controller.animPlayer.jointAnimation.gameObject;
 			Transform[] componentsInChildren = horseModel.GetComponentsInChildren<Transform>(true);
-			foreach (Transform transform in componentsInChildren)
+			Transform[] array = componentsInChildren;
+			foreach (Transform transform in array)
 			{
 				if (transform.name.Equals(jointName))
 				{
@@ -878,7 +1295,7 @@ public class Hero : Character
 		base.controller.speed = base.stats.speed * (1f + (float)newMount.knockbackPower * 0.01f);
 		WeakGlobalInstance<CharactersManager>.Instance.SetMountActive(false, base.ownerId);
 		base.controller.animPlayer.actionAnimFadeOutSpeed = 0f;
-		base.controller.PerformSpecialActionNoAttack("mount", delegate
+		base.controller.PerformSpecialActionNoAttack("mount", () =>
 		{
 			DoPostMount(newMount);
 		});
@@ -909,7 +1326,7 @@ public class Hero : Character
 
 	public void Revive()
 	{
-		if ((Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyLeadershipAI) && base.BlocksHeroMovement)
+		if ((Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyLeadershipAI) && base.BlocksHeroMovement && !IsHeroDefenseForCurrentPlayer())
 		{
 			if (mIsLeftToRightGameplay)
 			{
@@ -921,13 +1338,15 @@ public class Hero : Character
 			}
 		}
 		Renderer[] componentsInChildren = base.controlledObject.GetComponentsInChildren<Renderer>();
-		foreach (Renderer renderer in componentsInChildren)
+		Renderer[] array = componentsInChildren;
+		foreach (Renderer renderer in array)
 		{
 			renderer.enabled = true;
 		}
 		ProceduralShaderManager.StopShaderEvents((ShaderEvent se) => se.gameObject == base.controlledObject);
 		mHasDOT = false;
 		SetRangeAttackMode(false);
+		mZombieReviveAttackResolved = false;
 		if (base.mountedHealth > 0f)
 		{
 			OnReviveAttack(null);
@@ -935,11 +1354,33 @@ public class Hero : Character
 		}
 		mPerformingSpecialAttack = true;
 		base.invuln = true;
-		base.controller.PerformSpecialAction("revive", delegate
+		base.controller.PerformSpecialAction("revive", () =>
 		{
 			OnReviveAttack(null);
 		});
 		base.controller.animEndedCallback = OnReviveDone;
+	}
+
+	private bool IsHeroDefenseForCurrentPlayer()
+	{
+		if (mainData != null && !string.IsNullOrEmpty(mainData.id) && mainData.id.IndexOf("HeroDefense", StringComparison.OrdinalIgnoreCase) >= 0)
+		{
+			return true;
+		}
+		if (!Singleton<Profile>.Exists)
+		{
+			return false;
+		}
+		Profile instance = Singleton<Profile>.Instance;
+		if (base.ownerId == 0)
+		{
+			if (string.Equals(instance.heroID, "HeroDefense", StringComparison.OrdinalIgnoreCase) || string.Equals(instance.SelectedDefendHero, "HeroDefense", StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+			return instance.MultiplayerData != null && instance.MultiplayerData.LocalPlayerLoadout != null && string.Equals(instance.MultiplayerData.LocalPlayerLoadout.heroId, "HeroDefense", StringComparison.OrdinalIgnoreCase);
+		}
+		return instance.MultiplayerData != null && instance.MultiplayerData.CurrentOpponent != null && instance.MultiplayerData.CurrentOpponent.loadout != null && string.Equals(instance.MultiplayerData.CurrentOpponent.loadout.heroId, "HeroDefense", StringComparison.OrdinalIgnoreCase);
 	}
 
 	public void ResetInvulnToDefault()
@@ -974,12 +1415,13 @@ public class Hero : Character
 		}
 		if (!string.IsNullOrEmpty(animName))
 		{
-			base.controller.PerformSpecialAction(animName, delegate
+			base.controller.PerformSpecialAction(animName, () =>
 			{
 				abilityExecutionFunction(this);
 			});
 			base.controller.animEndedCallback = OnSpecialAttackDone;
 			SetDefaultFacing();
+			ApplyHeroSkeletonMirroring();
 		}
 		else
 		{
@@ -990,7 +1432,7 @@ public class Hero : Character
 
 	public bool CanUseAbility()
 	{
-		return base.health > 0f && !base.isInKnockback;
+		return base.health > 0f && !base.isInKnockback && !base.controller.isInHurtState;
 	}
 
 	public bool DoAbility(string abilityName)
@@ -1034,30 +1476,31 @@ public class Hero : Character
 		AbilitiesDatabase.OnAbilityActivateFunc activateFunc = null;
 		AbilitiesDatabase.OnAbilityExecuteFunc execFunc = null;
 		Singleton<AbilitiesDatabase>.Instance.GetAbilityInfoByName(abilityName, out animName, out activateFunc, out execFunc);
+		Character character = null;
+		if (playerId >= 0)
+		{
+			character = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(playerId);
+		}
 		if (execFunc != null)
 		{
-			Character executor = null;
-			if (playerId >= 0)
-			{
-				executor = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(playerId);
-			}
-			execFunc(executor);
+			execFunc(character);
 		}
 		AbilitySchema schema = Singleton<AbilitiesDatabase>.Instance.GetSchema(abilityName);
 		if (schema == null || !(schema.soundTheme != null))
 		{
 			return;
 		}
-		UdamanSoundThemePlayer soundPlayer = WeakGlobalMonoBehavior<InGameImpl>.Instance.hero.controller.SoundPlayer;
-		if (soundPlayer != null)
+		Hero hero = character as Hero;
+		UdamanSoundThemePlayer udamanSoundThemePlayer = ((hero != null && !(hero.controller == null)) ? hero.controller.SoundPlayer : WeakGlobalMonoBehavior<InGameImpl>.Instance.hero.controller.SoundPlayer);
+		if (udamanSoundThemePlayer != null)
 		{
 			if (schema.SoundEvent != null)
 			{
-				soundPlayer.PlaySoundEvent(schema.SoundEvent, schema.soundTheme);
+				udamanSoundThemePlayer.PlaySoundEvent(schema.SoundEvent, schema.soundTheme);
 			}
 			else
 			{
-				soundPlayer.PlaySoundEvent("Spawn", schema.soundTheme);
+				udamanSoundThemePlayer.PlaySoundEvent("Spawn", schema.soundTheme);
 			}
 		}
 	}
@@ -1072,6 +1515,14 @@ public class Hero : Character
 
 	private void OnReviveAttack(string abilityID)
 	{
+		if (mainData != null && ModeAvailabilityRules.IsBaseZombieHeroId(mainData.id))
+		{
+			if (mZombieReviveAttackResolved)
+			{
+				return;
+			}
+			mZombieReviveAttackResolved = true;
+		}
 		base.health = base.maxHealth;
 		if (WeakGlobalMonoBehavior<InGameImpl>.Instance.GetGate(base.ownerId) != null)
 		{
@@ -1085,11 +1536,11 @@ public class Hero : Character
 			{
 				if (item.isBoss)
 				{
-					item.RecievedAttack(EAttackType.Holy, Mathf.Floor(item.health * 0.5f), WeakGlobalMonoBehavior<InGameImpl>.Instance.hero);
+					item.RecievedAttack(EAttackType.Holy, Mathf.Floor(item.health * 0.5f), this);
 				}
 				else
 				{
-					item.RecievedAttack(EAttackType.Holy, item.maxHealth, WeakGlobalMonoBehavior<InGameImpl>.Instance.hero);
+					item.RecievedAttack(EAttackType.Holy, item.maxHealth, this);
 				}
 			}
 		}
@@ -1097,7 +1548,11 @@ public class Hero : Character
 
 	public void SwitchToCursedWeapon(GameObject weaponPrefab)
 	{
-		if (weaponPrefab != null)
+		if (IsBonusGhostHero())
+		{
+			ApplyBonusGhostWeaponlessLoadout();
+		}
+		else if (weaponPrefab != null)
 		{
 			WeakGlobalMonoBehavior<InGameImpl>.Instance.RunAfterDelay(RestoreMeleeWeapon, 15f);
 			DestroyMeleeWeaponPrefabs();
@@ -1132,31 +1587,304 @@ public class Hero : Character
 	private void RestoreMeleeWeapon()
 	{
 		DestroyMeleeWeaponPrefabs();
-		WeaponSchema meleeWeapon = mainData.MeleeWeapon;
+		if (!IsBonusGhostHero())
+		{
+			WeaponSchema meleeWeapon = mainData.MeleeWeapon;
+			List<GameObject> list = new List<GameObject>();
+			int level = Singleton<Profile>.Instance.GetMeleeWeaponLevel(mainData.id);
+			if (base.ownerId != 0)
+			{
+				level = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.meleeLevel;
+			}
+			WeaponLevelSchema level2 = meleeWeapon.GetLevel(level);
+			list.Add(level2.prefab);
+			if (meleeWeapon.isDualWield)
+			{
+				list.Add((!(level2.prefab2 != null)) ? level2.prefab : level2.prefab2);
+			}
+			base.meleeWeaponPrefabAsList = list;
+			AdjustHeroBalancedWeaponUpgradeGlow();
+			AdjustHeroAttackWeaponUpgradeGlow();
+			AdjustHeroAbilityWeaponUpgradeGlow();
+			AdjustHeroDefenseWeaponUpgradeGlow();
+			AdjustHeroLeadershipWeaponUpgradeGlow();
+			AdjustZombieHeroWeaponUpgradeGlow();
+		}
+	}
+
+	private bool IsBonusGhostHero()
+	{
+		return mainData != null && ModeAvailabilityRules.IsBonusWaveHeroId(mainData.id);
+	}
+
+	private void ApplyBonusGhostNonAttackingStats()
+	{
+		if (IsBonusGhostHero())
+		{
+			base.meleeAttackRange = 0f;
+			base.meleeDamage = 0f;
+			base.meleeAttackFrequency = 0f;
+			base.bowAttackRange = 0f;
+			base.bowDamage = 0f;
+			base.bowAttackFrequency = 0f;
+			base.bowProjectile = "None";
+			base.knockbackPower = 0;
+			base.knockbackPowerRanged = 0;
+			base.singleAttackTarget = null;
+			NoAttack = true;
+		}
+	}
+
+	private void UpdateBonusGhostNonAttackingState()
+	{
+		NoAttack = true;
+		base.singleAttackTarget = null;
+		SetRangeAttackMode(false);
+		SetMeleeWeaponTrailVisible(false);
+		ApplyBonusGhostWeaponlessLoadout();
+	}
+
+	private void ApplyBonusGhostWeaponlessLoadout()
+	{
+		if (IsBonusGhostHero())
+		{
+			mMPMeleeWeaponUpgradePrefab = null;
+			mMPRangedWeaponUpgradePrefab = null;
+			DestroyMeleeWeaponPrefabs();
+			DestroyRangedWeaponPrefab();
+			SetMeleeWeaponTrailVisible(false);
+			RemoveBonusGhostWeaponJointChildren();
+		}
+	}
+
+	private void RemoveBonusGhostWeaponJointChildren()
+	{
+		if (!(base.controller == null) && !(base.controller.autoPaperdoll == null))
+		{
+			RemoveBonusGhostWeaponJointChildren("melee_weapon");
+			RemoveBonusGhostWeaponJointChildren("melee_weapon_2");
+			RemoveBonusGhostWeaponJointChildren("ranged_weapon");
+		}
+	}
+
+	private void RemoveBonusGhostWeaponJointChildren(string jointLabel)
+	{
+		AutoPaperdoll.LabeledJoint jointData = base.controller.autoPaperdoll.GetJointData(jointLabel);
+		if (jointData == null || jointData.joint == null)
+		{
+			return;
+		}
 		List<GameObject> list = new List<GameObject>();
-		int level = Singleton<Profile>.Instance.swordLevel;
-		if (base.ownerId != 0)
+		for (int i = 0; i < jointData.joint.childCount; i++)
 		{
-			level = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.meleeLevel;
+			Transform child = jointData.joint.GetChild(i);
+			if (ShouldRemoveBonusGhostWeaponJointChild(child))
+			{
+				list.Add(child.gameObject);
+			}
 		}
-		list.Add(meleeWeapon.GetLevel(level).prefab);
-		if (meleeWeapon.isDualWield)
+		foreach (GameObject item in list)
 		{
-			list.Add(meleeWeapon.GetLevel(level).prefab);
+			if (item != null)
+			{
+				GameObjectPool.DefaultObjectPool.Release(item);
+			}
 		}
-		base.meleeWeaponPrefabAsList = list;
+	}
+
+	private bool ShouldRemoveBonusGhostWeaponJointChild(Transform child)
+	{
+		if (child == null)
+		{
+			return false;
+		}
+		string name = child.name;
+		return name.IndexOf("Weapon", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Glow", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Katana", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Bow", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Sword", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Dagger", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Staff", StringComparison.OrdinalIgnoreCase) >= 0 || child.GetComponent<MeleeWeaponTrail>() != null || child.GetComponent<ParticleSystem>() != null || child.GetComponent<ParticleEmitter>() != null;
 	}
 
 	private void RestoreRangedWeapon()
 	{
-		Object.Destroy(base.rangedWeaponPrefab);
-		WeaponSchema rangedWeapon = mainData.RangedWeapon;
-		int bowLevel = Singleton<Profile>.Instance.bowLevel;
-		if (base.ownerId != 0)
+		DestroyRangedWeaponPrefab();
+		if (!IsBonusGhostHero())
 		{
-			bowLevel = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowLevel;
+			WeaponSchema rangedWeapon = mainData.RangedWeapon;
+			int level = Singleton<Profile>.Instance.GetRangedWeaponLevel(mainData.id);
+			if (base.ownerId != 0)
+			{
+				level = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowLevel;
+			}
+			base.rangedWeaponPrefab = rangedWeapon.GetLevel(level).prefab;
+			AdjustHeroBalancedWeaponUpgradeGlow();
+			AdjustHeroDefenseWeaponUpgradeGlow();
+			AdjustHeroLeadershipWeaponUpgradeGlow();
 		}
-		base.rangedWeaponPrefab = rangedWeapon.GetLevel(bowLevel).prefab;
+	}
+
+	private void AdjustHeroBalancedWeaponUpgradeGlow()
+	{
+		if (mainData == null || !string.Equals(mainData.id, "HeroBalanced"))
+		{
+			return;
+		}
+		foreach (GameObject meleeWeaponPrefabAs in base.meleeWeaponPrefabAsList)
+		{
+			AdjustWeaponUpgradeGlow(meleeWeaponPrefabAs, 0.25f);
+		}
+		AdjustWeaponUpgradeGlow(base.rangedWeaponPrefab, 0.25f);
+	}
+
+	private void AdjustHeroAttackWeaponUpgradeGlow()
+	{
+		if (mainData == null || !string.Equals(mainData.id, "HeroAttack"))
+		{
+			return;
+		}
+		foreach (GameObject meleeWeaponPrefabAs in base.meleeWeaponPrefabAsList)
+		{
+			AdjustWeaponUpgradeGlow(meleeWeaponPrefabAs, 0.435f);
+		}
+	}
+
+	private void AdjustHeroDefenseWeaponUpgradeGlow()
+	{
+		if (mainData == null || !string.Equals(mainData.id, "HeroDefense"))
+		{
+			return;
+		}
+		foreach (GameObject meleeWeaponPrefabAs in base.meleeWeaponPrefabAsList)
+		{
+			AdjustWeaponUpgradeGlow(meleeWeaponPrefabAs, 0.045f, 0.78f);
+		}
+		AdjustWeaponUpgradeGlow(base.rangedWeaponPrefab, 0.045f, 0.78f);
+	}
+
+	private void AdjustHeroAbilityWeaponUpgradeGlow()
+	{
+		if (mainData == null || !string.Equals(mainData.id, "HeroAbility"))
+		{
+			return;
+		}
+		foreach (GameObject meleeWeaponPrefabAs in base.meleeWeaponPrefabAsList)
+		{
+			AdjustWeaponUpgradeGlow(meleeWeaponPrefabAs, 0.508f);
+		}
+	}
+
+	private void AdjustHeroLeadershipWeaponUpgradeGlow()
+	{
+		if (mainData == null || !string.Equals(mainData.id, "HeroLeadership"))
+		{
+			return;
+		}
+		foreach (GameObject meleeWeaponPrefabAs in base.meleeWeaponPrefabAsList)
+		{
+			AdjustWeaponUpgradeGlow(meleeWeaponPrefabAs, 0.505f);
+		}
+		AdjustWeaponUpgradeGlow(base.rangedWeaponPrefab, 0.505f);
+	}
+
+	private void AdjustZombieHeroWeaponUpgradeGlow()
+	{
+		if (mainData == null || !ModeAvailabilityRules.IsZombieExclusiveHeroId(mainData.id))
+		{
+			return;
+		}
+		foreach (GameObject meleeWeaponPrefabAs in base.meleeWeaponPrefabAsList)
+		{
+			AdjustWeaponUpgradeGlow(meleeWeaponPrefabAs, 37.64f);
+		}
+	}
+
+	private void AdjustHeroDefenseArmorGlowForRightToLeft(GameObject spawnedFx, GameObject sourceFx)
+	{
+		if (spawnedFx == null || sourceFx == null || mainData == null || !string.Equals(mainData.id, "HeroDefense") || (!sourceFx.name.StartsWith("HeroDefenseUpgrade1") && !sourceFx.name.StartsWith("HeroDefenseUpgrade3")))
+		{
+			return;
+		}
+		Transform transform = spawnedFx.transform.Find("Glow");
+		if (!(transform == null))
+		{
+			Vector3 localPosition = transform.localPosition;
+			if (Singleton<Profile>.Exists && Singleton<Profile>.Instance.inMultiplayerWave && base.LeftToRight)
+			{
+				localPosition.x = -0.59f;
+				localPosition.z = -0.18f;
+				transform.localPosition = localPosition;
+			}
+			else if (Singleton<Profile>.Exists && Singleton<Profile>.Instance.inMultiplayerWave && !base.LeftToRight)
+			{
+				localPosition.x = 0.33f;
+				transform.localPosition = localPosition;
+			}
+		}
+	}
+
+	private void AdjustWeaponUpgradeGlow(GameObject gameObject, float zOffset)
+	{
+		AdjustWeaponUpgradeGlow(gameObject, float.NaN, zOffset);
+	}
+
+	private void AdjustWeaponUpgradeGlow(GameObject gameObject, float yOffset, float zOffset)
+	{
+		if (gameObject == null)
+		{
+			return;
+		}
+		if (IsSorceressStaffUpgradeWeapon(gameObject))
+		{
+			zOffset = 0.937f;
+		}
+		else if (IsSorceressStaffWeapon(gameObject))
+		{
+			zOffset = 0.756f;
+		}
+		else if (IsDaimyoSwordWeapon(gameObject))
+		{
+			zOffset = 0.9f;
+		}
+		Transform transform = null;
+		Transform[] componentsInChildren = gameObject.GetComponentsInChildren<Transform>(true);
+		Transform[] array = componentsInChildren;
+		foreach (Transform transform2 in array)
+		{
+			if (transform2 != null && transform2.name.StartsWith("WeaponsCollectionsGlow"))
+			{
+				transform = transform2;
+				break;
+			}
+			if (transform == null && transform2 != null && string.Equals(transform2.name, "Glow") && transform2.GetComponent<ParticleSystem>() != null)
+			{
+				transform = transform2;
+			}
+		}
+		if (transform != null)
+		{
+			Vector3 localPosition = transform.localPosition;
+			if (!float.IsNaN(yOffset))
+			{
+				localPosition.y = yOffset;
+			}
+			localPosition.z = zOffset;
+			transform.localPosition = localPosition;
+		}
+	}
+
+	private bool IsSorceressStaffUpgradeWeapon(GameObject gameObject)
+	{
+		string name = gameObject.name;
+		return name.StartsWith("SorceressStaffUpgrade1PF") || name.StartsWith("SorceressStaffUpgrade2PF") || name.StartsWith("SorceressStaffUpgrade3PF");
+	}
+
+	private bool IsSorceressStaffWeapon(GameObject gameObject)
+	{
+		string name = gameObject.name;
+		return name.StartsWith("SorceressStaffPF") || name.StartsWith("SorceressStaffUpgrade1PF") || name.StartsWith("SorceressStaffUpgrade2PF") || name.StartsWith("SorceressStaffUpgrade3PF");
+	}
+
+	private bool IsDaimyoSwordWeapon(GameObject gameObject)
+	{
+		string name = gameObject.name;
+		return name.StartsWith("DiamyoSwordUpgrade2PF") || name.StartsWith("DiamyoSwordUpgrade3PF");
 	}
 
 	public void onMoveLeft()
@@ -1252,9 +1980,10 @@ public class Hero : Character
 
 	private bool CheckAbilitySelected(string abilityID)
 	{
-		string[] array = ((base.ownerId != 0) ? Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList.ToArray() : Singleton<Profile>.Instance.GetSelectedAbilities().ToArray());
+		string[] array = ((base.ownerId == 0) ? Singleton<Profile>.Instance.GetSelectedAbilities().ToArray() : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList.ToArray());
 		string[] array2 = array;
-		foreach (string text in array2)
+		string[] array3 = array2;
+		foreach (string text in array3)
 		{
 			if (abilityID == text)
 			{
@@ -1266,11 +1995,19 @@ public class Hero : Character
 
 	protected override GameObject GetMeleeUpgradeEffect()
 	{
+		if (IsBonusGhostHero())
+		{
+			return null;
+		}
 		return mMPMeleeWeaponUpgradePrefab;
 	}
 
 	protected override GameObject GetRangedUpgradeEffect()
 	{
+		if (IsBonusGhostHero())
+		{
+			return null;
+		}
 		return mMPRangedWeaponUpgradePrefab;
 	}
 

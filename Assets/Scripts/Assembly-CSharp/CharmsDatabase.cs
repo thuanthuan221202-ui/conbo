@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 public class CharmsDatabase : Singleton<CharmsDatabase>
@@ -18,6 +19,10 @@ public class CharmsDatabase : Singleton<CharmsDatabase>
 	{
 		get
 		{
+			if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+			{
+				return GetAllIDsForZombieMode();
+			}
 			return GetIDsForPlayMode(GetCharmsPlayMode());
 		}
 	}
@@ -27,7 +32,7 @@ public class CharmsDatabase : Singleton<CharmsDatabase>
 		get
 		{
 			DataBundleRecordHandle<CharmSchema> dataBundleRecordHandle = mData.Find((DataBundleRecordHandle<CharmSchema> c) => c.Data.id.Equals(charmID));
-			return (dataBundleRecordHandle == null) ? null : dataBundleRecordHandle.Data;
+			return (dataBundleRecordHandle != null) ? dataBundleRecordHandle.Data : null;
 		}
 	}
 
@@ -54,6 +59,22 @@ public class CharmsDatabase : Singleton<CharmsDatabase>
 			foreach (DataBundleRecordHandle<CharmSchema> mDatum in mData)
 			{
 				if (list2.Contains(mDatum.Data.id))
+				{
+					list.Add(mDatum.Data);
+				}
+			}
+			return list;
+		}
+	}
+
+	public IEnumerable<CharmSchema> AllStoreCharms
+	{
+		get
+		{
+			List<CharmSchema> list = new List<CharmSchema>();
+			foreach (DataBundleRecordHandle<CharmSchema> mDatum in mData)
+			{
+				if (mDatum != null && mDatum.Data != null)
 				{
 					list.Add(mDatum.Data);
 				}
@@ -96,6 +117,23 @@ public class CharmsDatabase : Singleton<CharmsDatabase>
 	public List<string> GetIDsForPlayMode(string playmode)
 	{
 		return mAllIDs[playmode];
+	}
+
+	private List<string> GetAllIDsForZombieMode()
+	{
+		HashSet<string> hashSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		List<string> list = new List<string>();
+		foreach (KeyValuePair<string, List<string>> mAllID in mAllIDs)
+		{
+			foreach (string item in mAllID.Value)
+			{
+				if (hashSet.Add(item))
+				{
+					list.Add(item);
+				}
+			}
+		}
+		return list;
 	}
 
 	public bool Contains(string id)

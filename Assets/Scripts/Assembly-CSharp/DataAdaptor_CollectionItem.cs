@@ -97,7 +97,8 @@ public class DataAdaptor_CollectionItem : DataAdaptorBase
 		{
 			return false;
 		}
-		if (timeToBeAttacked.Value.CompareTo(SntpTime.UniversalTime) <= 0)
+		DateTime universalTime = SntpTime.UniversalTime;
+		if (timeToBeAttacked.Value.CompareTo(universalTime) <= 0)
 		{
 			timeToBeAttacked = null;
 			int num = 0;
@@ -106,7 +107,7 @@ public class DataAdaptor_CollectionItem : DataAdaptorBase
 			Singleton<Profile>.Instance.MultiplayerData.CollectionStatus.CheckForUndefendedItems();
 			return false;
 		}
-		int num2 = (int)Mathf.Round((float)timeToBeAttacked.Value.Subtract(SntpTime.UniversalTime).TotalSeconds);
+		int num2 = (int)Mathf.Round((float)timeToBeAttacked.Value.Subtract(universalTime).TotalSeconds);
 		SetGluiTextInChild(text_attackTimeRemaining, StringUtils.FormatTime(num2, StringUtils.TimeFormatType.HourMinuteSecond_Colons));
 		return true;
 	}
@@ -115,6 +116,14 @@ public class DataAdaptor_CollectionItem : DataAdaptorBase
 	{
 		DateTime? dateTime = timeToBeAttacked;
 		return dateTime.HasValue;
+	}
+
+	public void RefreshCollectionStatus()
+	{
+		if (mData != null)
+		{
+			SetData(mData);
+		}
 	}
 
 	public Texture2D GetTexturePath(string path)

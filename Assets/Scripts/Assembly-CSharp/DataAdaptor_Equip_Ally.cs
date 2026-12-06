@@ -60,7 +60,7 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 		{
 			HeroSchema heroSchema = (HeroSchema)data;
 			text = StringUtils.GetStringFromStringRef(heroSchema.displayName);
-			texture2D = heroSchema.icon;
+			texture2D = heroSchema.GetDisplayIcon();
 			flag = heroSchema.Locked;
 			mWasLocked = heroSchema.Locked;
 			if (heroSchema.Locked && heroSchema.purchaseToUnlock)
@@ -96,11 +96,25 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 					}
 				}
 			}
+			if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+			{
+				active = false;
+				flag2 = false;
+				active2 = false;
+			}
+			if (Singleton<Profile>.Instance.readyToStartBonusWave)
+			{
+				flag = false;
+				flag2 = false;
+				active = false;
+				active2 = false;
+				active3 = false;
+			}
 		}
 		else if (data is HelperSchema)
 		{
 			HelperSchema helperSchema = (HelperSchema)data;
-			text = StringUtils.GetStringFromStringRef(helperSchema.displayName);
+			text = helperSchema.GetDisplayNameText();
 			if (string.IsNullOrEmpty(text) && !string.IsNullOrEmpty(helperSchema.monsterEnemyId))
 			{
 				text = helperSchema.monsterEnemyId;
@@ -126,7 +140,12 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 			}
 			else
 			{
-				if (helperSchema.Locked)
+				if (Singleton<Profile>.Instance.readyToStartBonusWave)
+				{
+					texture2D = helperSchema.TryGetHUDIcon();
+					flag = false;
+				}
+				else if (helperSchema.Locked)
 				{
 					texture2D = helperSchema.TryGetLockedIcon();
 					flag = true;
@@ -136,7 +155,7 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 					texture2D = helperSchema.TryGetHUDIcon();
 					flag = false;
 				}
-				if (helperSchema.id == "Farmer" && Singleton<Profile>.Instance.waveToPlay == 2 && Singleton<Profile>.Instance.GetWaveLevel(2) == 1 && !Singleton<Profile>.Instance.inVSMultiplayerWave && !Singleton<Profile>.Instance.ChangingDefenseLoadout)
+				if (helperSchema.id == "Farmer" && Singleton<Profile>.Instance.waveToPlay == 2 && Singleton<Profile>.Instance.GetWaveLevel(2) == 1 && !Singleton<Profile>.Instance.readyToStartBonusWave && !Singleton<Profile>.Instance.inVSMultiplayerWave && !Singleton<Profile>.Instance.ChangingDefenseLoadout)
 				{
 					flag2 = true;
 				}
@@ -146,7 +165,7 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 		{
 			AbilitySchema abilitySchema = (AbilitySchema)data;
 			text = StringUtils.GetStringFromStringRef(abilitySchema.displayName);
-			texture2D = ((!BundleUtils.GetSystemLanguage().StartsWith("English") && !(abilitySchema.iconNoText == null)) ? abilitySchema.iconNoText : abilitySchema.icon);
+			texture2D = ((BundleUtils.GetSystemLanguage().StartsWith("English") || abilitySchema.iconNoText == null) ? abilitySchema.icon : abilitySchema.iconNoText);
 			if (Singleton<Profile>.Instance.inDailyChallenge)
 			{
 				flag = !Singleton<Profile>.Instance.dailyChallengeAbilities.Contains(abilitySchema.id);
@@ -154,7 +173,11 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 			}
 			else
 			{
-				flag = abilitySchema.EquipLocked;
+				flag = !Singleton<Profile>.Instance.readyToStartBonusWave && abilitySchema.EquipLocked;
+				if (Singleton<Profile>.Instance.readyToStartBonusWave && string.Equals(abilitySchema.id, "KatanaSlash", StringComparison.OrdinalIgnoreCase))
+				{
+					flag = true;
+				}
 			}
 		}
 		else if (data is CharmSchema)
@@ -166,7 +189,14 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 				num2 = Singleton<Profile>.Instance.GetNumCharms(charmSchema.id);
 			}
 			flag = num2 == 0;
-			texture2D = charmSchema.icon;
+			texture2D = CharmIconResolver.GetIcon(charmSchema);
+		}
+		else if (data is MultiplayerGateChoice)
+		{
+			MultiplayerGateChoice multiplayerGateChoice = (MultiplayerGateChoice)data;
+			text = multiplayerGateChoice.displayName;
+			texture2D = multiplayerGateChoice.icon;
+			flag = multiplayerGateChoice.useZombieGate && !Singleton<Profile>.Instance.zombieModeUnlocked;
 		}
 		if (arrow != null)
 		{
@@ -243,7 +273,7 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 		}
 		if (removeButton != null)
 		{
-			removeButton.SetActive(!flag2);
+			removeButton.SetActive(!flag2 && !(data is MultiplayerGateChoice));
 		}
 		if (goldStar != null)
 		{

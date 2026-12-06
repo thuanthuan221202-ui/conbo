@@ -102,6 +102,11 @@ public class Leadership : WeakGlobalInstance<Leadership>
 			mData = new CharacterData(helperID, level);
 		}
 
+		public HelperTypeData(string helperID, int level, bool preferEnemyData)
+		{
+			mData = new CharacterData(helperID, level, preferEnemyData);
+		}
+
 		public void Update()
 		{
 			data.currentCooldown = Mathf.Min(data.totalCooldown, data.currentCooldown + Time.deltaTime);
@@ -342,7 +347,7 @@ public class Leadership : WeakGlobalInstance<Leadership>
 		{
 			SetUniqueInstance(this);
 			mIsLeftToRightGameplay = Singleton<PlayModesManager>.Instance.gameDirection == PlayModesManager.GameDirection.LeftToRight;
-			mLeadershipData = DataBundleUtils.InitializeRecord<LeadershipSchema>(new DataBundleRecordKey(UdamanTable, Singleton<Profile>.Instance.heroID));
+			mLeadershipData = DataBundleUtils.InitializeRecord<LeadershipSchema>(new DataBundleRecordKey(UdamanTable, ResolveLeadershipHeroId(Singleton<Profile>.Instance.heroID)));
 			mMaxLevel = mLeadershipData.maxLevel;
 			SetLeadershipLevel(Singleton<Profile>.Instance.initialLeadershipLevel);
 			List<string> selectedHelpers = Singleton<Profile>.Instance.GetSelectedHelpers();
@@ -434,6 +439,17 @@ public class Leadership : WeakGlobalInstance<Leadership>
 			return false;
 		}
 		return GetCoolDown(typeIndex) == 1f && mHelperTypes[typeIndex].data.leadershipCost.canAfford(mOwnerId) && !uniqueLimited;
+	}
+
+	protected void ApplySelectedHelperLeadershipCostBuffs()
+	{
+		foreach (HelperTypeData mHelperType in mHelperTypes)
+		{
+			if (mHelperType != null && mHelperType.data != null && mHelperType.data.leadershipCostModifierBuff != 0)
+			{
+				CheckForLeadershipCostBuff(mHelperType, (int leadership, int modifier) => leadership + modifier);
+			}
+		}
 	}
 
 	private void CheckForLeadershipCostBuff(HelperTypeData data, LeadershipModifierFunc modifierFunc)
@@ -677,6 +693,10 @@ public class Leadership : WeakGlobalInstance<Leadership>
 		}
 		num *= 0.5f;
 		float zTarget = ((!mIsLeftToRightGameplay) ? (mHelpersZTarget + num) : (mHelpersZTarget - num));
+		if (!mIsLeftToRightGameplay && mOwnerId == 0 && ModeAvailabilityRules.IsZombieSinglePlayerContext() && WeakGlobalMonoBehavior<InGameImpl>.Instance != null && WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkLeftEdge != null)
+		{
+			zTarget = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkLeftEdge.position.z;
+		}
 		spawnPos.x = WeakGlobalInstance<CharactersManager>.Instance.GetBestSpawnXPos(spawnPos, sizeOfSpawnArea, data.data.lanePref, false, false, data.data.bowAttackRange > 0f);
 		Character character = null;
 		if (data.data.isEnemy)
@@ -733,21 +753,37 @@ public class Leadership : WeakGlobalInstance<Leadership>
 		return character;
 	}
 
-	private void SwapMaterialsOnGameObjectAndChildren(GameObject obj, List<GameObject> objectsToNotMaterialSwitch, Material newMat)
+	private static string ResolveLeadershipHeroId(string heroID)
+	{
+		return (!ModeAvailabilityRules.IsZombieExclusiveHeroId(heroID)) ? heroID : "HeroZombie";
+	}
+
+	private bool ShouldSkipGoldenMaterialSwitch(Renderer renderer, bool skipFxRenderers)
+	{
+		return renderer == null || (skipFxRenderers && (renderer is ParticleSystemRenderer || renderer is TrailRenderer || renderer is LineRenderer));
+	}
+
+	private void SwapMaterialsOnGameObjectAndChildren(GameObject obj, List<GameObject> objectsToNotMaterialSwitch, Material newMat, bool skipFxRenderers = false)
 	{
 		if (!objectsToNotMaterialSwitch.Find((GameObject o) => obj == o))
 		{
 			Renderer renderer = obj.GetComponent<Renderer>();
-			if (renderer != null)
+			if (!ShouldSkipGoldenMaterialSwitch(renderer, skipFxRenderers))
 			{
 				Material material = Object.Instantiate(newMat) as Material;
-				material.mainTexture = renderer.sharedMaterial.mainTexture;
-				renderer.sharedMaterial = material;
+				if (material != null)
+				{
+					if (renderer.sharedMaterial != null)
+					{
+						material.mainTexture = renderer.sharedMaterial.mainTexture;
+					}
+					renderer.sharedMaterial = material;
+				}
 			}
 			Transform transform = obj.transform;
 			for (int i = 0; i < transform.GetChildCount(); i++)
 			{
-				SwapMaterialsOnGameObjectAndChildren(transform.GetChild(i).gameObject, objectsToNotMaterialSwitch, newMat);
+				SwapMaterialsOnGameObjectAndChildren(transform.GetChild(i).gameObject, objectsToNotMaterialSwitch, newMat, skipFxRenderers);
 			}
 		}
 	}
@@ -797,7 +833,8 @@ public class Leadership : WeakGlobalInstance<Leadership>
 			}
 			GameObject controlledObject = h.controlledObject;
 			List<GameObject> materialSwitchIgnoreObjects = h.controller.GetMaterialSwitchIgnoreObjects();
-			SwapMaterialsOnGameObjectAndChildren(controlledObject, materialSwitchIgnoreObjects, mGoldenHelperMaterial);
+			HelperSchema goldenSchema = Singleton<HelpersDatabase>.Exists ? Singleton<HelpersDatabase>.Instance[h.id] : null;
+			SwapMaterialsOnGameObjectAndChildren(controlledObject, materialSwitchIgnoreObjects, mGoldenHelperMaterial, goldenSchema != null && goldenSchema.UsesZombieHelperTable());
 			SharedResourceLoader.SharedResource cachedResource2 = ResourceCache.GetCachedResource(SingletonSpawningMonoBehaviour<DesignerVariables>.Instance.GetVariable<string>("GoldenHelperFXPath"), 1);
 			if (cachedResource2 != null)
 			{
@@ -809,7 +846,9 @@ public class Leadership : WeakGlobalInstance<Leadership>
 			}
 		}
 		h.ActivateHealthBar();
-		SharedResourceLoader.SharedResource cachedResource3 = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/Divine.prefab", 1);
+		bool useZombieFx = ModeAvailabilityRules.IsZombieSinglePlayerContext() || (data != null && data.data != null && data.data.usesZombieHelperTable && ModeAvailabilityRules.IsMultiplayerContext());
+		string spawnFxPath = useZombieFx ? "Assets/Game/Resources/FX/DivineEnemy.prefab" : "Assets/Game/Resources/FX/Divine.prefab";
+		SharedResourceLoader.SharedResource cachedResource3 = ResourceCache.GetCachedResource(spawnFxPath, 1);
 		if (cachedResource3 != null)
 		{
 			h.controller.SpawnEffectAtJoint(cachedResource3.Resource as GameObject, "body_effect", false);
@@ -851,6 +890,11 @@ public class Leadership : WeakGlobalInstance<Leadership>
 	protected bool IsUniqueAlive(string id)
 	{
 		return mUniquesAlive.Contains(id);
+	}
+
+	public void PreloadHelperData(string helperID)
+	{
+		LoadHelperData(helperID);
 	}
 
 	public void Clear()

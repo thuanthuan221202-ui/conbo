@@ -36,6 +36,10 @@ public class PlayModeSchema
 
 	public string defaultRangeWeaponID;
 
+	public string helpersTable;
+
+	public string enemiesTable;
+
 	public int minAIAttackRating;
 
 	public int maxAIAttackRating;

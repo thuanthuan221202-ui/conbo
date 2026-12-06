@@ -90,7 +90,7 @@ public class WaveSchema
 		if (schema != null)
 		{
 			schema.Rewards = schema.rewards.InitializeRecord<WaveRewardSchema>();
-			schema.Commands = schema.commands.InitializeRecords<WaveCommandSchema>();
+			schema.Commands = InitializeWaveCommands(schema.commands);
 		}
 		return schema;
 	}
@@ -105,7 +105,7 @@ public class WaveSchema
 			List<EnemyGroupInfo> list = new List<EnemyGroupInfo>();
 			int num = 0;
 			List<string> list2 = new List<string>(kMaxEnemyTypes);
-			foreach (WaveCommandSchema item in waveSchema.commands.EnumerateRecords<WaveCommandSchema>())
+			foreach (WaveCommandSchema item in EnumerateWaveCommands(waveSchema.commands))
 			{
 				if (string.IsNullOrEmpty(item.enemyGroup))
 				{
@@ -116,7 +116,7 @@ public class WaveSchema
 					}
 				}
 			}
-			foreach (WaveCommandSchema item2 in waveSchema.commands.EnumerateRecords<WaveCommandSchema>())
+			foreach (WaveCommandSchema item2 in EnumerateWaveCommands(waveSchema.commands))
 			{
 				DataBundleRecordTable enemyGroup = item2.enemyGroup;
 				if (!string.IsNullOrEmpty(enemyGroup))
@@ -136,7 +136,7 @@ public class WaveSchema
 				int num2 = 0;
 				while ((list2.Count < kMaxEnemyTypes || list.FindIndex((EnemyGroupInfo info) => info.expandedGroupCommands.Count <= 0) >= 0) && num2++ < 100)
 				{
-					list.Sort(delegate(EnemyGroupInfo a, EnemyGroupInfo b)
+					list.Sort((EnemyGroupInfo a, EnemyGroupInfo b) =>
 					{
 						float num4 = (float)a.expandedGroupCommands.Count / (float)a.numTimesUsed;
 						float value = (float)b.expandedGroupCommands.Count / (float)b.numTimesUsed;
@@ -205,7 +205,7 @@ public class WaveSchema
 					enemyTypesInUse.Add(enemyGroupSchema.enemy_1);
 				}
 				int num4 = Mathf.Max(1, enemyGroupSchema.quantity_1);
-				for (int j = 0; j < num4; j++)
+				for (int num5 = 0; num5 < num4; num5++)
 				{
 					list.Add(enemyGroupSchema.enemy_1);
 				}
@@ -216,8 +216,8 @@ public class WaveSchema
 				{
 					enemyTypesInUse.Add(enemyGroupSchema.enemy_2);
 				}
-				int num5 = Mathf.Max(1, enemyGroupSchema.quantity_2);
-				for (int k = 0; k < num5; k++)
+				int num6 = Mathf.Max(1, enemyGroupSchema.quantity_2);
+				for (int num7 = 0; num7 < num6; num7++)
 				{
 					list.Add(enemyGroupSchema.enemy_2);
 				}
@@ -228,24 +228,24 @@ public class WaveSchema
 				{
 					enemyTypesInUse.Add(enemyGroupSchema.enemy_3);
 				}
-				int num6 = Mathf.Max(1, enemyGroupSchema.quantity_3);
-				for (int l = 0; l < num6; l++)
+				int num8 = Mathf.Max(1, enemyGroupSchema.quantity_3);
+				for (int num9 = 0; num9 < num8; num9++)
 				{
 					list.Add(enemyGroupSchema.enemy_3);
 				}
 			}
 			int count = list.Count;
-			for (int m = 0; m < count; m++)
+			for (int num10 = 0; num10 < count; num10++)
 			{
-				int num7 = randomizer.NextRange(0, list.Count - 1, schema);
-				string text = list[num7];
+				int num11 = randomizer.NextRange(0, list.Count - 1, schema);
+				string text = list[num11];
 				WaveCommandSchema waveCommandSchema = new WaveCommandSchema();
 				waveCommandSchema.enemy = text;
 				expandedGroupCommand.expandedRawCommands.Add(waveCommandSchema);
 				waveCommandSchema = new WaveCommandSchema();
 				waveCommandSchema.command = enemyGroupSchema.minWaitTime + ", " + enemyGroupSchema.maxWaitTime;
 				expandedGroupCommand.expandedRawCommands.Add(waveCommandSchema);
-				list.RemoveAt(num7);
+				list.RemoveAt(num11);
 			}
 			break;
 		}
@@ -257,14 +257,19 @@ public class WaveSchema
 		if (schema != null)
 		{
 			schema.Rewards = schema.rewards.InitializeRecord<WaveRewardSchema>();
-			WaveCommandSchema[] array = schema.commands.InitializeRecords<WaveCommandSchema>();
+			WaveCommandSchema[] array = InitializeWaveCommands(schema.commands);
 			List<WaveCommandSchema> list2 = new List<WaveCommandSchema>(array.Length);
-			foreach (WaveCommandSchema nextPreRandom in array)
+			WaveCommandSchema[] array2 = array;
+			foreach (WaveCommandSchema nextPreRandom in array2)
 			{
+				if (nextPreRandom == null)
+				{
+					continue;
+				}
 				if (!string.IsNullOrEmpty(nextPreRandom.enemyGroup))
 				{
 					EnemyGroupInfo enemyGroupInfo = enemyGroupInfos.Find((EnemyGroupInfo info) => info.enemyGroupTable.RecordTable == nextPreRandom.enemyGroup.RecordTable);
-					if (enemyGroupInfo == null)
+					if (enemyGroupInfo == null && enemyGroupInfos.Count > 0)
 					{
 						enemyGroupInfo = enemyGroupInfos[randomizer.NextRange(0, enemyGroupInfos.Count - 1, schema)];
 					}
@@ -282,10 +287,75 @@ public class WaveSchema
 					}
 					list2.Add(nextPreRandom);
 				}
-				schema.Commands = list2.ToArray();
 			}
+			schema.Commands = list2.ToArray();
 		}
 		return schema;
+	}
+
+	private static bool ShouldUseZombieWaveCommands()
+	{
+		return ModeAvailabilityRules.IsZombieSinglePlayerContext();
+	}
+
+	private static IEnumerable<WaveCommandSchema> EnumerateWaveCommands(DataBundleRecordTable commandTable)
+	{
+		WaveCommandSchema[] array = InitializeWaveCommands(commandTable);
+		for (int i = 0; i < array.Length; i++)
+		{
+			yield return array[i];
+		}
+	}
+
+	private static WaveCommandSchema[] InitializeWaveCommands(DataBundleRecordTable commandTable)
+	{
+		if (DataBundleRecordTable.IsNullOrEmpty(commandTable))
+		{
+			return new WaveCommandSchema[0];
+		}
+		if (ShouldUseZombieWaveCommands())
+		{
+			WaveCommand_ZMSchema[] array = commandTable.InitializeRecords<WaveCommand_ZMSchema>();
+			if (array != null && array.Length > 0)
+			{
+				return ConvertWaveCommands(array);
+			}
+		}
+		WaveCommandSchema[] array2 = commandTable.InitializeRecords<WaveCommandSchema>();
+		if (array2 != null && array2.Length > 0)
+		{
+			return array2;
+		}
+		WaveCommand_ZMSchema[] array3 = commandTable.InitializeRecords<WaveCommand_ZMSchema>();
+		if (array3 != null && array3.Length > 0)
+		{
+			return ConvertWaveCommands(array3);
+		}
+		return new WaveCommandSchema[0];
+	}
+
+	private static WaveCommandSchema[] ConvertWaveCommands(WaveCommand_ZMSchema[] zombieCommands)
+	{
+		WaveCommandSchema[] array = new WaveCommandSchema[zombieCommands.Length];
+		for (int i = 0; i < zombieCommands.Length; i++)
+		{
+			array[i] = ConvertWaveCommand(zombieCommands[i]);
+		}
+		return array;
+	}
+
+	private static WaveCommandSchema ConvertWaveCommand(WaveCommand_ZMSchema zombieCommand)
+	{
+		if (zombieCommand == null)
+		{
+			return null;
+		}
+		WaveCommandSchema waveCommandSchema = new WaveCommandSchema();
+		waveCommandSchema.index = zombieCommand.index;
+		waveCommandSchema.enemy = zombieCommand.enemy;
+		waveCommandSchema.command = zombieCommand.command;
+		waveCommandSchema.enemyGroup = zombieCommand.enemyGroup;
+		return waveCommandSchema;
 	}
 
 	private static int Count(string tableName)

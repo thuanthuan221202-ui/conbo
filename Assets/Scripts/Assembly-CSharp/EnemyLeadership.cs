@@ -23,6 +23,10 @@ public class EnemyLeadership : Leadership
 		public float leadershipCost;
 	}
 
+	private const float kLegendaryStrikeCycleTime = 3f;
+
+	private const int kMaxLegendaryStrikeUses = 5;
+
 	private float mPositionPriorityAdjustTimer;
 
 	private EPositionPriority mPositionPriority;
@@ -83,19 +87,42 @@ public class EnemyLeadership : Leadership
 
 	private float mEnemyActiveCharmDelay = 3f;
 
+	private float mLegendaryStrikeAccumulatedDamage;
+
+	private float mLegendaryStrikeDamageThreshold;
+
+	private float mLegendaryStrikeDecayRate;
+
+	private float mLegendaryStrikeCycleTimer;
+
+	private int mLegendaryStrikeIndex;
+
+	private int mLegendaryStrikeUses;
+
+	private bool LegendaryStrikeAvailable
+	{
+		get
+		{
+			return mLegendaryStrikeUses < 5 && mLegendaryStrikeAccumulatedDamage >= mLegendaryStrikeDamageThreshold;
+		}
+	}
+
 	public EnemyLeadership(int playerIndex)
 	{
 		mOwnerId = playerIndex;
 		mAllowHelperSpawning = !CustomWaveConfig.IsCustomWaveActive || CustomWaveConfig.IsCustomReverseActive;
 		mIsLeftToRightGameplay = Singleton<PlayModesManager>.Instance.gameDirection == PlayModesManager.GameDirection.RightToLeft;
-		mLeadershipData = DataBundleUtils.InitializeRecord<LeadershipSchema>(new DataBundleRecordKey(Leadership.UdamanTable, Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.heroId));
+		string oppHeroId = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.heroId;
+		if (ModeAvailabilityRules.IsBonusWaveHeroId(oppHeroId)) oppHeroId = "HeroBalanced";
+		mLeadershipData = DataBundleUtils.InitializeRecord<LeadershipSchema>(new DataBundleRecordKey(Leadership.UdamanTable, oppHeroId));
 		mMaxLevel = mLeadershipData.maxLevel;
 		SetLeadershipLevel(Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.leadershipLevel);
 		if (mAllowHelperSpawning)
 		{
 			string[] selectedHelperIDs = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetSelectedHelperIDs();
 			string[] array = selectedHelperIDs;
-			foreach (string text in array)
+			string[] array2 = array;
+			foreach (string text in array2)
 			{
 				if (!string.IsNullOrEmpty(text))
 				{
@@ -103,8 +130,9 @@ public class EnemyLeadership : Leadership
 					mHelperTypes.Add(item);
 				}
 			}
+			ApplySelectedHelperLeadershipCostBuffs();
 		}
-		string[] array2 = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList.ToArray();
+		string[] array3 = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList.ToArray();
 		mResources = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bannersCollected * 10;
 		mResourcesSpentOnHelpers = 0f;
 		mResourcesSpentOnUpgrades = 0f;
@@ -122,13 +150,19 @@ public class EnemyLeadership : Leadership
 				mAbilityCooldownFactor *= 1f / Mathf.Clamp(1f - magicCharm.abilityCooldownReduction * 0.01f, 0.25f, 1f);
 			}
 		}
+		mLegendaryStrikeDamageThreshold = Mathf.Max(1f, SingletonSpawningMonoBehaviour<DesignerVariables>.Instance.GetVariable("LegendaryStrikeAccumDamage", 1f));
+		mLegendaryStrikeDecayRate = SingletonSpawningMonoBehaviour<DesignerVariables>.Instance.GetVariable("LegendaryStrikeDamageDecayRate", HUDLegendaryStrike.sDecayRate);
+		mLegendaryStrikeAccumulatedDamage = 0f;
+		mLegendaryStrikeCycleTimer = 0f;
+		mLegendaryStrikeIndex = 0;
+		mLegendaryStrikeUses = 0;
 		mAbilityCooldown = new float[MultiplayerProfileLoadout.kMaxAbilities];
 		mMaxAbilityCooldown = new float[MultiplayerProfileLoadout.kMaxAbilities];
 		mAbilityCount = 0;
 		mAbilityToUse = -1;
-		for (int j = 0; j < array2.Length; j++)
+		for (int j = 0; j < array3.Length; j++)
 		{
-			string text2 = array2[j];
+			string text2 = array3[j];
 			if (!string.IsNullOrEmpty(text2))
 			{
 				AbilitySchema schema = Singleton<AbilitiesDatabase>.Instance.GetSchema(text2);
@@ -147,7 +181,20 @@ public class EnemyLeadership : Leadership
 			break;
 		}
 		int num = (Singleton<Profile>.Instance.MultiplayerData.MultiplayerGameSessionData != null) ? Singleton<Profile>.Instance.MultiplayerData.MultiplayerGameSessionData.defensiveBuffs[0] : 0;
-		mSpecialBossName = WaveManager.SpecialBossName(num);
+		string text3 = string.Empty;
+		if (Singleton<PlayModesManager>.Instance.Attacking)
+		{
+			text3 = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.heroId;
+		}
+		else if (Singleton<Profile>.Instance.MultiplayerData.LocalPlayerLoadout != null)
+		{
+			text3 = Singleton<Profile>.Instance.MultiplayerData.LocalPlayerLoadout.heroId;
+		}
+		if (string.IsNullOrEmpty(text3))
+		{
+			text3 = Singleton<Profile>.Instance.SelectedDefendHero;
+		}
+		mSpecialBossName = WaveManager.SpecialBossName(num, text3);
 		mNoOffenseTimer = -1f;
 		if (mSpecialBossName != string.Empty)
 		{
@@ -161,6 +208,11 @@ public class EnemyLeadership : Leadership
 		BuildSpawnList();
 	}
 
+	private static bool IsSelfCastAbility(AbilitySchema schema)
+	{
+		return schema != null && schema.AIMinRange <= 0f && schema.AIMaxRange <= 0f;
+	}
+
 	public override void Update()
 	{
 		base.Update();
@@ -168,6 +220,7 @@ public class EnemyLeadership : Leadership
 		{
 			return;
 		}
+		UpdateLegendaryStrike(Time.deltaTime);
 		if (base.hero != null && base.hero.health == 0f && !Singleton<PlayModesManager>.Instance.Attacking && !CustomWaveConfig.IsCustomReverseActive)
 		{
 			base.resources += Time.deltaTime * mIncreaseRate * 3f;
@@ -384,7 +437,9 @@ public class EnemyLeadership : Leadership
 		}
 		num7 = Mathf.Clamp(num7, base.hero.controller.constraintLeft, base.hero.controller.constraintRight);
 		num6 = Mathf.Clamp(num6, base.hero.controller.constraintLeft, base.hero.controller.constraintRight);
-		if (num7 > z || (mMoveDir == 1 && num7 > z - mPositionBuffer))
+		bool flag2 = z < base.hero.controller.constraintRight - 0.01f;
+		bool flag3 = z > base.hero.controller.constraintLeft + 0.01f;
+		if ((num7 > z || (mMoveDir == 1 && num7 > z - mPositionBuffer)) && flag2)
 		{
 			if (base.hero.isEffectivelyIdle)
 			{
@@ -392,7 +447,7 @@ public class EnemyLeadership : Leadership
 			}
 			mMoveDir = 1;
 		}
-		else if (num6 < z || (mMoveDir == -1 && num6 < z + mPositionBuffer))
+		else if ((num6 < z || (mMoveDir == -1 && num6 < z + mPositionBuffer)) && flag3)
 		{
 			if (base.hero.isEffectivelyIdle)
 			{
@@ -405,12 +460,19 @@ public class EnemyLeadership : Leadership
 			base.hero.onDontMove();
 			mMoveDir = 0;
 		}
-		if (mAbilityToUse >= 0 && mMoveDir == 0 && mFurthestEnemy != null && mPositionPriority != EPositionPriority.kRecover && !base.hero.isInKnockback && base.hero.canMove && base.hero.isEffectivelyIdle)
+		TryUseLegendaryStrike();
+		if (mAbilityToUse >= 0 && mMoveDir == 0 && mPositionPriority != EPositionPriority.kRecover && !base.hero.isInKnockback && base.hero.canMove && base.hero.isEffectivelyIdle)
 		{
-			float num10 = Mathf.Abs(mFurthestEnemy.transform.position.z - base.hero.transform.position.z);
-			if (num10 <= mMaxPositionOffset && num10 >= mMinPositionOffset)
+			string text = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList[mAbilityToUse];
+			AbilitySchema schema = Singleton<AbilitiesDatabase>.Instance.GetSchema(text);
+			bool flag4 = IsSelfCastAbility(schema);
+			float num10 = 0f;
+			if (mFurthestEnemy != null)
 			{
-				base.hero.DoAbility(Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList[mAbilityToUse]);
+				num10 = Mathf.Abs(mFurthestEnemy.transform.position.z - base.hero.transform.position.z);
+			}
+			if ((flag4 || (mFurthestEnemy != null && num10 < mMaxPositionOffset && num10 > mMinPositionOffset)) && base.hero.DoAbility(text))
+			{
 				mAbilityCooldown[mAbilityToUse] = 0f;
 				mAbilityToUse = -1;
 			}
@@ -469,6 +531,69 @@ public class EnemyLeadership : Leadership
 		}
 	}
 
+	public void AccumulateLegendaryStrikeDamage(float damage)
+	{
+		if (damage > 0f)
+		{
+			mLegendaryStrikeAccumulatedDamage += damage;
+		}
+	}
+
+	public static void TryAccumulateLegendaryStrikeDamage(Character attacker, float damage)
+	{
+		if (damage <= 0f || attacker == null || WeakGlobalMonoBehavior<InGameImpl>.Instance == null || !Singleton<Profile>.Exists || !Singleton<Profile>.Instance.inVSMultiplayerWave || !Singleton<PlayModesManager>.Instance.Attacking)
+		{
+			return;
+		}
+		Hero hero = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(1);
+		if (attacker == hero)
+		{
+			EnemyLeadership enemyLeadership = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(1) as EnemyLeadership;
+			if (enemyLeadership != null)
+			{
+				enemyLeadership.AccumulateLegendaryStrikeDamage(damage);
+			}
+		}
+	}
+
+	private void UpdateLegendaryStrike(float deltaTime)
+	{
+		if (Singleton<PlayModesManager>.Instance.Attacking)
+		{
+			mLegendaryStrikeCycleTimer += deltaTime;
+			while (mLegendaryStrikeCycleTimer >= 3f)
+			{
+				mLegendaryStrikeCycleTimer -= 3f;
+				mLegendaryStrikeIndex = (mLegendaryStrikeIndex + 1) % PlayerWaveEventData.LegendaryStrikeID.Length;
+			}
+			float num = mLegendaryStrikeAccumulatedDamage / mLegendaryStrikeDamageThreshold;
+			if (num > 1f)
+			{
+				num = Mathf.Max(1f, num - mLegendaryStrikeDecayRate * deltaTime);
+			}
+			else if (num > 0f)
+			{
+				float a = Mathf.Floor(Mathf.Clamp01(num) * 4f) / 4f;
+				num = Mathf.Max(a, num - mLegendaryStrikeDecayRate * deltaTime);
+			}
+			mLegendaryStrikeAccumulatedDamage = num * mLegendaryStrikeDamageThreshold;
+		}
+	}
+
+	private void TryUseLegendaryStrike()
+	{
+		if (Singleton<PlayModesManager>.Instance.Attacking && LegendaryStrikeAvailable && base.hero != null && !(base.hero.health <= 0f) && !base.hero.isInKnockback && !WeakGlobalMonoBehavior<InGameImpl>.Instance.gameOver && !(mLegendaryStrikeAccumulatedDamage < mLegendaryStrikeDamageThreshold))
+		{
+			if (WeakGlobalMonoBehavior<BannerManager>.Instance != null)
+			{
+				WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new LSTriggerBanner(3f));
+			}
+			Hero.DoLegendaryStrike(PlayerWaveEventData.LegendaryStrikeID[mLegendaryStrikeIndex], mOwnerId);
+			mLegendaryStrikeUses++;
+			mLegendaryStrikeAccumulatedDamage = 0f;
+		}
+	}
+
 	private void CheckForLivingEnemies()
 	{
 		bool flag = false;
@@ -490,12 +615,13 @@ public class EnemyLeadership : Leadership
 	{
 		if (!string.IsNullOrEmpty(mSpecialBossName))
 		{
-			HelperTypeData data = new HelperTypeData(mSpecialBossName, 1);
+			string text = mSpecialBossName;
+			HelperTypeData data = new HelperTypeData(text, 1, true);
 			mBossCharacter = SpawnHelper(data, mHelperSpawnArea.size.x, mHelperSpawnArea.transform.position);
 			mSpecialBossName = string.Empty;
 			if (mBossCharacter != null)
 			{
-				WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new BannerBoss(3f));
+				WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new BannerBoss(3f, text));
 				mBossCharacter.BlocksHeroMovement = SingletonSpawningMonoBehaviour<DesignerVariables>.Instance.GetVariable("BossBlockMovement", true);
 			}
 		}
@@ -537,11 +663,11 @@ public class EnemyLeadership : Leadership
 			{
 				continue;
 			}
-			for (int i = 0; i < mHelperTypes.Count; i++)
+			for (int num = 0; num < mHelperTypes.Count; num++)
 			{
-				if (mHelperTypes[i].data.id == mHelperType.data.upgradeAlliesFrom)
+				if (mHelperTypes[num].data.id == mHelperType.data.upgradeAlliesFrom)
 				{
-					mHelperType.linkedHelper = i;
+					mHelperType.linkedHelper = num;
 					break;
 				}
 			}
@@ -553,80 +679,80 @@ public class EnemyLeadership : Leadership
 			mCurrentSpawnGroup = new List<int>();
 			return;
 		}
-		float num = mLeadershipData.resourcesPerSeconds0 + mLeadershipData.resourcesPerSeconds1 + mLeadershipData.resourcesPerSeconds2 + mLeadershipData.resourcesPerSeconds3;
-		num /= 4f;
+		float num2 = mLeadershipData.resourcesPerSeconds0 + mLeadershipData.resourcesPerSeconds1 + mLeadershipData.resourcesPerSeconds2 + mLeadershipData.resourcesPerSeconds3;
+		num2 /= 4f;
 		float poolBase = (Singleton<Profile>.Instance.MultiplayerData.TweakValues != null) ? Singleton<Profile>.Instance.MultiplayerData.TweakValues.attackLeadershipPool : (220f + mLevel * 60f);
-		float num2 = Mathf.Max(100f, poolBase);
-		float num3 = mHelperTypes.Count;
-		float num4 = num2 / num3;
+		float num3 = Mathf.Max(100f, poolBase);
+		float num4 = mHelperTypes.Count;
+		float num5 = num3 / num4;
 		int[] array = new int[mHelperTypes.Count];
 		mTotalSpawnCount = 0;
-		for (int j = 0; j < mHelperTypes.Count; j++)
+		for (int num6 = 0; num6 < mHelperTypes.Count; num6++)
 		{
-			array[j] = 1 + (int)(num4 / mHelperTypes[j].data.leadershipCost.leadership);
-			mTotalSpawnCount += array[j];
+			array[num6] = 1 + (int)(num5 / mHelperTypes[num6].data.leadershipCost.leadership);
+			mTotalSpawnCount += array[num6];
 		}
-		int num5 = mTotalSpawnCount / 4;
-		int num6 = 2;
-		for (int k = 0; k < num5; k++)
+		int num7 = mTotalSpawnCount / 4;
+		int num8 = 2;
+		for (int num9 = 0; num9 < num7; num9++)
 		{
 			SpawnGroup spawnGroup = new SpawnGroup();
-			num6--;
-			int num7 = 0;
-			if (num6 <= 0)
+			num8--;
+			int num10 = 0;
+			if (num8 <= 0)
 			{
 				spawnGroup.levelUp = true;
-				num6 = 2;
-				num7++;
+				num8 = 2;
+				num10++;
 			}
-			if (k == num5 - 1)
+			if (num9 == num7 - 1)
 			{
 				spawnGroup.spawnBoss = true;
 			}
 			mSpawnList.Add(spawnGroup);
 		}
-		int num8 = num5 - 1;
-		int num9 = mHelperTypes.Count - 1;
+		int num11 = num7 - 1;
+		int num12 = mHelperTypes.Count - 1;
 		bool flag = mHelperTypes.Count == 0;
 		mTotalSpawnCount = 1;
 		while (!flag)
 		{
-			AddToGroup(num9, num8, array);
+			AddToGroup(num12, num11, array);
 			do
 			{
-				num8--;
-				if (num8 < 0)
+				num11--;
+				if (num11 < 0)
 				{
-					num8 = num5 - 1;
+					num11 = num7 - 1;
 					break;
 				}
 			}
-			while (num8 != 0 && mSpawnList[num8].unitsToSpawn.Count > mSpawnList[num8 - 1].unitsToSpawn.Count);
-			int num10 = num9;
+			while (num11 != 0 && mSpawnList[num11].unitsToSpawn.Count > mSpawnList[num11 - 1].unitsToSpawn.Count);
+			int num13 = num12;
 			do
 			{
-				num9--;
-				if (num9 < 0)
+				num12--;
+				if (num12 < 0)
 				{
-					num9 = mHelperTypes.Count - 1;
+					num12 = mHelperTypes.Count - 1;
 				}
-				if (num9 == num10 && array[num9] <= 0)
+				if (num12 == num13 && array[num12] <= 0)
 				{
 					flag = true;
 				}
 			}
-			while (array[num9] == 0 && !flag);
+			while (array[num12] == 0 && !flag);
 		}
-		int num11 = 0;
-		while (num11 < mSpawnList.Count)
+		int num14 = 0;
+		while (num14 < mSpawnList.Count)
 		{
-			if (mSpawnList[num11].unitsToSpawn.Count == 0)
+			if (mSpawnList[num14].unitsToSpawn.Count == 0)
 			{
-				mSpawnList.RemoveAt(num11);
+				mSpawnList.RemoveAt(num14);
 			}
 			else
 			{
-				num11++;
+				num14++;
 			}
 		}
 		if (mSpecialBossName != string.Empty)
@@ -706,7 +832,8 @@ public class EnemyLeadership : Leadership
 		}
 		mFurthestEnemy = null;
 		Character[] array2 = array;
-		foreach (Character character2 in array2)
+		Character[] array3 = array2;
+		foreach (Character character2 in array3)
 		{
 			if (character2.health > 0f && ((base.hero.LeftToRight && character2.transform.position.z < num2) || (!base.hero.LeftToRight && character2.transform.position.z > num2)) && character2.controller != null)
 			{
@@ -756,15 +883,16 @@ public class EnemyLeadership : Leadership
 		mDesiredPositionOffset = (mMaxPositionOffset + mMinPositionOffset) / 2f;
 		float num3 = mDesiredPositionOffset - mMinPositionOffset;
 		mPositionBuffer = Mathf.Min(num3 * 0.4f, 1f);
-		Character[] array3 = base.characterManagerRef.GetPlayerCharacters(mOwnerId).ToArray();
+		Character[] array4 = base.characterManagerRef.GetPlayerCharacters(mOwnerId).ToArray();
 		num2 = 10000f;
 		mFurthestHelper = null;
 		if (base.hero.LeftToRight)
 		{
 			num2 = -10000f;
 		}
-		Character[] array4 = array3;
-		foreach (Character character3 in array4)
+		Character[] array5 = array4;
+		Character[] array6 = array5;
+		foreach (Character character3 in array6)
 		{
 			if (character3.health > 0f && character3 != base.hero && character3 != WeakGlobalMonoBehavior<InGameImpl>.Instance.GetGate(base.hero.ownerId) && ((base.hero.LeftToRight && character3.transform.position.z > num2) || (!base.hero.LeftToRight && character3.transform.position.z < num2)))
 			{

@@ -7,10 +7,10 @@ public class KatanaSlashHandler : AbilityHandler
 	public override void Activate(Character executor)
 	{
 		base.Activate(executor);
-		if (schema.activateFX != null)
+		if (base.schema.activateFX != null)
 		{
 			CharacterModelController component = executor.controlledObject.GetComponent<CharacterModelController>();
-			component.SpawnEffectAtJoint(schema.activateFX, "katana_slash_fx", false);
+			component.SpawnEffectAtJoint(base.schema.activateFX, "katana_slash_fx", false);
 		}
 	}
 
@@ -24,10 +24,12 @@ public class KatanaSlashHandler : AbilityHandler
 		{
 			return;
 		}
-		List<Character> enemiesAhead = hero.GetEnemiesAhead(Extrapolate((AbilityLevelSchema als) => als.radius));
+		float range = ((!(base.schema.id == "LifeSteal")) ? Extrapolate((AbilityLevelSchema als) => als.radius) : 3f);
+		List<Character> enemiesAhead = hero.GetEnemiesAhead(range);
 		bool flag = false;
 		foreach (Character item in enemiesAhead)
 		{
+			flag = true;
 			item.RecievedAttack(EAttackType.Slice, num, executor);
 			item.TryKnockback((int)Extrapolate((AbilityLevelSchema als) => als.effectModifier));
 			num *= num2;

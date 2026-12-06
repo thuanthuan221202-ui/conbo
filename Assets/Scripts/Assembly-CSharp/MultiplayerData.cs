@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using Glu.Plugins.ASocial;
 using UnityEngine;
@@ -84,6 +85,8 @@ public class MultiplayerData : SaveProvider
 
 	public const string kOpponentAITable = "MultiplayerAIOpponentData";
 
+	public const string kAIEnemyTable = "CollectionEnemies";
+
 	public const int kOpponentsToAdd = 3;
 
 	public const int kOpponentsToShowAtOneTime = 30;
@@ -93,6 +96,26 @@ public class MultiplayerData : SaveProvider
 	public const string kSetDummyRewardSavePrefix = "CollectionSetDummyReward_";
 
 	public const string kPlayerCollectionTable = "PlayerCollection";
+
+	private const string kOfflineUserNameSaveKey = "OfflineMultiplayerUserName";
+
+	private const string kOfflineCollectionSaveKey = "OfflineMultiplayerCollection";
+
+	private const string kOfflineCollectionSeededSaveKey = "OfflineMultiplayerCollectionSeeded";
+
+	private const string kFakeAIAttackLastTimeSaveKey = "FakeMultiplayerAIAttackLastTime";
+
+	private const string kFakeAIAttackScheduleVersionSaveKey = "FakeMultiplayerAIAttackScheduleVersion";
+
+	private const string kFakeAIAttackHasAttackedSaveKey = "FakeMultiplayerAIHasAttacked";
+
+	private const int kFakeAIAttackScheduleVersion = 1;
+
+	private const int kFakeAIAttackFirstDelayMinutes = 3;
+
+	private const int kFakeAIAttackRepeatDelayMinutes = 5;
+
+	private const int kOfflineOwnerID = 1;
 
 	public static string FacebookLink = "https://facebook.com/SamuraiVsZombies";
 
@@ -124,6 +147,12 @@ public class MultiplayerData : SaveProvider
 
 	private MultiplayerTweakSchema mTweakValues;
 
+	private bool offlineLoggedIn;
+
+	private bool fakeAIAttackTimerRunning;
+
+	private string fakeAIAttackLastDebugStatus = string.Empty;
+
 	public static string CollectionsUdamanTableName
 	{
 		get
@@ -142,9 +171,20 @@ public class MultiplayerData : SaveProvider
 		}
 		set
 		{
-			if (userDataSave.Values["username"].mString != value)
+			if (!(userDataSave.Values["username"].mString != value))
 			{
-				userDataSave.Values["username"].mString = value;
+				return;
+			}
+			userDataSave.Values["username"].mString = value;
+			if (OfflineMode)
+			{
+				if (Singleton<Profile>.Exists)
+				{
+					Singleton<Profile>.Instance.saveData.SetValue("OfflineMultiplayerUserName", value);
+				}
+			}
+			else
+			{
 				UpdateSingleField("username");
 			}
 		}
@@ -202,7 +242,23 @@ public class MultiplayerData : SaveProvider
 	{
 		get
 		{
-			return userDataSave.OwnerID;
+			return OfflineMode ? 1 : userDataSave.OwnerID;
+		}
+	}
+
+	public bool OfflineMode
+	{
+		get
+		{
+			return true;
+		}
+	}
+
+	public bool IsLoggedIn
+	{
+		get
+		{
+			return OfflineMode ? offlineLoggedIn : (Account != null && Account.Status == GripAccount.LoginStatus.Complete);
 		}
 	}
 
@@ -314,11 +370,19 @@ public class MultiplayerData : SaveProvider
 	{
 		get
 		{
+			if (mCurrentOpponent != null && mCurrentOpponent.loadout != null)
+			{
+				mCurrentOpponent.loadout.EnforceMultiplayerHeroRestrictions();
+			}
 			return mCurrentOpponent;
 		}
 		set
 		{
 			mCurrentOpponent = value;
+			if (mCurrentOpponent != null && mCurrentOpponent.loadout != null)
+			{
+				mCurrentOpponent.loadout.EnforceMultiplayerHeroRestrictions();
+			}
 		}
 	}
 
@@ -355,7 +419,10 @@ public class MultiplayerData : SaveProvider
 	public void Init()
 	{
 		userDataSave = AddTarget<GripNetworkSaveTarget>("UserData");
-		userDataSave.Table = "UserData";
+		if (!OfflineMode)
+		{
+			userDataSave.Table = "UserData";
+		}
 		userDataSave.UseBackup = false;
 		userDataSave.UseKeyValueSaveData = true;
 		userDataSave.UseBinarySaveData = true;
@@ -388,12 +455,13 @@ public class MultiplayerData : SaveProvider
 			collectionDatum.Initialize();
 		}
 		FacebookImageLink = ConfigSchema.Entry("FacebookImageURL");
+		StartFakeAIAttackTimer();
 	}
 
 	private void InitDefaults()
 	{
 		UserName = string.Empty;
-		GameCenterID = ((Social.localUser == null) ? string.Empty : Social.localUser.id);
+		GameCenterID = ((Social.localUser != null) ? Social.localUser.id : string.Empty);
 		FacebookID = string.Empty;
 		AndroidID = string.Empty;
 		PushNotificationIDs = string.Empty;
@@ -429,7 +497,7 @@ public class MultiplayerData : SaveProvider
 
 	public void LoadUserData(Action<Result> onComplete)
 	{
-		Load("UserData", delegate(Result result)
+		Load("UserData", (Result result) =>
 		{
 			if (onComplete != null)
 			{
@@ -441,15 +509,31 @@ public class MultiplayerData : SaveProvider
 
 	public void Logout()
 	{
-		GripNetwork.Logout();
-		Account = null;
+		if (OfflineMode)
+		{
+			offlineLoggedIn = false;
+			mCurrentOpponent = null;
+		}
+		else
+		{
+			GripNetwork.Logout();
+			Account = null;
+		}
 	}
 
 	public void Login(Action onComplete, bool allowCreateNewAccount)
 	{
-		if (Account == null)
+		if (OfflineMode)
 		{
-			GripAccount.Login(allowCreateNewAccount, delegate(GripAccount account, int retryAttempts)
+			LoginOffline();
+			if (onComplete != null)
+			{
+				SingletonSpawningMonoBehaviour<SaveManager>.Instance.StartCoroutine(CompleteOfflineLogin(onComplete));
+			}
+		}
+		else if (Account == null)
+		{
+			GripAccount.Login(allowCreateNewAccount, (GripAccount account, int retryAttempts) =>
 			{
 				Account = account;
 				if (Account.Status == GripAccount.LoginStatus.Complete)
@@ -464,7 +548,7 @@ public class MultiplayerData : SaveProvider
 		}
 		else if (Account.Status == GripAccount.LoginStatus.LoggedOut || Account.Status == GripAccount.LoginStatus.Failed)
 		{
-			Account.TryToLogin(delegate(GripNetwork.Result result)
+			Account.TryToLogin((GripNetwork.Result result) =>
 			{
 				if (result == GripNetwork.Result.Success)
 				{
@@ -482,9 +566,26 @@ public class MultiplayerData : SaveProvider
 		}
 	}
 
+	private static IEnumerator CompleteOfflineLogin(Action onComplete)
+	{
+		yield return null;
+		onComplete();
+	}
+
+	private void LoginOffline()
+	{
+		offlineLoggedIn = true;
+		mFriendIDs.Clear();
+		string value = Singleton<Profile>.Instance.saveData.GetValue("OfflineMultiplayerUserName");
+		userDataSave.Values["username"].mString = value;
+		mLocalPlayerLoadout.UpdateLocalProfile();
+		LoadOfflineCollection();
+		StartFakeAIAttackTimer();
+	}
+
 	private void OnLogin(Action onComplete)
 	{
-		LoadUserData(delegate(Result loadResult)
+		LoadUserData((Result loadResult) =>
 		{
 			if (loadResult == Result.Failure)
 			{
@@ -492,14 +593,15 @@ public class MultiplayerData : SaveProvider
 			}
 			else
 			{
-				GenericUtils.InvokeInParallel(onComplete, delegate(Action findFriendsComplete)
+				GenericUtils.InvokeInParallel(onComplete, (Action findFriendsComplete) =>
 				{
 					if (Social.localUser.authenticated && Social.localUser.friends.GetLength(0) > 0)
 					{
 						string text = "gamecenterid IN (";
 						int num = 0;
 						IUserProfile[] friends = Social.localUser.friends;
-						foreach (IUserProfile userProfile in friends)
+						IUserProfile[] array = friends;
+						foreach (IUserProfile userProfile in array)
 						{
 							if (!string.IsNullOrEmpty(userProfile.id))
 							{
@@ -513,7 +615,7 @@ public class MultiplayerData : SaveProvider
 						}
 						text += ")";
 						string[] fieldNames = new string[3] { "ownerid", "gamecenterid", "facebookid" };
-						GripNetwork.SearchRecords("UserData", fieldNames, text, string.Empty, null, num, 1, delegate(GripNetwork.Result result, GripField[,] data)
+						GripNetwork.SearchRecords("UserData", fieldNames, text, string.Empty, null, num, 1, (GripNetwork.Result result, GripField[,] data) =>
 						{
 							if (result == GripNetwork.Result.Success && data != null)
 							{
@@ -526,7 +628,8 @@ public class MultiplayerData : SaveProvider
 										string mString2 = data[j, 2].mString;
 										string friendName = string.Empty;
 										IUserProfile[] friends2 = Social.localUser.friends;
-										foreach (IUserProfile userProfile2 in friends2)
+										IUserProfile[] array2 = friends2;
+										foreach (IUserProfile userProfile2 in array2)
 										{
 											if (userProfile2.id == mString)
 											{
@@ -545,7 +648,7 @@ public class MultiplayerData : SaveProvider
 					{
 						findFriendsComplete();
 					}
-				}, delegate(Action savePushTokenComplete)
+				}, (Action savePushTokenComplete) =>
 				{
 					string deviceToken = NUF.GetDeviceToken();
 					List<GripField> list = new List<GripField>();
@@ -581,6 +684,220 @@ public class MultiplayerData : SaveProvider
 		});
 	}
 
+	private void LoadOfflineCollection()
+	{
+		collectionStatus.Clear();
+		string value = Singleton<Profile>.Instance.saveData.GetValue("OfflineMultiplayerCollection");
+		if (string.IsNullOrEmpty(value))
+		{
+			return;
+		}
+		string[] array = value.Split(new char[2] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+		string[] array2 = array;
+		foreach (string text in array2)
+		{
+			string[] array3 = text.Split('|');
+			int result;
+			CollectionSchema collectionSet;
+			if (array3.Length <= 0 || !int.TryParse(array3[0], out result) || GetCollectionItemData(result, out collectionSet) == null || collectionStatus.FindItem(result) != null)
+			{
+				continue;
+			}
+			CollectionStatusRecord collectionStatusRecord = new CollectionStatusRecord(OwnerID, result);
+			collectionStatusRecord.UserName = UserName;
+			collectionStatusRecord.DefenseBuff1 = DefenseBuff1;
+			collectionStatusRecord.DefenseBuff2 = DefenseBuff2;
+			collectionStatusRecord.AttackRating = mLocalPlayerLoadout.defenseRating;
+			collectionStatusRecord.ShieldTime = Singleton<Profile>.Instance.MultiplayerShieldExpireTime;
+			int result2;
+			long result3;
+			if (array3.Length >= 3 && int.TryParse(array3[1], out result2) && result2 < 0 && long.TryParse(array3[2], out result3))
+			{
+				byte[] packedLoadout = null;
+				if (array3.Length >= 4 && !string.IsNullOrEmpty(array3[3]))
+				{
+					try
+					{
+						packedLoadout = Convert.FromBase64String(array3[3]);
+					}
+					catch (FormatException)
+					{
+						packedLoadout = null;
+					}
+				}
+				if (MultiplayerCollectionStatus.InitializeAIOpponent(collectionStatusRecord, -result2 - 1, packedLoadout))
+				{
+					collectionStatusRecord.AttackerID = result2;
+					collectionStatusRecord.AttackTime = DateTime.FromBinary(result3);
+					collectionStatusRecord.AttackData = new byte[0];
+				}
+			}
+			collectionStatus.Add(collectionStatusRecord);
+		}
+	}
+
+	public void SaveOfflineCollection()
+	{
+		if (!OfflineMode)
+		{
+			return;
+		}
+		List<string> list = new List<string>();
+		foreach (CollectionStatusRecord item in collectionStatus.Collection)
+		{
+			if (item != null && item.OwnerID == OwnerID)
+			{
+				string text = item.CollectionID.ToString();
+				int valueOrDefault = item.AttackerID.GetValueOrDefault();
+				if (valueOrDefault < 0 && item.AttackTime.HasValue && item.AIOpponent != null && item.AIOpponent.loadout != null)
+				{
+					text = text + "|" + valueOrDefault + "|" + item.AttackTime.Value.ToBinary() + "|" + Convert.ToBase64String(item.AIOpponent.loadout.Pack());
+				}
+				list.Add(text);
+			}
+		}
+		Singleton<Profile>.Instance.saveData.SetValue("OfflineMultiplayerCollection", string.Join(";", list.ToArray()));
+		Singleton<Profile>.Instance.Save();
+	}
+
+	private bool TryStartFakeAIAttack()
+	{
+		return TryStartFakeAIAttack(false);
+	}
+
+	private bool TryStartFakeAIAttack(bool forceFromCollectionMenu)
+	{
+		if (!OfflineMode)
+		{
+			SetFakeAIAttackDebugStatus("disabled: not in offline multiplayer mode");
+			return false;
+		}
+		if (!forceFromCollectionMenu && WeakGlobalMonoBehavior<InGameImpl>.Instance != null)
+		{
+			SetFakeAIAttackDebugStatus("waiting: gameplay scene is active");
+			return false;
+		}
+		if (collectionStatus.Collection.Count == 0)
+		{
+			SetFakeAIAttackDebugStatus("waiting: collection has no owned records");
+			return false;
+		}
+		DateTime universalTime = SntpTime.UniversalTime;
+		if (Singleton<Profile>.Instance.saveData.GetValueInt("FakeMultiplayerAIAttackScheduleVersion") != 1)
+		{
+			Singleton<Profile>.Instance.saveData.SetValueInt("FakeMultiplayerAIAttackScheduleVersion", 1);
+			Singleton<Profile>.Instance.saveData.SetValueInt("FakeMultiplayerAIHasAttacked", 0);
+			Singleton<Profile>.Instance.saveData.SetValue("FakeMultiplayerAIAttackLastTime", universalTime.ToString("O"));
+			Singleton<Profile>.Instance.Save();
+			SetFakeAIAttackDebugStatus("started: forced first attack in 3 minutes");
+			return false;
+		}
+		foreach (CollectionStatusRecord item in collectionStatus.Collection)
+		{
+			if (item != null && item.AttackerID.HasValue && item.AttackerID.Value != 0)
+			{
+				SetFakeAIAttackDebugStatus("waiting: an item is already under attack");
+				return false;
+			}
+		}
+		string value = Singleton<Profile>.Instance.saveData.GetValue("FakeMultiplayerAIAttackLastTime");
+		DateTime result;
+		if (!DateTime.TryParseExact(value, "O", null, DateTimeStyles.None, out result))
+		{
+			Singleton<Profile>.Instance.saveData.SetValue("FakeMultiplayerAIAttackLastTime", universalTime.ToString("O"));
+			Singleton<Profile>.Instance.Save();
+			Singleton<Profile>.Instance.saveData.SetValueInt("FakeMultiplayerAIHasAttacked", 0);
+			SetFakeAIAttackDebugStatus("started: forced first attack in 3 minutes");
+			return false;
+		}
+		int num = ((Singleton<Profile>.Instance.saveData.GetValueInt("FakeMultiplayerAIHasAttacked") == 0) ? 3 : 5);
+		if (universalTime < result.AddMinutes(num))
+		{
+			SetFakeAIAttackDebugStatus("waiting: cooldown ends at " + result.AddMinutes(num).ToString("O"));
+			return false;
+		}
+		List<CollectionStatusRecord> list = collectionStatus.Collection.FindAll((CollectionStatusRecord record) => record != null && record.OwnerID == OwnerID && record.AttackerID.GetValueOrDefault() == 0 && record.ShieldTime <= universalTime);
+		if (list.Count == 0)
+		{
+			SetFakeAIAttackDebugStatus("blocked: no unshielded owned item (records=" + collectionStatus.Collection.Count + ", owner=" + OwnerID + ")");
+			return false;
+		}
+		int num2 = AIEnemySchema.Count("CollectionEnemies");
+		if (num2 <= 0)
+		{
+			SetFakeAIAttackDebugStatus("blocked: CollectionEnemies AI table is empty");
+			return false;
+		}
+		CollectionStatusRecord collectionStatusRecord = list[UnityEngine.Random.Range(0, list.Count)];
+		int num3 = UnityEngine.Random.Range(0, num2);
+		if (!MultiplayerCollectionStatus.InitializeAIOpponent(collectionStatusRecord, num3, null))
+		{
+			SetFakeAIAttackDebugStatus("blocked: AI profile " + num3 + " could not initialize");
+			return false;
+		}
+		collectionStatusRecord.AttackerID = -num3 - 1;
+		collectionStatusRecord.AttackTime = universalTime;
+		collectionStatusRecord.AttackData = new byte[0];
+		Singleton<Profile>.Instance.saveData.SetValue("FakeMultiplayerAIAttackLastTime", universalTime.ToString("O"));
+		Singleton<Profile>.Instance.saveData.SetValueInt("FakeMultiplayerAIHasAttacked", 1);
+		collectionStatus.ClearQueryCache();
+		SaveOfflineCollection();
+		GluiActionSender.SendGluiAction("QUERY_HAS_COLLECTIBLE_CONFLICT", null, null);
+		RefreshVisibleCollectionItems();
+		SetFakeAIAttackDebugStatus("success: AI profile " + num3 + " attacked collection item " + collectionStatusRecord.CollectionID);
+		return true;
+	}
+
+	public void CheckForFakeAIAttack()
+	{
+		if (OfflineMode)
+		{
+			StartFakeAIAttackTimer();
+			TryStartFakeAIAttack(true);
+		}
+	}
+
+	private void SetFakeAIAttackDebugStatus(string status)
+	{
+		if (!(fakeAIAttackLastDebugStatus == status))
+		{
+			fakeAIAttackLastDebugStatus = status;
+		}
+	}
+
+	private static void RefreshVisibleCollectionItems()
+	{
+		UnityEngine.Object[] array = UnityEngine.Object.FindObjectsOfType(typeof(GluiElement_CollectionItem));
+		UnityEngine.Object[] array2 = array;
+		foreach (UnityEngine.Object obj in array2)
+		{
+			GluiElement_CollectionItem gluiElement_CollectionItem = obj as GluiElement_CollectionItem;
+			if (gluiElement_CollectionItem != null)
+			{
+				gluiElement_CollectionItem.RefreshCollectionStatus();
+			}
+		}
+	}
+
+	private void StartFakeAIAttackTimer()
+	{
+		if (!fakeAIAttackTimerRunning && OfflineMode)
+		{
+			fakeAIAttackTimerRunning = true;
+			SingletonSpawningMonoBehaviour<SaveManager>.Instance.StartCoroutine(FakeAIAttackTimer());
+		}
+	}
+
+	private IEnumerator FakeAIAttackTimer()
+	{
+		while (OfflineMode)
+		{
+			TryStartFakeAIAttack();
+			yield return new WaitForSecondsRealtime(10f);
+		}
+		fakeAIAttackTimerRunning = false;
+	}
+
 	public CollectionSchema GetCollectionSetData(string setID)
 	{
 		return CollectionData.Find((CollectionSchema record) => record.id == setID);
@@ -591,7 +908,7 @@ public class MultiplayerData : SaveProvider
 		CollectionItemSchema result = null;
 		CollectionSchema resultSet = null;
 		collectionSet = null;
-		collectionData.ForEach(delegate(CollectionSchema record)
+		collectionData.ForEach((CollectionSchema record) =>
 		{
 			for (int i = 0; i < record.Items.Length; i++)
 			{
@@ -624,11 +941,15 @@ public class MultiplayerData : SaveProvider
 			return;
 		}
 		FacebookID = id;
+		if (OfflineMode)
+		{
+			return;
+		}
 		List<GripField> list = new List<GripField>();
 		list.Add(userDataSave.Values["facebookid"]);
-		GripNetwork.UpdateRecord("UserData", userDataSave.RecordID, list.ToArray(), delegate(GripNetwork.Result result)
+		GripNetwork.UpdateRecord("UserData", userDataSave.RecordID, list.ToArray(), (GripNetwork.Result result) =>
 		{
-			if (result != 0)
+			if (result != GripNetwork.Result.Success)
 			{
 				PlayerPrefs.SetInt("DELAY_SET_FACEBOOK_ID", 1);
 				SingletonSpawningMonoBehaviour<ApplicationUtilities>.Instance.isDelaySetFacebookID = true;
@@ -643,11 +964,15 @@ public class MultiplayerData : SaveProvider
 			return;
 		}
 		AndroidID = id;
+		if (OfflineMode)
+		{
+			return;
+		}
 		List<GripField> list = new List<GripField>();
 		list.Add(userDataSave.Values["androidid"]);
-		GripNetwork.UpdateRecord("UserData", userDataSave.RecordID, list.ToArray(), delegate(GripNetwork.Result result)
+		GripNetwork.UpdateRecord("UserData", userDataSave.RecordID, list.ToArray(), (GripNetwork.Result result) =>
 		{
-			if (result != 0)
+			if (result == GripNetwork.Result.Success)
 			{
 			}
 		});
@@ -655,11 +980,15 @@ public class MultiplayerData : SaveProvider
 
 	public void DelayedGamespyUpdate()
 	{
+		if (OfflineMode)
+		{
+			return;
+		}
 		List<GripField> list = new List<GripField>();
 		list.Add(userDataSave.Values["facebookid"]);
-		GripNetwork.UpdateRecord("UserData", userDataSave.RecordID, list.ToArray(), delegate(GripNetwork.Result result)
+		GripNetwork.UpdateRecord("UserData", userDataSave.RecordID, list.ToArray(), (GripNetwork.Result result) =>
 		{
-			if (result != 0)
+			if (result == GripNetwork.Result.Success)
 			{
 			}
 		});
@@ -667,6 +996,14 @@ public class MultiplayerData : SaveProvider
 
 	public void GetOtherUserData(int userID, Action<MultiplayerUserDataQueryResponse> onComplete)
 	{
+		if (OfflineMode)
+		{
+			if (onComplete != null)
+			{
+				onComplete(null);
+			}
+			return;
+		}
 		if (Singleton<Profile>.Instance.MultiplayerData.Account == null || Singleton<Profile>.Instance.MultiplayerData.Account.Status != GripAccount.LoginStatus.Complete)
 		{
 			if (onComplete != null)
@@ -684,9 +1021,9 @@ public class MultiplayerData : SaveProvider
 			return;
 		}
 		string sqlStyleFilter = string.Format("ownerid={0}", userID);
-		GripNetwork.SearchRecords("UserData", Singleton<Profile>.Instance.MultiplayerData.kUserDataFields, sqlStyleFilter, null, null, 0, 0, delegate(GripNetwork.Result result, GripField[,] fields)
+		GripNetwork.SearchRecords("UserData", Singleton<Profile>.Instance.MultiplayerData.kUserDataFields, sqlStyleFilter, null, null, 0, 0, (GripNetwork.Result result, GripField[,] fields) =>
 		{
-			if (result != 0)
+			if (result != GripNetwork.Result.Success)
 			{
 				if (onComplete != null)
 				{
@@ -718,9 +1055,17 @@ public class MultiplayerData : SaveProvider
 
 	public void GetOwnedItem(int ownerId, int collectionID, Action<CollectionStatusRecord> onDone)
 	{
+		if (OfflineMode)
+		{
+			if (onDone != null)
+			{
+				onDone(collectionStatus.FindItem(collectionID));
+			}
+			return;
+		}
 		CollectionStatusRecord record = null;
 		string sqlStyleFilter = string.Format("collectionID={0} AND ownerId={1} AND attackerID={2} AND version={3}", collectionID, ownerId, 0, CollectionStatusRecord.kCollectionVersion);
-		GripNetwork.SearchRecords("PlayerCollection", Singleton<Profile>.Instance.MultiplayerData.kPlayerCollectionFields, sqlStyleFilter, null, null, 1, 0, delegate(GripNetwork.Result result, GripField[,] fields)
+		GripNetwork.SearchRecords("PlayerCollection", Singleton<Profile>.Instance.MultiplayerData.kPlayerCollectionFields, sqlStyleFilter, null, null, 1, 0, (GripNetwork.Result result, GripField[,] fields) =>
 		{
 			if (fields != null && fields.GetLength(0) > 0)
 			{
@@ -737,7 +1082,7 @@ public class MultiplayerData : SaveProvider
 
 	public void ReportChallengeSuccess(CollectionStatusRecord attackedRecord)
 	{
-		if (Account == null || Account.Status != GripAccount.LoginStatus.Complete || attackedRecord == null)
+		if (OfflineMode || Account == null || Account.Status != GripAccount.LoginStatus.Complete || attackedRecord == null)
 		{
 			return;
 		}
@@ -747,9 +1092,9 @@ public class MultiplayerData : SaveProvider
 		string[] fieldNames = new string[1] { "attackerID" };
 		string sqlQuery = "recordid = '" + attackedRecord.RecordID + "'";
 		int[] profileIds = new int[1] { attackedRecord.OwnerID };
-		GripNetwork.SearchRecords("PlayerCollection", fieldNames, sqlQuery, null, profileIds, 1, 1, delegate(GripNetwork.Result result, GripField[,] data)
+		GripNetwork.SearchRecords("PlayerCollection", fieldNames, sqlQuery, null, profileIds, 1, 1, (GripNetwork.Result result, GripField[,] data) =>
 		{
-			if (result == GripNetwork.Result.Success && data != null && data.GetLength(0) > 0 && data[0, 0].mInt.GetValueOrDefault(0) == 0)
+			if (result == GripNetwork.Result.Success && data != null && data.GetLength(0) > 0 && (data[0, 0].mInt ?? 0) == 0)
 			{
 				GripField[] fields = new GripField[3]
 				{
@@ -762,9 +1107,9 @@ public class MultiplayerData : SaveProvider
 					if (mCurrentOpponent != null && !string.IsNullOrEmpty(mCurrentOpponent.pushToken))
 					{
 						sqlQuery = string.Format("ownerid = {0} AND attackerID > 0", attackedRecord.OwnerID);
-						GripNetwork.CountRecords("PlayerCollection", sqlQuery, delegate(GripNetwork.Result countResult, int count)
+						GripNetwork.CountRecords("PlayerCollection", sqlQuery, (GripNetwork.Result countResult, int count) =>
 						{
-							if (countResult != 0)
+							if (countResult != GripNetwork.Result.Success)
 							{
 								count = 1;
 							}
@@ -817,7 +1162,18 @@ public class MultiplayerData : SaveProvider
 
 	public void ReportDefenseSuccess(CollectionStatusRecord attackedRecord)
 	{
-		if (Account != null && Account.Status == GripAccount.LoginStatus.Complete && attackedRecord != null)
+		if (OfflineMode)
+		{
+			if (attackedRecord != null)
+			{
+				attackedRecord.AttackTime = SntpTime.UniversalTime;
+				attackedRecord.AttackerID = 0;
+				attackedRecord.AttackData = Singleton<PlayerWaveEventData>.Instance.Pack();
+				attackedRecord.AIOpponent = null;
+				SaveOfflineCollection();
+			}
+		}
+		else if (Account != null && Account.Status == GripAccount.LoginStatus.Complete && attackedRecord != null)
 		{
 			attackedRecord.AttackTime = SntpTime.UniversalTime;
 			attackedRecord.AttackerID = 0;
@@ -837,6 +1193,15 @@ public class MultiplayerData : SaveProvider
 
 	public IEnumerator SeedRandomCollectionIfNeeded(Action<bool> onDone)
 	{
+		if (OfflineMode)
+		{
+			bool obj = SeedOfflineCollectionIfNeeded();
+			if (onDone != null)
+			{
+				onDone(obj);
+			}
+			yield break;
+		}
 		if (Account == null || Account.Status != GripAccount.LoginStatus.Complete)
 		{
 			if (onDone != null)
@@ -877,13 +1242,49 @@ public class MultiplayerData : SaveProvider
 		}
 	}
 
+	private bool SeedOfflineCollectionIfNeeded()
+	{
+		if (Singleton<Profile>.Instance.saveData.GetValueInt("OfflineMultiplayerCollectionSeeded") != 0)
+		{
+			return false;
+		}
+		CollectionStarterSchema randomRecord = CollectionStarterSchema.GetRandomRecord("StarterItems");
+		if (randomRecord == null)
+		{
+			return false;
+		}
+		int collectionIndex = CollectionSchema.ToIndex(randomRecord.item1Set.Table, randomRecord.item1Set.Key);
+		AddCollectionItem(collectionIndex, randomRecord.item1Index);
+		collectionIndex = CollectionSchema.ToIndex(randomRecord.item2Set.Table, randomRecord.item2Set.Key);
+		AddCollectionItem(collectionIndex, randomRecord.item2Index);
+		collectionIndex = CollectionSchema.ToIndex(randomRecord.item3Set.Table, randomRecord.item3Set.Key);
+		AddCollectionItem(collectionIndex, randomRecord.item3Index);
+		Singleton<Profile>.Instance.saveData.SetValueInt("OfflineMultiplayerCollectionSeeded", 1);
+		TryStartFakeAIAttack();
+		SaveOfflineCollection();
+		return true;
+	}
+
 	public void AddCollectionItem(int collectionIndex, int itemIndex)
 	{
-		collectionStatus.Add_ItemOwned(collectionData[collectionIndex].Items[itemIndex], userDataSave.OwnerID);
+		collectionStatus.Add_ItemOwned(collectionData[collectionIndex].Items[itemIndex], OwnerID);
 	}
 
 	public void RetrieveMyCollection(Action<GripNetwork.Result, bool> onComplete)
 	{
+		if (OfflineMode)
+		{
+			LoadOfflineCollection();
+			TryStartFakeAIAttack();
+			bool arg = AwardAnyCompletedSets();
+			CollectionStatus.ClearQueryCache();
+			GluiActionSender.SendGluiAction("QUERY_HAS_COLLECTIBLE_CONFLICT", null, null);
+			if (onComplete != null)
+			{
+				onComplete(GripNetwork.Result.Success, arg);
+			}
+			return;
+		}
 		if (Account == null || Account.Status != GripAccount.LoginStatus.Complete)
 		{
 			if (onComplete != null)
@@ -892,9 +1293,9 @@ public class MultiplayerData : SaveProvider
 			}
 			return;
 		}
-		GripNetwork.GetMyRecords("PlayerCollection", kPlayerCollectionFields, delegate(GripNetwork.Result result, GripField[,] fields)
+		GripNetwork.GetMyRecords("PlayerCollection", kPlayerCollectionFields, (GripNetwork.Result result, GripField[,] fields) =>
 		{
-			bool arg = false;
+			bool arg2 = false;
 			if (result == GripNetwork.Result.Success && fields != null)
 			{
 				collectionStatus.Clear();
@@ -970,14 +1371,14 @@ public class MultiplayerData : SaveProvider
 					MultiplayerCollectionStatusQueryResponse multiplayerCollectionStatusQueryResponse = collectionStatus.Find(valueInt);
 					if (collectionItemData != null && multiplayerCollectionStatusQueryResponse.records.Count == 0)
 					{
-						collectionStatus.Add_ItemOwned(collectionItemData, userDataSave.OwnerID);
+						collectionStatus.Add_ItemOwned(collectionItemData, OwnerID);
 					}
 					else
 					{
 						Singleton<Profile>.Instance.saveData.SetValueInt("CollectionItemToAdd", 0);
 					}
 				}
-				arg = AwardAnyCompletedSets();
+				arg2 = AwardAnyCompletedSets();
 			}
 			else
 			{
@@ -989,7 +1390,7 @@ public class MultiplayerData : SaveProvider
 			GluiActionSender.SendGluiAction("QUERY_HAS_COLLECTIBLE_CONFLICT", null, null);
 			if (onComplete != null)
 			{
-				onComplete(result, arg);
+				onComplete(result, arg2);
 			}
 		});
 	}
@@ -1001,7 +1402,8 @@ public class MultiplayerData : SaveProvider
 		{
 			bool flag = true;
 			CollectionItemSchema[] items = collectionDatum.Items;
-			foreach (CollectionItemSchema collectionItemSchema in items)
+			CollectionItemSchema[] array = items;
+			foreach (CollectionItemSchema collectionItemSchema in array)
 			{
 				MultiplayerCollectionStatusQueryResponse multiplayerCollectionStatusQueryResponse = CollectionStatus.Find(collectionItemSchema.CollectionID);
 				MultiplayerCollectionStatusQueryResponse.MultiplayerCollectionStatusAggregate aggregate = null;
@@ -1028,7 +1430,7 @@ public class MultiplayerData : SaveProvider
 
 	public void ClearSetItems(CollectionSchema setData)
 	{
-		setData.Items.ForEachWithIndex(delegate(CollectionItemSchema item, int index)
+		setData.Items.ForEachWithIndex((CollectionItemSchema item, int index) =>
 		{
 			CollectionStatus.Remove(item);
 		});
@@ -1116,10 +1518,17 @@ public class MultiplayerData : SaveProvider
 		foreach (CollectionStatusRecord item in collectionStatus.Collection)
 		{
 			item.ShieldTime = Singleton<Profile>.Instance.MultiplayerShieldExpireTime;
-			GripField[] fields = new GripField[1] { item.Fields[10] };
-			GripNetwork.UpdateRecord("PlayerCollection", item.RecordID, fields, delegate
+			if (!OfflineMode)
 			{
-			});
+				GripField[] fields = new GripField[1] { item.Fields[10] };
+				GripNetwork.UpdateRecord("PlayerCollection", item.RecordID, fields, delegate
+				{
+				});
+			}
+		}
+		if (OfflineMode)
+		{
+			SaveOfflineCollection();
 		}
 	}
 
@@ -1144,17 +1553,27 @@ public class MultiplayerData : SaveProvider
 			{
 				item.DefenseBuff1 = userDataSave.Values["defenseBuff1"].mInt.Value;
 				item.DefenseBuff2 = userDataSave.Values["defenseBuff2"].mInt.Value;
-				GripField[] fields = new GripField[2]
+				if (!OfflineMode)
 				{
-					item.Fields[4],
-					item.Fields[5]
-				};
-				GripNetwork.UpdateRecord("PlayerCollection", item.RecordID, fields, delegate
-				{
-				});
+					GripField[] fields = new GripField[2]
+					{
+						item.Fields[4],
+						item.Fields[5]
+					};
+					GripNetwork.UpdateRecord("PlayerCollection", item.RecordID, fields, delegate
+					{
+					});
+				}
 			}
 		}
-		Save();
+		if (OfflineMode)
+		{
+			SaveOfflineCollection();
+		}
+		else
+		{
+			Save();
+		}
 	}
 
 	public bool IsMultiplayerGameSessionActive()
@@ -1208,18 +1627,18 @@ public class MultiplayerData : SaveProvider
 				ReportChallengeSuccess(MultiplayerGameSessionData.potentialConflictForAttack);
 				if (SingletonSpawningMonoBehaviour<DesignerVariables>.Instance.GetVariable("LegendaryStrikesHelpDefendObjects", 1) > 0)
 				{
-					collectionStatus.Add_ItemOwned(MultiplayerGameSessionData.collectionItem_InConflict, userDataSave.OwnerID, Singleton<PlayerWaveEventData>.Instance.Pack());
+					collectionStatus.Add_ItemOwned(MultiplayerGameSessionData.collectionItem_InConflict, OwnerID, Singleton<PlayerWaveEventData>.Instance.Pack());
 				}
 				else
 				{
-					collectionStatus.Add_ItemOwned(MultiplayerGameSessionData.collectionItem_InConflict, userDataSave.OwnerID);
+					collectionStatus.Add_ItemOwned(MultiplayerGameSessionData.collectionItem_InConflict, OwnerID);
 				}
 			}
 			else
 			{
 				Singleton<Profile>.Instance.multiplayerLossRating += 5;
 				MultiplayerCollectionStatusQueryResponse multiplayerCollectionStatusQueryResponse = collectionStatus.Find(MultiplayerGameSessionData.collectionItem_InConflict.CollectionID);
-				multiplayerCollectionStatusQueryResponse.records.ForEach(delegate(CollectionStatusRecord record)
+				multiplayerCollectionStatusQueryResponse.records.ForEach((CollectionStatusRecord record) =>
 				{
 					CollectionStatus.Remove(record);
 				});
@@ -1233,7 +1652,7 @@ public class MultiplayerData : SaveProvider
 			Singleton<Profile>.Instance.multiplayerWinRating += 10;
 			Singleton<Profile>.Instance.FlurrySession.MP_DefensesWon++;
 			UpdateMPLeaderboard();
-			multiplayerCollectionStatusQueryResponse2.records.ForEach(delegate(CollectionStatusRecord record)
+			multiplayerCollectionStatusQueryResponse2.records.ForEach((CollectionStatusRecord record) =>
 			{
 				ReportDefenseSuccess(record);
 			});
@@ -1243,7 +1662,7 @@ public class MultiplayerData : SaveProvider
 		else
 		{
 			Singleton<Profile>.Instance.multiplayerLossRating += 5;
-			multiplayerCollectionStatusQueryResponse2.records.ForEach(delegate(CollectionStatusRecord record)
+			multiplayerCollectionStatusQueryResponse2.records.ForEach((CollectionStatusRecord record) =>
 			{
 				CollectionStatus.Remove(record);
 			});
@@ -1265,10 +1684,20 @@ public class MultiplayerData : SaveProvider
 		userDataSave.Values["loadout"].mBinaryData = mLocalPlayerLoadout.Pack();
 		bool ratingChanged = AttackRating != mLocalPlayerLoadout.defenseRating;
 		AttackRating = mLocalPlayerLoadout.defenseRating;
+		if (OfflineMode)
+		{
+			mLocalPlayerLoadout.isDirty = false;
+			foreach (CollectionStatusRecord item in collectionStatus.Collection)
+			{
+				item.AttackRating = mLocalPlayerLoadout.defenseRating;
+			}
+			SaveOfflineCollection();
+			return;
+		}
 		List<GripField> list = new List<GripField>();
 		list.Add(userDataSave.Values["loadout"]);
 		list.Add(userDataSave.Values["attackRating"]);
-		GripNetwork.UpdateRecord("UserData", userDataSave.RecordID, list.ToArray(), delegate(GripNetwork.Result result)
+		GripNetwork.UpdateRecord("UserData", userDataSave.RecordID, list.ToArray(), (GripNetwork.Result result) =>
 		{
 			if (result == GripNetwork.Result.Success)
 			{
@@ -1276,11 +1705,11 @@ public class MultiplayerData : SaveProvider
 			}
 			if (ratingChanged)
 			{
-				foreach (CollectionStatusRecord item in collectionStatus.Collection)
+				foreach (CollectionStatusRecord item2 in collectionStatus.Collection)
 				{
-					item.AttackRating = mLocalPlayerLoadout.defenseRating;
-					GripField[] fields = new GripField[1] { item.Fields[8] };
-					GripNetwork.UpdateRecord("PlayerCollection", item.RecordID, fields, delegate
+					item2.AttackRating = mLocalPlayerLoadout.defenseRating;
+					GripField[] fields = new GripField[1] { item2.Fields[8] };
+					GripNetwork.UpdateRecord("PlayerCollection", item2.RecordID, fields, delegate
 					{
 					});
 				}
@@ -1290,19 +1719,32 @@ public class MultiplayerData : SaveProvider
 
 	public void UpdateSingleField(string field)
 	{
+		if (OfflineMode)
+		{
+			if (!(field == "username"))
+			{
+				return;
+			}
+			foreach (CollectionStatusRecord item in collectionStatus.Collection)
+			{
+				item.UserName = UserName;
+			}
+			SaveOfflineCollection();
+			return;
+		}
 		GripField[] fields = new GripField[1] { userDataSave.Values[field] };
-		GripNetwork.UpdateRecord("UserData", userDataSave.RecordID, fields, delegate(GripNetwork.Result result)
+		GripNetwork.UpdateRecord("UserData", userDataSave.RecordID, fields, (GripNetwork.Result result) =>
 		{
 			if (result == GripNetwork.Result.Success)
 			{
 			}
 			if (field == "username")
 			{
-				foreach (CollectionStatusRecord item in collectionStatus.Collection)
+				foreach (CollectionStatusRecord item2 in collectionStatus.Collection)
 				{
-					item.UserName = UserName;
-					GripField[] fields2 = new GripField[1] { item.Fields[6] };
-					GripNetwork.UpdateRecord("PlayerCollection", item.RecordID, fields2, delegate
+					item2.UserName = UserName;
+					GripField[] fields2 = new GripField[1] { item2.Fields[6] };
+					GripNetwork.UpdateRecord("PlayerCollection", item2.RecordID, fields2, delegate
 					{
 					});
 				}
@@ -1356,13 +1798,24 @@ public class MultiplayerData : SaveProvider
 	public void Reset()
 	{
 		CollectionStatus.RemoveAll();
-		if (userDataSave.RecordID != -1)
+		if (OfflineMode)
 		{
-			GripNetwork.RemoveRecord("UserData", userDataSave.RecordID, delegate
-			{
-			});
+			Singleton<Profile>.Instance.saveData.SetValue("OfflineMultiplayerUserName", string.Empty);
+			Singleton<Profile>.Instance.saveData.SetValue("OfflineMultiplayerCollection", string.Empty);
+			Singleton<Profile>.Instance.saveData.SetValueInt("OfflineMultiplayerCollectionSeeded", 0);
+			InitDefaults();
+			Logout();
 		}
-		InitDefaults();
-		Logout();
+		else
+		{
+			if (userDataSave.RecordID != -1)
+			{
+				GripNetwork.RemoveRecord("UserData", userDataSave.RecordID, delegate
+				{
+				});
+			}
+			InitDefaults();
+			Logout();
+		}
 	}
 }

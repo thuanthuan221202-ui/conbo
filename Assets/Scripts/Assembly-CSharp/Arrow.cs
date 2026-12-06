@@ -14,6 +14,22 @@ public class Arrow : Projectile
 
 	private const float kExplosionRadius = 0.8f;
 
+	private const string kExplosionFx = "Assets/Game/Resources/FX/Explosion.prefab";
+
+	private const string kExplosionBigFx = "Assets/Game/Resources/FX/ExplosionBig.prefab";
+
+	private const string kZombieExplosionFx = "Assets/Resources/fx/Explosion_ZM.prefab";
+
+	private const string kZombieExplosionBigFx = "Assets/Resources/fx/ExplosionBig_ZM.prefab";
+
+	private const string kSorceressRangedBallHitFX = "Assets/Game/Resources/FX/SorceressRangedBallHit.prefab";
+
+	private const string kHealAuraFx = "Assets/Game/Resources/FX/HealAura.prefab";
+
+	private const string kEvilHealAuraFx = "Assets/Game/Resources/FX/EvilHealAura.prefab";
+
+	private const string kSorceressRangedBallHitGoldFX = "Assets/Game/Resources/FX/SorceressRangedBallHitGold.prefab";
+
 	private static GameObjectPool sObjectPool = new GameObjectPool();
 
 	private static Vector3 defaultTargetOffset = new Vector3(0f, 0.5f, 0f);
@@ -64,10 +80,12 @@ public class Arrow : Projectile
 		mDamage = damage;
 		ProjectileSchema projectileSchema = WeakGlobalInstance<ProjectileManager>.Instance[type];
 		base.gameObject = sObjectPool.Acquire(projectileSchema.prefab);
+		Restore();
 		if (projectileSchema.material != null)
 		{
 			Renderer[] componentsInChildren = base.gameObject.GetComponentsInChildren<Renderer>(true);
-			foreach (Renderer renderer in componentsInChildren)
+			Renderer[] array = componentsInChildren;
+			foreach (Renderer renderer in array)
 			{
 				renderer.sharedMaterial = projectileSchema.material;
 			}
@@ -76,6 +94,7 @@ public class Arrow : Projectile
 		base.transform.localRotation = Quaternion.identity;
 		base.transform.localScale = Vector3.one;
 		base.transform.position = spawnPos;
+		HeroProjectileCollectionGlow.Attach(base.gameObject, (shooter != null && !(shooter.controller == null)) ? shooter.controller.CollectionFxCharacterId : string.Empty, (shooter != null) ? shooter.ownerId : 0);
 		SoundThemePlayer component = base.gameObject.GetComponent<SoundThemePlayer>();
 		if (component != null && component.autoPlayEvent != "Spawn")
 		{
@@ -108,12 +127,26 @@ public class Arrow : Projectile
 	private void Restore()
 	{
 		MeshRenderer[] componentsInChildren = base.gameObject.GetComponentsInChildren<MeshRenderer>();
-		foreach (MeshRenderer meshRenderer in componentsInChildren)
+		MeshRenderer[] array = componentsInChildren;
+		foreach (MeshRenderer meshRenderer in array)
 		{
 			meshRenderer.enabled = true;
 		}
-		ParticleSystem[] componentsInChildren3 = base.gameObject.GetComponentsInChildren<ParticleSystem>();
-		foreach (ParticleSystem particleSystem in componentsInChildren3)
+		ParticleRenderer[] componentsInChildren2 = base.gameObject.GetComponentsInChildren<ParticleRenderer>();
+		ParticleRenderer[] array2 = componentsInChildren2;
+		foreach (ParticleRenderer particleRenderer in array2)
+		{
+			particleRenderer.enabled = true;
+		}
+		ParticleEmitter[] componentsInChildren3 = base.gameObject.GetComponentsInChildren<ParticleEmitter>();
+		ParticleEmitter[] array3 = componentsInChildren3;
+		foreach (ParticleEmitter particleEmitter in array3)
+		{
+			particleEmitter.emit = true;
+		}
+		ParticleSystem[] componentsInChildren4 = base.gameObject.GetComponentsInChildren<ParticleSystem>();
+		ParticleSystem[] array4 = componentsInChildren4;
+		foreach (ParticleSystem particleSystem in array4)
 		{
 			particleSystem.Play();
 		}
@@ -123,6 +156,7 @@ public class Arrow : Projectile
 	{
 		if (base.gameObject != null)
 		{
+			HeroProjectileCollectionGlow.Release(base.gameObject);
 			base.transform.parent = null;
 			if (uSoundPlayer != null)
 			{
@@ -138,18 +172,27 @@ public class Arrow : Projectile
 	{
 		if (base.gameObject != null)
 		{
+			HeroProjectileCollectionGlow.Release(base.gameObject);
 			base.transform.parent = null;
 			if (uSoundPlayer != null)
 			{
 				uSoundPlayer.soundThemeKey = string.Empty;
 			}
 			MeshRenderer[] componentsInChildren = base.gameObject.GetComponentsInChildren<MeshRenderer>();
-			foreach (MeshRenderer meshRenderer in componentsInChildren)
+			MeshRenderer[] array = componentsInChildren;
+			foreach (MeshRenderer meshRenderer in array)
 			{
 				meshRenderer.enabled = false;
 			}
+			ParticleEmitter[] componentsInChildren2 = base.gameObject.GetComponentsInChildren<ParticleEmitter>();
+			ParticleEmitter[] array2 = componentsInChildren2;
+			foreach (ParticleEmitter particleEmitter in array2)
+			{
+				particleEmitter.emit = false;
+			}
 			ParticleSystem[] componentsInChildren3 = base.gameObject.GetComponentsInChildren<ParticleSystem>();
-			foreach (ParticleSystem particleSystem in componentsInChildren3)
+			ParticleSystem[] array3 = componentsInChildren3;
+			foreach (ParticleSystem particleSystem in array3)
 			{
 				particleSystem.Stop();
 			}
@@ -163,6 +206,7 @@ public class Arrow : Projectile
 	{
 		if (arrow != null)
 		{
+			HeroProjectileCollectionGlow.Release(arrow);
 			arrow.transform.parent = null;
 			sObjectPool.Release(arrow);
 		}
@@ -178,6 +222,21 @@ public class Arrow : Projectile
 			uSoundPlayer.soundThemeKey = string.Empty;
 		}
 		WeakGlobalMonoBehavior<InGameImpl>.Instance.StartCoroutine(DestroyArrowTimedCoroutine(arrow, time));
+	}
+
+	private bool KeepImpactParticlesVisible()
+	{
+		switch (type)
+		{
+		case "ZombieHeroBoneArrow":
+		case "ZombieHeroFireArrow":
+		case "ZombieHeroBoneArrowUpgraded":
+		case "ZombieHeroExplodingArrow":
+		case "ZombieHeroBigExplodingArrow":
+			return true;
+		default:
+			return false;
+		}
 	}
 
 	private IEnumerator DestroyArrowTimedCoroutine(GameObject arrow, float time)
@@ -212,106 +271,180 @@ public class Arrow : Projectile
 					return;
 				}
 				EAttackType attackType = EAttackType.Arrow;
-				if (type == "HealBolt" || type == "EvilHealBolt")
+				switch (type)
 				{
+				case "HealBolt":
 					if (shooter != null)
 					{
 						if (mTargetRef.ptr.ownerId == shooter.ownerId)
 						{
-							mTargetRef.ptr.RecievedHealing(mDamage);
+							string sourceHealBoltImpactFx3 = GetSourceHealBoltImpactFx(shooter);
+							if (!string.IsNullOrEmpty(sourceHealBoltImpactFx3))
+							{
+								mTargetRef.ptr.RecievedHealing(mDamage, sourceHealBoltImpactFx3);
+							}
+							else
+							{
+								mTargetRef.ptr.RecievedHealing(mDamage);
+							}
 						}
 						else
 						{
-							mTargetRef.ptr.RecievedHealing((0f - mDamage) * 0.25f);
+							float healAmount2 = (0f - mDamage) * 0.25f;
+							string sourceHealBoltImpactFx4 = GetSourceHealBoltImpactFx(shooter);
+							if (!string.IsNullOrEmpty(sourceHealBoltImpactFx4))
+							{
+								mTargetRef.ptr.RecievedHealing(healAmount2, sourceHealBoltImpactFx4);
+							}
+							else if (Singleton<Profile>.Exists && Singleton<Profile>.Instance.inMultiplayerWave)
+							{
+								mTargetRef.ptr.RecievedHealing(healAmount2, "Assets/Game/Resources/FX/HealAura.prefab");
+							}
+							else
+							{
+								mTargetRef.ptr.RecievedHealing(healAmount2);
+							}
 						}
 					}
 					DestroyArrow();
 					return;
-				}
-				else if (type == "HeroExplodingArrow" || type == "ExplodingArrow")
-				{
+				case "EvilHealBolt":
+					if (shooter != null)
+					{
+						if (mTargetRef.ptr.ownerId == shooter.ownerId)
+						{
+							string sourceHealBoltImpactFx = GetSourceHealBoltImpactFx(shooter);
+							if (!string.IsNullOrEmpty(sourceHealBoltImpactFx))
+							{
+								mTargetRef.ptr.RecievedHealing(mDamage, sourceHealBoltImpactFx);
+							}
+							else
+							{
+								mTargetRef.ptr.RecievedHealing(mDamage);
+							}
+						}
+						else
+						{
+							float healAmount = (0f - mDamage) * 0.25f;
+							string sourceHealBoltImpactFx2 = GetSourceHealBoltImpactFx(shooter);
+							if (!string.IsNullOrEmpty(sourceHealBoltImpactFx2))
+							{
+								mTargetRef.ptr.RecievedHealing(healAmount, sourceHealBoltImpactFx2);
+							}
+							else
+							{
+								mTargetRef.ptr.RecievedHealing(healAmount);
+							}
+						}
+					}
+					DestroyArrow();
+					return;
+				case "HeroExplodingArrow":
+					PlayHeroExplodingArrowImpactSound();
 					ApplyExplosion(mTargetRef.ptr, false);
 					DestroyArrow();
 					return;
-				}
-				else if (type == "HeroBigExplodingArrow" || type == "BigExplodingArrow" || type == "Rocket")
+				case "ZombieHeroExplodingArrow":
 				{
-					ApplyExplosion(mTargetRef.ptr, true);
+					string text = ((!ShouldUseZombieHeroExplosionFx(shooter)) ? "Assets/Game/Resources/FX/Explosion.prefab" : "Assets/Resources/fx/Explosion_ZM.prefab");
+					if (text != "Assets/Resources/fx/Explosion_ZM.prefab")
+					{
+						PlayHeroExplodingArrowImpactSound();
+					}
+					ApplyExplosion(mTargetRef.ptr, false, text);
 					DestroyArrow();
 					return;
 				}
-				else if (type == "IceArrow")
-				{
+				case "ExplodingArrow":
+					ApplyExplosion(mTargetRef.ptr, false);
+					DestroyArrow();
+					return;
+				case "HeroBigExplodingArrow":
+					ApplyExplosion(mTargetRef.ptr, true);
+					DestroyArrow();
+					return;
+				case "ZombieHeroBigExplodingArrow":
+					ApplyExplosion(mTargetRef.ptr, true, GetZombieHeroBigExplodingArrowFx(shooter));
+					DestroyArrow();
+					return;
+				case "BigExplodingArrow":
+				case "Rocket":
+					ApplyExplosion(mTargetRef.ptr, true);
+					DestroyArrow();
+					return;
+				case "IceArrow":
 					ApplyIceEffect(shooter, mTargetRef.ptr);
-				}
-				else if (type == "Shuriken")
-				{
+					break;
+				case "Shuriken":
 					attackType = EAttackType.Shuriken;
 					mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
 					DestroyArrow();
 					return;
-				}
-				else if (type == "FireArrow" || type == "BlueFireArrow" || type == "HeroFireArrow" || type == "HeroBlueFireArrow")
-				{
+				case "FireArrow":
+				case "BlueFireArrow":
+				case "HeroFireArrow":
+				case "HeroBlueFireArrow":
+				case "ZombieHeroFireArrow":
 					attackType = EAttackType.FireArrow;
-				}
-				else if (type == "Kunoichi_Dagger_Poison" || type == "Kunoichi_Dagger_RedPoison")
-				{
+					break;
+				case "Kunoichi_Dagger_Poison":
+				case "Kunoichi_Dagger_RedPoison":
 					ApplyPoisonDOT(mTargetRef.ptr, mDamage, shooter, 0f, false);
 					return;
-				}
-				else if (type == "Kunoichi_Dagger_ExplodePoison")
-				{
+				case "Kunoichi_Dagger_ExplodePoison":
 					ApplyPoisonDOT(mTargetRef.ptr, mDamage, shooter, 0.8f, true);
 					mTargetRef.ptr.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/KunaiPoisonCloud.prefab", 1).Resource as GameObject, "impact_target", false);
 					return;
-				}
-				else if (type == "Kunoichi_Dagger_BigExplodePoison")
-				{
+				case "Kunoichi_Dagger_BigExplodePoison":
 					ApplyPoisonDOT(mTargetRef.ptr, mDamage, shooter, 1.6f, true);
 					mTargetRef.ptr.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/KunaiPoisonCloudBig.prefab", 1).Resource as GameObject, "impact_target", false);
 					return;
-				}
-				else if (type == "Corruption")
-				{
+				case "Corruption":
 					ApplyCorruptionSwap(mTargetRef.ptr, shooter);
 					return;
-				}
-				else if (type == "SorceressBolt" || type == "SorceressBolt_Upgrade" || type == "SorceressBolt_Gold")
+				case "SorceressBolt":
+				case "SorceressBolt_Upgrade":
 				{
+					SharedResourceLoader.SharedResource cachedResource2 = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/SorceressRangedBallHit.prefab", 1);
+					if (cachedResource2 != null)
+					{
+						mTargetRef.ptr.controller.SpawnEffectAtJoint(cachedResource2.Resource as GameObject, "impact_target", false);
+					}
 					mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
 					DestroyArrow();
 					return;
 				}
-				else if (type == "SorceressBolt_Explode")
+				case "SorceressBolt_Gold":
 				{
+					SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/SorceressRangedBallHitGold.prefab", 1);
+					if (cachedResource != null)
+					{
+						mTargetRef.ptr.controller.SpawnEffectAtJoint(cachedResource.Resource as GameObject, "impact_target", false);
+					}
+					mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
+					DestroyArrow();
+					return;
+				}
+				case "SorceressBolt_Explode":
 					ApplyMagicExplosion(mTargetRef.ptr, false);
 					DestroyArrow();
 					return;
-				}
-				else if (type == "SorceressBolt_BigExplode")
-				{
+				case "SorceressBolt_BigExplode":
 					ApplyMagicExplosion(mTargetRef.ptr, true);
 					DestroyArrow();
 					return;
-				}
-				else if (type == "Daimyo_Bullet")
-				{
+				case "Daimyo_Bullet":
 					attackType = EAttackType.Bullet;
 					shooter.PerformKnockback(mTargetRef.ptr, shooter.knockbackPowerRanged, false, Vector3.zero);
 					mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
 					DestroyBullet();
 					return;
-				}
-				else if (type == "Daimyo_Bullet_Explode")
-				{
+				case "Daimyo_Bullet_Explode":
 					shooter.PerformKnockback(mTargetRef.ptr, shooter.knockbackPowerRanged, false, Vector3.zero);
 					ApplyExplosion(mTargetRef.ptr, false);
 					DestroyBullet();
 					return;
-				}
-				else if (type == "Daimyo_Bullet_Explode_Big")
-				{
+				case "Daimyo_Bullet_Explode_Big":
 					shooter.PerformKnockback(mTargetRef.ptr, shooter.knockbackPowerRanged, false, Vector3.zero);
 					ApplyExplosion(mTargetRef.ptr, true);
 					DestroyBullet();
@@ -319,13 +452,18 @@ public class Arrow : Projectile
 				}
 				mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
 				mTargetRef.ptr.controller.autoPaperdoll.AttachObjectToJoint(base.gameObject, "impact_target", false);
-				ParticleSystemRenderer[] componentsInChildren = base.gameObject.GetComponentsInChildren<ParticleSystemRenderer>();
-				ParticleSystemRenderer[] array = componentsInChildren;
-				foreach (ParticleSystemRenderer particleRenderer in array)
+				ProjectileAttachmentMarker.Mark(base.gameObject);
+				if (!KeepImpactParticlesVisible())
 				{
-					if (particleRenderer != null)
+					ParticleRenderer[] componentsInChildren = base.gameObject.GetComponentsInChildren<ParticleRenderer>();
+					ParticleRenderer[] array = componentsInChildren;
+					ParticleRenderer[] array2 = array;
+					foreach (ParticleRenderer particleRenderer in array2)
 					{
-						particleRenderer.enabled = false;
+						if (particleRenderer != null)
+						{
+							particleRenderer.enabled = false;
+						}
 					}
 				}
 				DestroyArrowTimed(2.5f);
@@ -383,29 +521,97 @@ public class Arrow : Projectile
 	private void FaceTowardTarget(Transform arrowTransform, Vector3 targetPos)
 	{
 		Quaternion quaternion = Quaternion.LookRotation(targetPos - arrowTransform.position);
-		arrowTransform.rotation = ((!rotationOffset.HasValue) ? quaternion : (quaternion * rotationOffset.Value));
+		arrowTransform.rotation = (rotationOffset.HasValue ? (quaternion * rotationOffset.Value) : quaternion);
 	}
 
 	private void ApplyExplosion(Character target, bool bigVersion)
 	{
+		ApplyExplosion(target, bigVersion, (!bigVersion) ? "Assets/Game/Resources/FX/Explosion.prefab" : "Assets/Game/Resources/FX/ExplosionBig.prefab");
+	}
+
+	private void ApplyExplosion(Character target, bool bigVersion, string explosionFxPath)
+	{
+		GameObject effectPrefab = ResourceCache.GetCachedResource(explosionFxPath, 1).Resource as GameObject;
 		if (bigVersion)
 		{
-			target.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/ExplosionBig.prefab", 1).Resource as GameObject, "impact_target", false);
+			target.controller.SpawnEffectAtJoint(effectPrefab, "impact_target", false);
 		}
 		else
 		{
-			target.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/Explosion.prefab", 1).Resource as GameObject, "impact_target", false);
+			target.controller.SpawnEffectAtJoint(effectPrefab, "impact_target", false);
 		}
-		List<Character> charactersInRange = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(target.position.z - ((!bigVersion) ? 0.8f : 1.6f), target.position.z + ((!bigVersion) ? 0.8f : 1.6f), target.ownerId);
+		List<Character> charactersInRange = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(target.position.z - (bigVersion ? 1.6f : 0.8f), target.position.z + (bigVersion ? 1.6f : 0.8f), target.ownerId);
 		foreach (Character item in charactersInRange)
 		{
 			item.RecievedAttack(EAttackType.Explosion, mDamage, shooter);
 		}
 	}
 
+	private void PlayHeroExplodingArrowImpactSound()
+	{
+		if (uSoundPlayer != null)
+		{
+			uSoundPlayer.PlaySoundEvent("Explode");
+		}
+	}
+
+	private bool ShouldUseZombieHeroExplosionFx(Character source)
+	{
+		if (!(source is Hero))
+		{
+			return false;
+		}
+		if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+		{
+			return source.ownerId == 0;
+		}
+		return ShouldUseMultiplayerZombieHeroExplosionFx(source);
+	}
+
+	private string GetZombieHeroBigExplodingArrowFx(Character source)
+	{
+		if (ShouldUseMultiplayerZombieHeroExplosionFx(source))
+		{
+			return "Assets/Resources/fx/ExplosionBig_ZM.prefab";
+		}
+		return (!ShouldUseZombieHeroExplosionFx(source)) ? "Assets/Game/Resources/FX/ExplosionBig.prefab" : "Assets/Resources/fx/ExplosionBig_ZM.prefab";
+	}
+
+	private bool ShouldUseMultiplayerZombieHeroExplosionFx(Character source)
+	{
+		if (!(source is Hero) || source.controller == null || !ModeAvailabilityRules.IsMultiplayerContext())
+		{
+			return false;
+		}
+		return ModeAvailabilityRules.IsZombieExclusiveHeroId(source.controller.CollectionFxCharacterId);
+	}
+
+	private string GetZombieModeHealBoltImpactFx(Character source)
+	{
+		if (source == null || !ModeAvailabilityRules.IsZombieSinglePlayerContext())
+		{
+			return null;
+		}
+		return (source.ownerId != 0) ? "Assets/Game/Resources/FX/HealAura.prefab" : "Assets/Game/Resources/FX/EvilHealAura.prefab";
+	}
+
+	private string GetSourceHealBoltImpactFx(Character source)
+	{
+		if (source == null)
+		{
+			return null;
+		}
+		string multiplayerHealerHealAuraFxPath = source.GetMultiplayerHealerHealAuraFxPath();
+		if (!string.IsNullOrEmpty(multiplayerHealerHealAuraFxPath))
+		{
+			return multiplayerHealerHealAuraFxPath;
+		}
+		return GetZombieModeHealBoltImpactFx(source);
+	}
+
 	private void ApplyIceEffect(Character shooter, Character target)
 	{
-		target.ApplyIceEffect(shooter.bowAttackFrequency, shooter);
+		target.ApplyIceEffect(shooter.bowAttackFrequency, shooter, true);
 	}
 
 	private void ApplyPoisonDOT(Character target, float damage, Character shooter, float dotRadius, bool destroyArrow)
@@ -435,13 +641,18 @@ public class Arrow : Projectile
 			return;
 		}
 		mTargetRef.ptr.controller.autoPaperdoll.AttachObjectToJoint(base.gameObject, "impact_target", false);
-		ParticleSystemRenderer[] componentsInChildren = base.gameObject.GetComponentsInChildren<ParticleSystemRenderer>();
-		ParticleSystemRenderer[] array = componentsInChildren;
-		foreach (ParticleSystemRenderer particleRenderer in array)
+		ProjectileAttachmentMarker.Mark(base.gameObject);
+		if (!KeepImpactParticlesVisible())
 		{
-			if (particleRenderer != null)
+			ParticleRenderer[] componentsInChildren = base.gameObject.GetComponentsInChildren<ParticleRenderer>();
+			ParticleRenderer[] array = componentsInChildren;
+			ParticleRenderer[] array2 = array;
+			foreach (ParticleRenderer particleRenderer in array2)
 			{
-				particleRenderer.enabled = false;
+				if (particleRenderer != null)
+				{
+					particleRenderer.enabled = false;
+				}
 			}
 		}
 		DestroyArrowTimed(2.5f);
@@ -449,15 +660,18 @@ public class Arrow : Projectile
 
 	private void ApplyMagicExplosion(Character target, bool bigVersion)
 	{
-		if (bigVersion)
+		Vector3 jointPosition = target.controller.autoPaperdoll.GetJointPosition("impact_target");
+		GameObject gameObject = null;
+		gameObject = ((!bigVersion) ? target.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/SorceressExplosiveCloud.prefab", 1).Resource as GameObject, "impact_target", false) : target.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/SorceressExplosiveCloudBig.prefab", 1).Resource as GameObject, "impact_target", false));
+		if (gameObject != null)
 		{
-			target.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/SorceressExplosiveCloudBig.prefab", 1).Resource as GameObject, "impact_target", false);
+			Vector3 position = gameObject.transform.position;
+			position.x = jointPosition.x;
+			position.y = jointPosition.y + 1f;
+			position.z = jointPosition.z;
+			gameObject.transform.position = position;
 		}
-		else
-		{
-			target.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/SorceressExplosiveCloud.prefab", 1).Resource as GameObject, "impact_target", false);
-		}
-		List<Character> charactersInRange = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(target.position.z - ((!bigVersion) ? 0.8f : 1.6f), target.position.z + ((!bigVersion) ? 0.8f : 1.6f), target.ownerId);
+		List<Character> charactersInRange = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(target.position.z - (bigVersion ? 1.6f : 0.8f), target.position.z + (bigVersion ? 1.6f : 0.8f), target.ownerId);
 		foreach (Character item in charactersInRange)
 		{
 			item.RecievedAttack(EAttackType.Explosion, mDamage, shooter);
@@ -470,6 +684,12 @@ public class Arrow : Projectile
 		if (helper != null)
 		{
 			WeakGlobalInstance<WaveManager>.Instance.ReplaceHelperWithEnemy(helper);
+			return;
+		}
+		Enemy enemy = target as Enemy;
+		if (enemy != null && shooter is Helper)
+		{
+			WeakGlobalInstance<WaveManager>.Instance.ReplaceEnemyWithHelper(enemy, shooter.ownerId);
 		}
 	}
 }
