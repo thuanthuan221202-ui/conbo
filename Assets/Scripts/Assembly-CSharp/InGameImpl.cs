@@ -1253,7 +1253,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		{
 			mGameTimer = Singleton<Profile>.Instance.dailyChallengeProceduralWaveSchema.maxTime;
 		}
-		if (Singleton<Profile>.Instance.inMultiplayerWave)
+		if (Singleton<Profile>.Instance.inMultiplayerWave || CustomWaveConfig.HasAnyCustomLegendaryStrike)
 		{
 			mLegendaryStrikeEnemies = DataBundleRuntime.Instance.GetRecordKeys(typeof(EnemyListSchema), "LegendaryStrikeEnemies", false);
 			foreach (string mLegendaryStrikeEnemy in mLegendaryStrikeEnemies)

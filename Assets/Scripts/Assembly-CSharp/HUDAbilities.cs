@@ -214,7 +214,7 @@ public class HUDAbilities : UIHandlerComponent
         catch (Exception)
         {
         }
-        if (Singleton<Profile>.Instance.inMultiplayerWave)
+        if (Singleton<Profile>.Instance.inMultiplayerWave || (CustomWaveConfig.IsCustomWaveActive && CustomWaveConfig.EnablePlayerLegendaryStrike))
         {
             mLegendaryStrike = HUDLegendaryStrike.Create(mAbilitiesLocations[0].gameObject);
         }
