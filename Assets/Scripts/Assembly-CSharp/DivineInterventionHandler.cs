@@ -1,21 +1,39 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 [AddComponentMenu("Game/DivineInterventionHandler")]
 public class DivineInterventionHandler : AbilityHandler
 {
+	private const string kDivineInterventionZombieAbilityId = "DivineInterventionZM";
+
+	private const string kFallbackHelperId = "Farmer";
+
+	private const string kZombieFallbackHelperId = "crawlingtorso";
+
+	private const string kZombieDivineInterventionFxPath = "Assets/Game/Resources/FX/DivineEnemy.prefab";
+
 	private void SpawnHelper(Character executor, Hero hero, int randomHelper, BoxCollider helperSpawnAreaRef, float zAdjust)
 	{
 		Vector3 position = executor.transform.position;
-		position.z += zAdjust + Random.Range(-1f, 1f);
+		position.z += zAdjust + UnityEngine.Random.Range(-1f, 1f);
 		WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(hero.ownerId).SpawnForFree(randomHelper, helperSpawnAreaRef.bounds.size.x, position);
 	}
 
 	private void SpawnHelper(Character executor, Hero hero, string randomHelper, BoxCollider helperSpawnAreaRef, float zAdjust)
 	{
 		Vector3 position = executor.transform.position;
-		position.z += zAdjust + Random.Range(-1f, 1f);
+		position.z += zAdjust + UnityEngine.Random.Range(-1f, 1f);
 		WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(hero.ownerId).SpawnForFree(randomHelper, helperSpawnAreaRef.bounds.size.x, position);
+	}
+
+	private string GetFallbackHelperId()
+	{
+		if (base.schema != null && string.Equals(base.schema.id, "DivineInterventionZM", StringComparison.OrdinalIgnoreCase))
+		{
+			return "crawlingtorso";
+		}
+		return "Farmer";
 	}
 
 	public override void Execute(Character executor)
@@ -29,7 +47,7 @@ public class DivineInterventionHandler : AbilityHandler
 		float num = Mathf.Max(Extrapolate((AbilityLevelSchema als) => als.effectModifier), 1f);
 		List<Leadership.HelperTypeData> availableHelperTypes = leadership.availableHelperTypes;
 		BoxCollider helperSpawnArea = leadership.helperSpawnArea;
-		float num2 = schema.spawnOffsetHorizontal;
+		float num2 = base.schema.spawnOffsetHorizontal;
 		if (executor != null && !executor.LeftToRight)
 		{
 			num2 *= -1f;
@@ -52,16 +70,26 @@ public class DivineInterventionHandler : AbilityHandler
 			}
 			num3++;
 		}
-		GameObjectPool.DefaultObjectPool.Release(GameObjectPool.DefaultObjectPool.Acquire(schema.activateFX, executor.transform.position + new Vector3(0f, 0f, num2), Quaternion.identity), 3f);
+		GameObject objPrefab = base.schema.activateFX;
+		if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+		{
+			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/DivineEnemy.prefab", 1);
+			if (cachedResource != null)
+			{
+				objPrefab = cachedResource.Resource as GameObject;
+			}
+		}
+		GameObjectPool.DefaultObjectPool.Release(GameObjectPool.DefaultObjectPool.Acquire(objPrefab, executor.transform.position + new Vector3(0f, 0f, num2), Quaternion.identity), 3f);
 		while (num > 0f)
 		{
 			if (list.Count <= 0)
 			{
-				SpawnHelper(executor, hero, "Farmer", helperSpawnArea, num2);
-				num -= Singleton<HelpersDatabase>.Instance["Farmer"].resourcesCost;
+				string fallbackHelperId = GetFallbackHelperId();
+				SpawnHelper(executor, hero, fallbackHelperId, helperSpawnArea, num2);
+				num -= Singleton<HelpersDatabase>.Instance[fallbackHelperId].resourcesCost;
 				continue;
 			}
-			int num6 = list[Random.Range(0, list.Count)];
+			int num6 = list[UnityEngine.Random.Range(0, list.Count)];
 			float num7 = Mathf.Max(1, WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(hero.ownerId).GetCost(num6));
 			if (num7 > num && num5 >= 0)
 			{

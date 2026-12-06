@@ -20,11 +20,23 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 
 	private const float kLaneCharacterValue = 2500f;
 
+	private const float kEnemyHeroEarlyReviveChance = 0.25f;
+
+	private const float kEnemyHeroLateReviveChance = 0.01f;
+
+	private const float kEnemyHeroEarlyReviveWindowSeconds = 30f;
+
 	protected Character[] mMount = new Character[InGameImpl.kMaxPlayers];
 
 	private List<Character> mCharacters = new List<Character>();
 
 	private List<Character> mDyingCharacters = new List<Character>();
+
+	private HashSet<string> mEnemyHeroReviveAttempts = new HashSet<string>();
+
+	private HashSet<string> mEnemyHeroSuccessfulRevives = new HashSet<string>();
+
+	private HashSet<int> mEnemyHeroSuccessfulReviveOwners = new HashSet<int>();
 
 	private List<Character> mInactiveCharacters = new List<Character>();
 
@@ -127,6 +139,58 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 		{
 			mPlayerCharacters[i] = new List<Character>();
 		}
+	}
+
+	private static bool CountsAsMeleeKill(EAttackType attackType)
+	{
+		switch (attackType)
+		{
+		case EAttackType.Blade:
+		case EAttackType.BladeCritical:
+		case EAttackType.Blunt:
+		case EAttackType.BluntCritical:
+		case EAttackType.Slice:
+		case EAttackType.Stealth:
+		case EAttackType.Trample:
+		case EAttackType.Stomp:
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	private static bool CountsAsRangedKill(EAttackType attackType)
+	{
+		switch (attackType)
+		{
+		case EAttackType.Arrow:
+		case EAttackType.Shuriken:
+		case EAttackType.FireArrow:
+		case EAttackType.Bullet:
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	private static void AwardKillAchievements(Character defeatedCharacter)
+	{
+		if (defeatedCharacter != null && defeatedCharacter.isEnemy && defeatedCharacter.lastAttacker != null && defeatedCharacter.lastAttacker.ownerId == 0)
+		{
+			if (CountsAsMeleeKill(defeatedCharacter.lastAttackTypeHitWith))
+			{
+				Singleton<Achievements>.Instance.IncrementAchievement("MeleeKills", 1);
+			}
+			else if (CountsAsRangedKill(defeatedCharacter.lastAttackTypeHitWith))
+			{
+				Singleton<Achievements>.Instance.IncrementAchievement("RangedKills", 1);
+			}
+		}
+	}
+
+	private static bool IsValidCorruptionTarget(Character attacker, Character target)
+	{
+		return WeakGlobalInstance<WaveManager>.Instance != null && WeakGlobalInstance<WaveManager>.Instance.IsCorruptibleTarget(attacker, target);
 	}
 
 	public void Update()
@@ -259,7 +323,7 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 		bool onlyCorruptibleTargets = attacker.onlyCorruptibleTargets;
 		foreach (Character item in charactersInRange)
 		{
-			if (!(item.health > 0f) || (onlyCorruptibleTargets && (item.isEnemy || item.isPlayer || string.IsNullOrEmpty(item.corruptionID) || ((item.ownerId != 0) ? (item.position.z >= WeakGlobalMonoBehavior<InGameImpl>.Instance.enemyGate.position.z - 1f) : (item.position.z <= WeakGlobalMonoBehavior<InGameImpl>.Instance.gate.position.z + 1f)))))
+			if (!(item.health > 0f) || (onlyCorruptibleTargets && !IsValidCorruptionTarget(attacker, item)))
 			{
 				continue;
 			}
@@ -365,12 +429,22 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 		return IsCharacterInRange(range.left, range.right, ownerId, gateOnly, includeFlyers, injuredOnly, includeDecayingCharacters, onlyCorruptible);
 	}
 
+	public bool IsCharacterInRange(GameRange range, int ownerId, bool gateOnly, bool includeFlyers, bool injuredOnly, bool includeDecayingCharacters, bool onlyCorruptible, Character attacker)
+	{
+		return IsCharacterInRange(range.left, range.right, ownerId, gateOnly, includeFlyers, injuredOnly, includeDecayingCharacters, onlyCorruptible, attacker);
+	}
+
 	public bool IsCharacterInRange(float zMin, float zMax, int ownerId, bool gateOnly, bool includeFlyers, bool injuredOnly, bool includeDecayingCharacters, bool onlyCorruptible)
+	{
+		return IsCharacterInRange(zMin, zMax, ownerId, gateOnly, includeFlyers, injuredOnly, includeDecayingCharacters, onlyCorruptible, null);
+	}
+
+	public bool IsCharacterInRange(float zMin, float zMax, int ownerId, bool gateOnly, bool includeFlyers, bool injuredOnly, bool includeDecayingCharacters, bool onlyCorruptible, Character attacker)
 	{
 		foreach (Character mCharacter in mCharacters)
 		{
 			float z = mCharacter.position.z;
-			if ((mCharacter.ownerId == ownerId || ownerId < 0) && z >= zMin && z <= zMax && mCharacter.health > 0f && (includeFlyers || (!mCharacter.isInKnockback && !mCharacter.isInJump)) && (!gateOnly || mCharacter.isBase) && (includeFlyers || !mCharacter.isFlying) && (!injuredOnly || mCharacter.health < mCharacter.maxHealth || mCharacter.mountedHealth < mCharacter.mountedHealthMax) && (mCharacter.autoHealthRecovery >= 0f || includeDecayingCharacters) && (!onlyCorruptible || (!string.IsNullOrEmpty(mCharacter.corruptionID) && ((mCharacter.ownerId != 0) ? (z < WeakGlobalMonoBehavior<InGameImpl>.Instance.enemyGate.transform.position.z - 1f) : (z > WeakGlobalMonoBehavior<InGameImpl>.Instance.gate.transform.position.z + 1f)))))
+			if ((mCharacter.ownerId == ownerId || ownerId < 0) && !mCharacter.enemyIgnoresMe && z >= zMin && z <= zMax && mCharacter.health > 0f && (includeFlyers || (!mCharacter.isInKnockback && !mCharacter.isInJump)) && (!gateOnly || mCharacter.isBase) && (includeFlyers || !mCharacter.isFlying) && (!injuredOnly || mCharacter.health < mCharacter.maxHealth || mCharacter.mountedHealth < mCharacter.mountedHealthMax) && (mCharacter.autoHealthRecovery >= 0f || includeDecayingCharacters) && (!onlyCorruptible || IsValidCorruptionTarget(attacker, mCharacter)))
 			{
 				return true;
 			}
@@ -386,7 +460,7 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 			if ((mCharacter.ownerId == ownerId || ownerId < 0) && mCharacter.health > 0f && mCharacter.position.z >= zMin && mCharacter.position.z <= zMax)
 			{
 				list.Add(mCharacter);
-				if ((maxNum -= 1f) < 0f)
+				if (--maxNum < 0f)
 				{
 					break;
 				}
@@ -497,7 +571,7 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 				break;
 			default:
 				num10 = num5;
-				if (((uint)j & (true ? 1u : 0u)) != 0)
+				if ((j & 1) != 0)
 				{
 					num10 -= (j + 1) / 2;
 					if (num10 < 0)
@@ -554,7 +628,8 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 			}
 			else if (character2.health <= 0f && !character2.isBase)
 			{
-				if (character2.ownerId != 0)
+				bool suppressDeathSideEffects = character2.suppressDeathSideEffects;
+				if (!suppressDeathSideEffects && character2.ownerId != 0)
 				{
 					bool customBossOrHero = CustomWaveConfig.IsCustomWaveActive && (character2.isBoss || (character2.charData != null && !string.IsNullOrEmpty(character2.charData.enemyHeroId)) || (character2.isPlayer && character2.ownerId != 0));
 					bool allowGemDrops = !customBossOrHero || CustomWaveConfig.BossGemDropRate != 0f;
@@ -588,10 +663,11 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 						}
 					}
 				}
-				if (character2.ownerId != 0 && !character2.dynamicSpawn)
+				if (!suppressDeathSideEffects && character2.ownerId != 0 && !character2.dynamicSpawn)
 				{
 					if (character2.isEnemy && WeakGlobalInstance<WaveManager>.Instance != null)
 					{
+						AwardKillAchievements(character2);
 						WeakGlobalInstance<WaveManager>.Instance.registerEnemyKilled(character2.uniqueID);
 					}
 					else if (WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(1) != null)
@@ -612,19 +688,68 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 			Character character3 = mDyingCharacters[num3];
 			if (character3.controller == null)
 			{
+				mEnemyHeroReviveAttempts.Remove(character3.uniqueID);
 				mDyingCharacters.RemoveAt(num3);
 			}
-			else if (character3.isOver && !character3.isPlayer && !character3.isBase)
+			else
 			{
-				character3.Destroy();
-				mDyingCharacters.RemoveAt(num3);
-			}
-			else if (character3.health > 0f)
-			{
-				mCharacters.Add(character3);
-				mDyingCharacters.RemoveAt(num3);
+				MaybeReviveMultiplayerEnemyHero(character3);
+				if (character3.health > 0f)
+				{
+					mEnemyHeroReviveAttempts.Remove(character3.uniqueID);
+					mCharacters.Add(character3);
+					if (character3.ownerId >= 0 && !mPlayerCharacters[character3.ownerId].Contains(character3))
+					{
+						mPlayerCharacters[character3.ownerId].Add(character3);
+					}
+					mDyingCharacters.RemoveAt(num3);
+				}
+				else if (character3.isOver && !character3.isPlayer && !character3.isBase)
+				{
+					mEnemyHeroReviveAttempts.Remove(character3.uniqueID);
+					character3.Destroy();
+					mDyingCharacters.RemoveAt(num3);
+				}
 			}
 		}
+	}
+
+	private bool MaybeReviveMultiplayerEnemyHero(Character character)
+	{
+		if (!Singleton<Profile>.Exists || !Singleton<Profile>.Instance.inVSMultiplayerWave || !(character is Hero) || character.ownerId == 0 || !(character.health <= 0f) || character.controller == null)
+		{
+			return false;
+		}
+		if (!character.controller.startedDieAnim || character.controller.isAnimationPlaying || character.isInKnockback || character.isInJump)
+		{
+			return false;
+		}
+		if (mEnemyHeroSuccessfulRevives.Contains(character.uniqueID) || mEnemyHeroSuccessfulReviveOwners.Contains(character.ownerId))
+		{
+			return false;
+		}
+		if (!mEnemyHeroReviveAttempts.Add(character.uniqueID))
+		{
+			return false;
+		}
+		Gate gate = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetGate(character.ownerId);
+		if (gate == null || !(gate.health > 0f))
+		{
+			return false;
+		}
+		float num = 0.01f;
+		if (WeakGlobalMonoBehavior<InGameImpl>.Instance != null && WeakGlobalMonoBehavior<InGameImpl>.Instance.TimeSinceStart <= 30f)
+		{
+			num = 0.25f;
+		}
+		if (UnityEngine.Random.value > num)
+		{
+			return false;
+		}
+		mEnemyHeroSuccessfulRevives.Add(character.uniqueID);
+		mEnemyHeroSuccessfulReviveOwners.Add(character.ownerId);
+		((Hero)character).Revive();
+		return true;
 	}
 
 	public void KillAllEnemies()

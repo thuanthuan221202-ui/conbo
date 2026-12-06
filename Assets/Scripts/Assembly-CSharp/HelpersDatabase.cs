@@ -16,23 +16,47 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	private const string goldenHelperPrefix = "GoldenHelper.";
 
+	private const string multiplayerRemovedZombieHelperId = "Amanojaku";
+
+	public const string HeroicMountHelperId = "Mount_Balanced";
+
+	public const string HeroBalancedId = "HeroBalanced";
+
 	private DataBundleTableHandle<HelperSchema> mData;
 
-	private HelperSchema[] mAllHelpersCombined;
+	private DataBundleTableHandle<HelperSchema> mDefaultHelpersData;
 
-	private bool mMonsterAlliesBuilt;
+	private DataBundleTableHandle<HelperSchema> mZombieHelpersData;
 
 	private string[] mAllIDs;
+
+	private HashSet<string> mDefaultIDs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+	private HelperSchema[] mDefaultHelpersCache;
+
+	private HelperSchema[] mZombieHelpersCache;
+
+	private string mZombieHelpersCacheTableName = string.Empty;
+
+	private List<HelperSchema> mMonsterAllies;
+
+	private bool mMonsterAlliesBuilt;
 
 	private Dictionary<string, CharacterObjectRedirect> characterObjects = new Dictionary<string, CharacterObjectRedirect>();
 
 	private DataBundleTableHandle<HelperSwapSchema> mMountedSwapData;
 
+	public const string DefaultTableName = "Helpers";
+
 	public static string UdamanTableName
 	{
 		get
 		{
-			return "Helpers";
+			if (!Singleton<PlayModesManager>.Exists)
+			{
+				return "Helpers";
+			}
+			return Singleton<PlayModesManager>.Instance.helpersTableName;
 		}
 	}
 
@@ -40,16 +64,11 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 	{
 		get
 		{
-			EnsureMonsterAlliesBuilt();
+			if (ModeAvailabilityRules.IsMultiplayerContext())
+			{
+				return GetHelperIDs(GetMultiplayerHelpers());
+			}
 			return mAllIDs;
-		}
-	}
-
-	public HelperSchema[] RawHelpers
-	{
-		get
-		{
-			return (mData != null && mData.Data != null) ? mData.Data : new HelperSchema[0];
 		}
 	}
 
@@ -57,8 +76,11 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 	{
 		get
 		{
-			EnsureMonsterAlliesBuilt();
-			return (mAllHelpersCombined != null) ? mAllHelpersCombined : ((mData != null) ? mData.Data : new HelperSchema[0]);
+			if (ModeAvailabilityRules.IsMultiplayerContext())
+			{
+				return GetMultiplayerHelpers();
+			}
+			return mData.Data;
 		}
 	}
 
@@ -66,7 +88,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 	{
 		get
 		{
-			return Seek(id);
+			return SeekCurrentMode(id);
 		}
 	}
 
@@ -98,117 +120,148 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 	{
 		if (DataBundleRuntime.Instance != null && DataBundleRuntime.Instance.Initialized)
 		{
-			mData = new DataBundleTableHandle<HelperSchema>(UdamanTableName);
-			HelperSchema[] data = mData.Data;
-			foreach (HelperSchema helperSchema in data)
-			{
-				helperSchema.Initialize(UdamanTableName);
-			}
-			mAllHelpersCombined = null;
+			mDefaultHelpersCache = null;
+			mZombieHelpersCache = null;
+			mZombieHelpersCacheTableName = string.Empty;
+			mDefaultHelpersData = null;
+			mZombieHelpersData = null;
+			mMonsterAllies = null;
 			mMonsterAlliesBuilt = false;
+			characterObjects.Clear();
+			string udamanTableName = UdamanTableName;
+			mData = new DataBundleTableHandle<HelperSchema>(udamanTableName);
+			HelperSchema[] data = mData.Data;
+			HelperSchema[] array = data;
+			foreach (HelperSchema helperSchema in array)
+			{
+				helperSchema.Initialize(udamanTableName);
+			}
 			CacheSimpleIDList();
+			CacheDefaultIDList();
 		}
 	}
 
-	private void EnsureMonsterAlliesBuilt()
+	public bool IsHelperAvailableForCurrentMode(HelperSchema helperSchema)
 	{
-		if (mMonsterAlliesBuilt || mData == null || mData.Data == null)
-		{
-			return;
-		}
-		if (!Singleton<EnemiesDatabase>.Exists || Singleton<EnemiesDatabase>.Instance.allIDs == null || Singleton<EnemiesDatabase>.Instance.allIDs.Length == 0)
-		{
-			return;
-		}
-		mMonsterAlliesBuilt = true;
-		List<HelperSchema> combined = new List<HelperSchema>(mData.Data);
-		string[] enemyIds = Singleton<EnemiesDatabase>.Instance.allIDs;
-		List<EnemySchema> validEnemies = new List<EnemySchema>();
-		List<float> logPowers = new List<float>();
-		float minLogP = float.MaxValue;
-		float maxLogP = float.MinValue;
-		for (int i = 0; i < enemyIds.Length; i++)
-		{
-			string eid = enemyIds[i];
-			if (string.IsNullOrEmpty(eid) || eid.StartsWith("EnemyHero_") || eid.StartsWith("EnemyAlly_"))
-			{
-				continue;
-			}
-			EnemySchema es = Singleton<EnemiesDatabase>.Instance[eid];
-			if (es == null || DataBundleRecordKey.IsNullOrEmpty(es.resources) || es.health <= 0)
-			{
-				continue;
-			}
-			float effectiveDmg = Mathf.Max(es.meleeDamage, es.bowDamage);
-			float freq = (es.attackFrequency > 0.1f) ? es.attackFrequency : 1.5f;
-			float dps = effectiveDmg / freq;
-			if (es.exploseOnMelee)
-			{
-				dps *= 0.35f;
-			}
-			float rawPower = es.health + dps * 12f;
-			if (es.boss)
-			{
-				rawPower *= 1.45f;
-			}
-			if (es.flying)
-			{
-				rawPower *= 1.15f;
-			}
-			if (es.exploseOnMelee)
-			{
-				rawPower *= 1.15f;
-			}
-			float logP = Mathf.Log(1f + Mathf.Max(1f, rawPower));
-			if (logP < minLogP) minLogP = logP;
-			if (logP > maxLogP) maxLogP = logP;
-			validEnemies.Add(es);
-			logPowers.Add(logP);
-		}
-		float logSpan = Mathf.Max(0.001f, maxLogP - minLogP);
-		for (int i = 0; i < validEnemies.Count; i++)
-		{
-			EnemySchema es = validEnemies[i];
-			float t = Mathf.Clamp01((logPowers[i] - minLogP) / logSpan);
-			float scaledCost = Mathf.Lerp(5f, 60f, t);
-			int cost = Mathf.Clamp(Mathf.RoundToInt(scaledCost / 5f) * 5, 5, 60);
-			float cd = Mathf.Clamp(cost * 0.18f, 2f, 12f);
+		return helperSchema != null && IsHelperAvailableForCurrentMode(helperSchema.id);
+	}
 
-			HelperSchema hs = new HelperSchema();
-			hs.id = "MonsterAlly_" + es.id;
-			hs.monsterEnemyId = es.id;
-			hs.displayName = !DataBundleRecordKey.IsNullOrEmpty(es.displayName) ? es.displayName : new DataBundleRecordKey();
-			hs.desc = hs.displayName;
-			hs.resources = es.resources;
-			hs.lane = (es.lane != null) ? es.lane : new DataBundleRecordKey();
-			hs.requiredHero = new DataBundleRecordKey();
-			hs.levelMatchOtherHelper = new DataBundleRecordKey();
-			hs.upgradeAchievement = new DataBundleRecordKey();
-			hs.waveToUnlock = 0;
-			hs.hideInStore = true;
-			hs.availableAtWave = 1000 + cost;
-			hs.resourcesCost = cost;
-			hs.cooldownTimer = cd;
-			hs.attackFrequency = es.attackFrequency;
-			hs.usesBladeWeapon = es.usesBladeWeapon;
-			hs.exploseOnMelee = es.exploseOnMelee;
-			hs.enemyIgnoresMe = es.enemyIgnoresMe;
-			hs.canMeleeFliers = es.canMeleeFliers;
-			hs.blocksHeroMovement = es.blocksHeroMovement;
-			hs.meleeWeaponPrefab = es.meleeWeaponPrefab;
-			hs.rangedWeaponPrefab = es.rangedWeaponPrefab;
-			hs.Levels = null;
-			combined.Add(hs);
+	public bool IsHelperAvailableForCurrentMode(string helperID)
+	{
+		return !string.IsNullOrEmpty(helperID) && SeekCurrentMode(helperID) != null;
+	}
+
+	public bool IsHelperAvailableForMultiplayer(string helperID)
+	{
+		return GetMultiplayerHelper(helperID) != null;
+	}
+
+	public bool IsHelperAvailableForMultiplayer(string helperID, string heroID)
+	{
+		return GetMultiplayerHelper(helperID, heroID) != null;
+	}
+
+	public bool IsHelperAllowedForMultiplayerHero(string helperID, string heroID)
+	{
+		if (IsRemovedZombieHelperFromMultiplayer(helperID))
+		{
+			return false;
 		}
-		mAllHelpersCombined = combined.ToArray();
-		CacheSimpleIDList();
+		return IsHelperAllowedForHero(helperID, heroID);
+	}
+
+	public bool IsHelperAllowedForHero(string helperID, string heroID)
+	{
+		if (!string.Equals(helperID, "Mount_Balanced", StringComparison.OrdinalIgnoreCase))
+		{
+			return true;
+		}
+		return string.Equals(heroID, "HeroBalanced", StringComparison.OrdinalIgnoreCase);
+	}
+
+	public HelperSchema GetMultiplayerHelper(string helperID)
+	{
+		if (string.IsNullOrEmpty(helperID) || IsRemovedZombieHelperFromMultiplayer(helperID))
+		{
+			return null;
+		}
+		return SeekHelperById(GetMultiplayerHelpers(), helperID);
+	}
+
+	public HelperSchema GetMultiplayerHelper(string helperID, string heroID)
+	{
+		if (!IsHelperAllowedForMultiplayerHero(helperID, heroID))
+		{
+			return null;
+		}
+		return GetMultiplayerHelper(helperID);
 	}
 
 	public bool Contains(string id)
 	{
-		EnsureMonsterAlliesBuilt();
+		return SeekCurrentMode(id) != null;
+	}
+
+	public bool ContainsAnyMode(string id)
+	{
+		return SeekAnyMode(id) != null;
+	}
+
+	public HelperSchema GetAnyMode(string helperID)
+	{
+		return SeekAnyMode(helperID);
+	}
+
+	public HelperSchema[] GetClassicHelpers()
+	{
+		if (IsCurrentDataTable("Helpers"))
+		{
+			return mData.Data;
+		}
+		if (mDefaultHelpersCache == null)
+		{
+			mDefaultHelpersCache = LoadHelpersForTable("Helpers", ref mDefaultHelpersData);
+		}
+		return mDefaultHelpersCache;
+	}
+
+	public HelperSchema[] GetZombieOnlyHelpers()
+	{
+		HelperSchema[] zombieHelpersForLookup = GetZombieHelpersForLookup();
+		if (zombieHelpersForLookup == null)
+		{
+			return new HelperSchema[0];
+		}
+		List<HelperSchema> list = new List<HelperSchema>();
+		HelperSchema[] array = zombieHelpersForLookup;
+		foreach (HelperSchema helperSchema in array)
+		{
+			if (helperSchema != null && !mDefaultIDs.Contains(helperSchema.id) && helperSchema.Levels != null && helperSchema.Levels.Length > 0 && helperSchema.summonIndex > 0)
+			{
+				list.Add(helperSchema);
+			}
+		}
+		return list.ToArray();
+	}
+
+	public bool IsZombieHelper(string helperID)
+	{
+		if (string.IsNullOrEmpty(helperID))
+		{
+			return false;
+		}
+		return SeekHelperById(GetZombieHelpersForLookup(), helperID) != null;
+	}
+
+	private bool ContainsCurrentTable(string id)
+	{
+		if (mAllIDs == null)
+		{
+			return false;
+		}
 		string[] array = mAllIDs;
-		foreach (string strA in array)
+		string[] array2 = array;
+		foreach (string strA in array2)
 		{
 			if (string.Compare(strA, id, true) == 0)
 			{
@@ -220,10 +273,10 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	public int GetMaxLevel(string helperID)
 	{
-		HelperSchema helperSchema = Seek(helperID);
+		HelperSchema helperSchema = SeekAnyMode(helperID);
 		if (helperSchema != null)
 		{
-			if (helperSchema.Levels == null || helperSchema.Levels.Length == 0)
+			if (helperSchema.Levels == null)
 			{
 				return 1;
 			}
@@ -240,7 +293,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		}
 		string key = data.levelMatchOtherHelper.Key;
 		int num = 0;
-		num = ((!(key != string.Empty)) ? Singleton<Profile>.Instance.GetHelperLevel(data.id) : Singleton<Profile>.Instance.GetHelperLevel(key));
+		num = ((key != string.Empty) ? Singleton<Profile>.Instance.GetHelperLevel(key) : Singleton<Profile>.Instance.GetHelperLevel(data.id));
 		if (num == 0)
 		{
 			if (data.Levels != null && data.Levels.Length > 0)
@@ -293,13 +346,29 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		return dataBundleRecordHandle;
 	}
 
+	private int GetHelperLevelForOwner(HelperSchema helperSchema, string levelSourceHelperId, int ownerId)
+	{
+		string text = levelSourceHelperId;
+		if (!DataBundleRecordKey.IsNullOrEmpty(helperSchema.levelMatchOtherHelper))
+		{
+			text = helperSchema.levelMatchOtherHelper.Key;
+		}
+		int b = ((ownerId == 1 && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null) ? Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetHelperLevel(text) : Singleton<Profile>.Instance.GetHelperLevel(text));
+		return Mathf.Max(1, b);
+	}
+
+	private DataBundleRecordKey GetHelperResourcesForLevel(HelperSchema helperSchema, int level, bool useSelectedVisualForm)
+	{
+		HelperLevelSchema helperLevelSchema = (useSelectedVisualForm ? helperSchema.ResolveVisualLevelData(level) : helperSchema.GetLevel(level));
+		if (helperLevelSchema != null && !DataBundleRecordKey.IsNullOrEmpty(helperLevelSchema.resources))
+		{
+			return helperLevelSchema.resources;
+		}
+		return helperSchema.resources;
+	}
+
 	private void AddCharacterObjects(string id, string upgradedFrom)
 	{
-		HelperSchema helperSchemaCheck = Seek(id);
-		if (helperSchemaCheck != null && !string.IsNullOrEmpty(helperSchemaCheck.monsterEnemyId))
-		{
-			return;
-		}
 		CharacterObjectRedirect value = null;
 		if (characterObjects.TryGetValue(id, out value))
 		{
@@ -309,17 +378,23 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		characterObjects[id] = value;
 		DataBundleRecordHandle<CharacterSchema> dataBundleRecordHandle = null;
 		GameObject newCharacterObject = null;
-		HelperSchema helperSchema = Seek(id);
-		string text = (string.IsNullOrEmpty(upgradedFrom) ? id : upgradedFrom);
+		HelperSchema helperSchema = SeekCurrentMode(id);
+		string text = ((!string.IsNullOrEmpty(upgradedFrom)) ? upgradedFrom : id);
 		HelperSchema helperSchema2 = this[text];
 		bool flag = Singleton<Profile>.Instance.GetHelperLevel(text) > Helper.kPlatinumLevel;
 		bool flag2 = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetHelperLevel(text) > Helper.kPlatinumLevel;
 		bool flag3 = helperSchema2.isMount || helperSchema2.isMounted;
 		bool flag4 = flag3 && Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Horse") > 0;
+		if (helperSchema2.HasHorseNightmareVisualToggle())
+		{
+			flag4 = helperSchema2.UsesNightmareHorseVisualForm();
+		}
 		bool flag5 = flag3 && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.horsesCollected > 0;
+		int helperLevelForOwner = GetHelperLevelForOwner(helperSchema, text, 0);
+		DataBundleRecordKey helperResourcesForLevel = GetHelperResourcesForLevel(helperSchema, helperLevelForOwner, true);
 		GameObject newCharacterObject2 = null;
-		string newCharacterName = string.Concat(helperSchema.resources, (!flag) ? string.Empty : "_Platinum", (!flag4) ? string.Empty : "_Nightmare");
-		DataBundleRecordHandle<CharacterSchema> dataBundleRecordHandle2 = BuildCharacter(newCharacterName, out newCharacterObject2, helperSchema.resources.Key);
+		string newCharacterName = string.Concat(helperResourcesForLevel, flag ? "_Platinum" : string.Empty, flag4 ? "_Nightmare" : string.Empty);
+		DataBundleRecordHandle<CharacterSchema> dataBundleRecordHandle2 = BuildCharacter(newCharacterName, out newCharacterObject2, helperResourcesForLevel.Key);
 		if (newCharacterObject2 != null)
 		{
 			value.gObj[0] = newCharacterObject2;
@@ -327,7 +402,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		}
 		else
 		{
-			dataBundleRecordHandle = BuildCharacter(helperSchema.resources, out newCharacterObject, helperSchema.resources.Key);
+			dataBundleRecordHandle = BuildCharacter(helperResourcesForLevel, out newCharacterObject, helperResourcesForLevel.Key);
 			value.gObj[0] = newCharacterObject;
 			value.recordHandles[0] = dataBundleRecordHandle;
 		}
@@ -335,7 +410,8 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		if (Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null)
 		{
 			HelperSelectionInfo[] selectedHelpers = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.selectedHelpers;
-			foreach (HelperSelectionInfo helperSelectionInfo in selectedHelpers)
+			HelperSelectionInfo[] array = selectedHelpers;
+			foreach (HelperSelectionInfo helperSelectionInfo in array)
 			{
 				if (helperSelectionInfo != null && string.Equals(helperSelectionInfo.helperId, id))
 				{
@@ -353,10 +429,12 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		{
 			return;
 		}
-		string text2 = string.Concat(helperSchema.resources, (!flag2) ? string.Empty : "_Platinum", (!flag5) ? string.Empty : "_Nightmare");
+		int helperLevelForOwner2 = GetHelperLevelForOwner(helperSchema, text, 1);
+		DataBundleRecordKey helperResourcesForLevel2 = GetHelperResourcesForLevel(helperSchema, helperLevelForOwner2, false);
+		string text2 = string.Concat(helperResourcesForLevel2, flag2 ? "_Platinum" : string.Empty, flag5 ? "_Nightmare" : string.Empty);
 		if (dataBundleRecordHandle2 == null || text2 != dataBundleRecordHandle2.TableRecordKey)
 		{
-			dataBundleRecordHandle2 = BuildCharacter(text2, out newCharacterObject2, helperSchema.resources.Key);
+			dataBundleRecordHandle2 = BuildCharacter(text2, out newCharacterObject2, helperResourcesForLevel2.Key);
 		}
 		if (newCharacterObject2 != null)
 		{
@@ -364,9 +442,9 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			value.recordHandles[1] = dataBundleRecordHandle2;
 			return;
 		}
-		if (newCharacterObject == null)
+		if (newCharacterObject == null || (dataBundleRecordHandle != null && helperResourcesForLevel2.ToString() != dataBundleRecordHandle.TableRecordKey))
 		{
-			dataBundleRecordHandle = BuildCharacter(helperSchema.resources, out newCharacterObject, helperSchema.resources.Key);
+			dataBundleRecordHandle = BuildCharacter(helperResourcesForLevel2, out newCharacterObject, helperResourcesForLevel2.Key);
 		}
 		value.gObj[1] = newCharacterObject;
 		value.recordHandles[1] = dataBundleRecordHandle;
@@ -374,9 +452,11 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	public void LoadInGameData(string id)
 	{
-		DataBundleResourceGroup groupToLoad = ((!WeakGlobalMonoBehavior<InGameImpl>.Exists) ? DataBundleResourceGroup.Preview : DataBundleResourceGroup.InGame);
-		mData.LoadWithFilter(groupToLoad, true, null, (HelperSchema s) => id.Equals(s.id));
-		if (!characterObjects.ContainsKey(id))
+		DataBundleResourceGroup groupToLoad = (WeakGlobalMonoBehavior<InGameImpl>.Exists ? DataBundleResourceGroup.InGame : DataBundleResourceGroup.Preview);
+		List<string> list = new List<string>();
+		list.Add(id);
+		LoadHelperTablesForIds(groupToLoad, list, null);
+		if (!characterObjects.ContainsKey(id) && SeekCurrentMode(id) != null)
 		{
 			AddCharacterObjects(id, null);
 		}
@@ -386,7 +466,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 	{
 		foreach (string selectedHelper in selectedHelpers)
 		{
-			HelperSchema helperSchema = Seek(selectedHelper);
+			HelperSchema helperSchema = SeekCurrentMode(selectedHelper);
 			if (helperSchema == null)
 			{
 				continue;
@@ -413,6 +493,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		GameObject gameObject = Resources.Load("Characters/" + id + "/" + id + "@stun") as GameObject;
 		if (!(gameObject != null))
 		{
+			AddMountedStunClipIfNeeded(id, character);
 			return;
 		}
 		Animation component = gameObject.GetComponent<Animation>();
@@ -427,7 +508,8 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			}
 			Animation[] componentsInChildren = character.GetComponentsInChildren<Animation>();
 			Animation[] array = componentsInChildren;
-			foreach (Animation animation in array)
+			Animation[] array2 = array;
+			foreach (Animation animation in array2)
 			{
 				if (animation.GetClip("stun") == null)
 				{
@@ -435,35 +517,74 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 				}
 			}
 		}
+		AddMountedStunClipIfNeeded(id, character);
+	}
+
+	private void AddMountedStunClipIfNeeded(string id, GameObject character)
+	{
+		if (IsWarriorHorseResource(id))
+		{
+			AddClipFromPrefab(character, "characters/warriorhorse/warriorhorse@horsestun", "horsestun");
+		}
+	}
+
+	private bool IsWarriorHorseResource(string id)
+	{
+		return string.Equals(id, "WarriorHorse", StringComparison.OrdinalIgnoreCase) || string.Equals(id, "WarriorHorse_Nightmare", StringComparison.OrdinalIgnoreCase);
+	}
+
+	private void AddClipFromPrefab(GameObject character, string resourcePath, string clipName)
+	{
+		GameObject gameObject = Resources.Load(resourcePath) as GameObject;
+		if (gameObject == null)
+		{
+			return;
+		}
+		Animation component = gameObject.GetComponent<Animation>();
+		if (component == null)
+		{
+			return;
+		}
+		IEnumerator enumerator = component.GetEnumerator();
+		while (enumerator.MoveNext())
+		{
+			AnimationState animationState = (AnimationState)enumerator.Current;
+			AnimationClip clip = animationState.clip;
+			if (clip == null || !string.Equals(clip.name, clipName, StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
+			Animation[] componentsInChildren = character.GetComponentsInChildren<Animation>();
+			Animation[] array = componentsInChildren;
+			Animation[] array2 = array;
+			foreach (Animation animation in array2)
+			{
+				if (animation.GetClip(clipName) == null)
+				{
+					animation.AddClip(clip, clipName);
+				}
+			}
+		}
 	}
 
 	public void LoadInGameData(List<string> ids, List<string> adhocHelpers)
 	{
-		bool oppHasAbilityCheck = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyHero);
-		if (Singleton<Profile>.Instance.GetSelectedAbilities().Contains("ExplosiveCart") || (oppHasAbilityCheck && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.HasAbilitiy("ExplosiveCart")))
+		if (Singleton<Profile>.Instance.GetSelectedAbilities().Contains("ExplosiveCart") || (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.HasAbilitiy("ExplosiveCart")))
 		{
 			ids.Add("CartOfDoom");
 		}
-		if (Singleton<Profile>.Instance.GetSelectedAbilities().Contains("DragonDamage") || (oppHasAbilityCheck && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.HasAbilitiy("DragonDamage")))
+		if (Singleton<Profile>.Instance.GetSelectedAbilities().Contains("DragonDamage") || (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.HasAbilitiy("DragonDamage")))
 		{
 			ids.Add("DragonDamageHelper");
 		}
-		mData.LoadWithFilter(DataBundleResourceGroup.InGame, true, null, delegate(HelperSchema s)
+		LoadHelperTablesForIds(DataBundleResourceGroup.InGame, ids, adhocHelpers);
+		foreach (string id in ids)
 		{
-			if (ids.Contains(s.id))
+			if (!characterObjects.ContainsKey(id) && SeekCurrentMode(id) != null)
 			{
-				AddCharacterObjects(s.id, null);
-				return true;
+				AddCharacterObjects(id, null);
 			}
-			string upgradeHelper = GetUpgradeHelper(s, ids);
-			if (!string.IsNullOrEmpty(upgradeHelper))
-			{
-				adhocHelpers.Add(s.id);
-				AddCharacterObjects(s.id, upgradeHelper);
-				return true;
-			}
-			return false;
-		});
+		}
 	}
 
 	public void UnloadData()
@@ -493,6 +614,8 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		}
 		characterObjects.Clear();
 		mData.Unload();
+		UnloadHelperTable(mDefaultHelpersData);
+		UnloadHelperTable(mZombieHelpersData);
 	}
 
 	public GameObject GetCharacterObject(string id, int ownerID)
@@ -504,6 +627,16 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			return value.gObj[ownerID];
 		}
 		return null;
+	}
+
+	public bool HasLoadedCharacterObject(string id, int ownerID)
+	{
+		CharacterObjectRedirect value = null;
+		if (string.IsNullOrEmpty(id) || ownerID < 0 || !characterObjects.TryGetValue(id, out value) || value == null || value.gObj == null || ownerID >= value.gObj.Length)
+		{
+			return false;
+		}
+		return value.gObj[ownerID] != null;
 	}
 
 	public string ModelName(string id, int ownerID)
@@ -518,26 +651,55 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	public string GetRandomAvailableGoldenHelper(bool includeUnlocked = false)
 	{
+		return GetRandomAvailableGoldenHelperFromList(mData.Data, includeUnlocked);
+	}
+
+	public string GetRandomAvailableGoldenHelperAnyMode(bool includeUnlocked = false)
+	{
 		List<HelperSchema> list = new List<HelperSchema>();
-		int num = 0;
-		HelperSchema[] data = mData.Data;
-		foreach (HelperSchema helperSchema in data)
+		AddGoldenHelperCandidates(list, GetClassicHelpers(), includeUnlocked, true);
+		AddGoldenHelperCandidates(list, GetZombieOnlyHelpers(), includeUnlocked, true);
+		return GetRandomGoldenHelperFromCandidates(list);
+	}
+
+	private string GetRandomAvailableGoldenHelperFromList(IEnumerable<HelperSchema> helpers, bool includeUnlocked)
+	{
+		List<HelperSchema> list = new List<HelperSchema>();
+		AddGoldenHelperCandidates(list, helpers, includeUnlocked, false);
+		return GetRandomGoldenHelperFromCandidates(list);
+	}
+
+	private void AddGoldenHelperCandidates(List<HelperSchema> list, IEnumerable<HelperSchema> helpers, bool includeUnlocked, bool includeLocked)
+	{
+		if (helpers == null)
 		{
-			if ((includeUnlocked || !Singleton<Profile>.Instance.GetGoldenHelperUnlocked(helperSchema.id)) && !helperSchema.Locked && helperSchema.goldenHelperProbability > 0)
+			return;
+		}
+		foreach (HelperSchema helper in helpers)
+		{
+			if (helper != null && (includeUnlocked || !Singleton<Profile>.Instance.GetGoldenHelperUnlocked(helper.id)) && (includeLocked || !helper.Locked) && helper.goldenHelperProbability > 0 && SeekHelperById(list, helper.id) == null)
 			{
-				list.Add(helperSchema);
-				num += helperSchema.goldenHelperProbability;
+				list.Add(helper);
 			}
+		}
+	}
+
+	private string GetRandomGoldenHelperFromCandidates(List<HelperSchema> list)
+	{
+		int num = 0;
+		foreach (HelperSchema item in list)
+		{
+			num += item.goldenHelperProbability;
 		}
 		if (list.Count > 0 && num > 0)
 		{
 			int num2 = UnityEngine.Random.Range(1, num);
-			for (int j = 0; j < list.Count; j++)
+			for (int i = 0; i < list.Count; i++)
 			{
-				num2 -= list[j].goldenHelperProbability;
+				num2 -= list[i].goldenHelperProbability;
 				if (num2 <= 0)
 				{
-					return GoldenHelperID(list[j].id);
+					return GoldenHelperID(list[i].id);
 				}
 			}
 		}
@@ -548,7 +710,8 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 	{
 		int num = 0;
 		HelperSchema[] data = mData.Data;
-		foreach (HelperSchema helperSchema in data)
+		HelperSchema[] array = data;
+		foreach (HelperSchema helperSchema in array)
 		{
 			if (Singleton<Profile>.Instance.GetGoldenHelperUnlocked(helperSchema.id))
 			{
@@ -558,34 +721,393 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		return num;
 	}
 
+	public int GetTotalGoldenHelperUnlocksAnyMode()
+	{
+		HashSet<string> hashSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		AddUnlockedGoldenHelperIDs(hashSet, GetClassicHelpers());
+		AddUnlockedGoldenHelperIDs(hashSet, GetZombieOnlyHelpers());
+		return hashSet.Count;
+	}
+
+	private void AddUnlockedGoldenHelperIDs(HashSet<string> helperIDs, IEnumerable<HelperSchema> helpers)
+	{
+		if (helpers == null)
+		{
+			return;
+		}
+		foreach (HelperSchema helper in helpers)
+		{
+			if (helper != null && helper.goldenHelperProbability > 0 && Singleton<Profile>.Instance.GetGoldenHelperUnlocked(helper.id))
+			{
+				helperIDs.Add(helper.id);
+			}
+		}
+	}
+
 	private void CacheSimpleIDList()
 	{
-		HelperSchema[] src = (mAllHelpersCombined != null) ? mAllHelpersCombined : mData.Data;
-		mAllIDs = new string[src.Length];
+		mAllIDs = new string[mData.Data.Length];
 		int num = 0;
-		foreach (HelperSchema helperSchema in src)
+		HelperSchema[] data = mData.Data;
+		HelperSchema[] array = data;
+		foreach (HelperSchema helperSchema in array)
 		{
 			mAllIDs[num++] = helperSchema.id;
 		}
 	}
 
-	private HelperSchema Seek(string helperID)
+	private void CacheDefaultIDList()
 	{
-		if (string.IsNullOrEmpty(helperID))
+		mDefaultIDs.Clear();
+		if (DataBundleRuntime.Instance == null || !DataBundleRuntime.Instance.Initialized)
 		{
-			return null;
+			return;
 		}
+		foreach (string item in DataBundleRuntime.Instance.EnumerateRecordKeys<HelperSchema>("Helpers"))
+		{
+			mDefaultIDs.Add(item);
+		}
+	}
+
+	private bool IsHelperInDefaultTable(string helperID)
+	{
+		if (mDefaultIDs.Count == 0)
+		{
+			CacheDefaultIDList();
+		}
+		return mDefaultIDs.Contains(helperID);
+	}
+
+	private HelperSchema[] GetZombieHelpersForLookup()
+	{
+		string zombieHelpersTableName = GetZombieHelpersTableName();
+		if (string.IsNullOrEmpty(zombieHelpersTableName) || string.Equals(zombieHelpersTableName, "Helpers", StringComparison.OrdinalIgnoreCase))
+		{
+			return new HelperSchema[0];
+		}
+		if (IsCurrentDataTable(zombieHelpersTableName))
+		{
+			return mData.Data;
+		}
+		if (mZombieHelpersCache == null || !string.Equals(mZombieHelpersCacheTableName, zombieHelpersTableName, StringComparison.OrdinalIgnoreCase))
+		{
+			mZombieHelpersCache = LoadHelpersForTable(zombieHelpersTableName, ref mZombieHelpersData);
+			mZombieHelpersCacheTableName = zombieHelpersTableName;
+		}
+		return mZombieHelpersCache ?? new HelperSchema[0];
+	}
+
+	private string GetZombieHelpersTableName()
+	{
+		if (!Singleton<PlayModesManager>.Exists)
+		{
+			return "Helpers_Zombie";
+		}
+		PlayModeSchema modeData = Singleton<PlayModesManager>.Instance.GetModeData("zombie");
+		if (modeData == null || string.IsNullOrEmpty(modeData.helpersTable))
+		{
+			return "Helpers_Zombie";
+		}
+		return modeData.helpersTable;
+	}
+
+	private bool IsCurrentDataTable(string tableName)
+	{
+		return mData != null && !string.IsNullOrEmpty(tableName) && string.Equals(mData.TableKey, tableName, StringComparison.OrdinalIgnoreCase);
+	}
+
+	private HelperSchema[] LoadHelpersForTable(string tableName, ref DataBundleTableHandle<HelperSchema> tableHandle)
+	{
+		if (DataBundleRuntime.Instance == null || !DataBundleRuntime.Instance.Initialized || string.IsNullOrEmpty(tableName))
+		{
+			return new HelperSchema[0];
+		}
+		tableHandle = new DataBundleTableHandle<HelperSchema>(tableName);
+		HelperSchema[] data = tableHandle.Data;
+		if (data == null)
+		{
+			return new HelperSchema[0];
+		}
+		HelperSchema[] array = data;
+		HelperSchema[] array2 = array;
+		foreach (HelperSchema helperSchema in array2)
+		{
+			if (helperSchema != null)
+			{
+				helperSchema.Initialize(tableName);
+			}
+		}
+		return data;
+	}
+
+	private void LoadHelperTablesForIds(DataBundleResourceGroup groupToLoad, List<string> ids, List<string> adhocHelpers)
+	{
+		LoadHelperTableResources(mData, groupToLoad, ids, adhocHelpers);
+		if (AllowZombieHelpersForCurrentMode())
+		{
+			if (!IsCurrentDataTable("Helpers"))
+			{
+				GetClassicHelpers();
+				LoadHelperTableResources(mDefaultHelpersData, groupToLoad, ids, adhocHelpers);
+			}
+			string zombieHelpersTableName = GetZombieHelpersTableName();
+			if (!string.IsNullOrEmpty(zombieHelpersTableName) && !string.Equals(zombieHelpersTableName, "Helpers", StringComparison.OrdinalIgnoreCase) && !IsCurrentDataTable(zombieHelpersTableName))
+			{
+				GetZombieOnlyHelpers();
+				LoadHelperTableResources(mZombieHelpersData, groupToLoad, ids, adhocHelpers);
+			}
+		}
+	}
+
+	private void LoadHelperTableResources(DataBundleTableHandle<HelperSchema> tableHandle, DataBundleResourceGroup groupToLoad, List<string> ids, List<string> adhocHelpers)
+	{
+		if (tableHandle == null || ids == null)
+		{
+			return;
+		}
+		tableHandle.LoadWithFilter(groupToLoad, true, null, (HelperSchema s) =>
+		{
+			if (s == null)
+			{
+				return false;
+			}
+			if (ids.Contains(s.id) && SeekCurrentMode(s.id) != null)
+			{
+				AddCharacterObjects(s.id, null);
+				return true;
+			}
+			string upgradeHelper = GetUpgradeHelper(s, ids);
+			if (!string.IsNullOrEmpty(upgradeHelper) && SeekCurrentMode(s.id) != null)
+			{
+				if (adhocHelpers != null && !adhocHelpers.Contains(s.id))
+				{
+					adhocHelpers.Add(s.id);
+				}
+				AddCharacterObjects(s.id, upgradeHelper);
+				return true;
+			}
+			return false;
+		});
+	}
+
+	private void UnloadHelperTable(DataBundleTableHandle<HelperSchema> tableHandle)
+	{
+		if (tableHandle != null)
+		{
+			tableHandle.Unload();
+		}
+	}
+
+	private HelperSchema[] GetMultiplayerHelpers()
+	{
+		List<HelperSchema> list = new List<HelperSchema>();
+		AddUniqueHelpers(list, GetClassicHelpers());
+		AddUniqueHelpers(list, GetZombieOnlyHelpers());
 		EnsureMonsterAlliesBuilt();
-		HelperSchema[] src = (mAllHelpersCombined != null) ? mAllHelpersCombined : ((mData != null) ? mData.Data : null);
-		if (src == null)
+		AddUniqueHelpers(list, mMonsterAllies);
+		return list.ToArray();
+	}
+
+	private void EnsureMonsterAlliesBuilt()
+	{
+		if (mMonsterAlliesBuilt || ModeAvailabilityRules.IsZombieSinglePlayerContext())
+		{
+			return;
+		}
+		if (!Singleton<EnemiesDatabase>.Exists || Singleton<EnemiesDatabase>.Instance.allIDs == null || Singleton<EnemiesDatabase>.Instance.allIDs.Length == 0)
+		{
+			return;
+		}
+		mMonsterAlliesBuilt = true;
+		mMonsterAllies = new List<HelperSchema>();
+		string[] enemyIds = Singleton<EnemiesDatabase>.Instance.allIDs;
+		List<EnemySchema> validEnemies = new List<EnemySchema>();
+		List<float> logPowers = new List<float>();
+		float minLogP = float.MaxValue;
+		float maxLogP = float.MinValue;
+		for (int i = 0; i < enemyIds.Length; i++)
+		{
+			string eid = enemyIds[i];
+			if (string.IsNullOrEmpty(eid) || eid.StartsWith("EnemyHero_") || eid.StartsWith("EnemyAlly_"))
+			{
+				continue;
+			}
+			EnemySchema es = Singleton<EnemiesDatabase>.Instance[eid];
+			if (es == null || DataBundleRecordKey.IsNullOrEmpty(es.resources) || es.health <= 0)
+			{
+				continue;
+			}
+			float effectiveDmg = Mathf.Max(es.meleeDamage, es.bowDamage);
+			float freq = (es.attackFrequency > 0.1f) ? es.attackFrequency : 1.5f;
+			float dps = effectiveDmg / freq;
+			if (es.exploseOnMelee)
+			{
+				dps *= 0.35f;
+			}
+			float rawPower = es.health + dps * 12f;
+			if (es.boss) rawPower *= 1.45f;
+			if (es.flying) rawPower *= 1.15f;
+			if (es.exploseOnMelee) rawPower *= 1.15f;
+			float logP = Mathf.Log(1f + Mathf.Max(1f, rawPower));
+			if (logP < minLogP) minLogP = logP;
+			if (logP > maxLogP) maxLogP = logP;
+			validEnemies.Add(es);
+			logPowers.Add(logP);
+		}
+		float logSpan = Mathf.Max(0.001f, maxLogP - minLogP);
+		for (int i = 0; i < validEnemies.Count; i++)
+		{
+			EnemySchema es = validEnemies[i];
+			float t = Mathf.Clamp01((logPowers[i] - minLogP) / logSpan);
+			float scaledCost = Mathf.Lerp(5f, 60f, t);
+			int cost = Mathf.Clamp(Mathf.RoundToInt(scaledCost / 5f) * 5, 5, 60);
+			float cd = Mathf.Clamp(cost * 0.18f, 2f, 12f);
+
+			HelperSchema hs = new HelperSchema();
+			hs.id = "MonsterAlly_" + es.id;
+			hs.monsterEnemyId = es.id;
+			hs.displayName = !DataBundleRecordKey.IsNullOrEmpty(es.displayName) ? es.displayName : new DataBundleRecordKey();
+			hs.desc = hs.displayName;
+			hs.resources = es.resources;
+			hs.lane = (es.lane != null) ? es.lane : new DataBundleRecordKey();
+			hs.requiredHero = new DataBundleRecordKey();
+			hs.levelMatchOtherHelper = new DataBundleRecordKey();
+			hs.upgradeAchievement = new DataBundleRecordKey();
+			hs.waveToUnlock = 0;
+			hs.hideInStore = true;
+			hs.availableAtWave = 1000 + cost;
+			hs.resourcesCost = cost;
+			hs.cooldownTimer = cd;
+			hs.attackFrequency = es.attackFrequency;
+			hs.usesBladeWeapon = es.usesBladeWeapon;
+			hs.exploseOnMelee = es.exploseOnMelee;
+			hs.enemyIgnoresMe = es.enemyIgnoresMe;
+			hs.canMeleeFliers = es.canMeleeFliers;
+			hs.blocksHeroMovement = es.blocksHeroMovement;
+			hs.meleeWeaponPrefab = es.meleeWeaponPrefab;
+			hs.rangedWeaponPrefab = es.rangedWeaponPrefab;
+			hs.Levels = null;
+			mMonsterAllies.Add(hs);
+		}
+	}
+
+	private void AddUniqueHelpers(List<HelperSchema> helpers, IEnumerable<HelperSchema> helpersToAdd)
+	{
+		if (helpersToAdd == null)
+		{
+			return;
+		}
+		foreach (HelperSchema item in helpersToAdd)
+		{
+			if (item != null && !IsRemovedZombieHelperFromMultiplayer(item.id) && SeekHelperById(helpers, item.id) == null)
+			{
+				helpers.Add(item);
+			}
+		}
+	}
+
+	private string[] GetHelperIDs(IEnumerable<HelperSchema> helpers)
+	{
+		List<string> list = new List<string>();
+		if (helpers != null)
+		{
+			foreach (HelperSchema helper in helpers)
+			{
+				if (helper != null && !string.IsNullOrEmpty(helper.id))
+				{
+					list.Add(helper.id);
+				}
+			}
+		}
+		return list.ToArray();
+	}
+
+	private bool AllowZombieHelpersForCurrentMode()
+	{
+		return ModeAvailabilityRules.IsZombieSinglePlayerContext() || ModeAvailabilityRules.IsMultiplayerContext();
+	}
+
+	private static bool IsRemovedZombieHelperFromMultiplayer(string helperID)
+	{
+		if (CustomWaveConfig.IsCustomWaveActive)
+		{
+			return false;
+		}
+		return string.Equals(helperID, "Amanojaku", StringComparison.OrdinalIgnoreCase);
+	}
+
+	private HelperSchema SeekHelperById(IEnumerable<HelperSchema> helpers, string helperID)
+	{
+		if (helpers == null || string.IsNullOrEmpty(helperID))
 		{
 			return null;
 		}
-		foreach (HelperSchema helperSchema in src)
+		foreach (HelperSchema helper in helpers)
 		{
-			if (helperSchema != null && helperSchema.id.Equals(helperID, StringComparison.OrdinalIgnoreCase))
+			if (helper != null && helper.id.Equals(helperID, StringComparison.OrdinalIgnoreCase))
+			{
+				return helper;
+			}
+		}
+		return null;
+	}
+
+	private HelperSchema SeekCurrentMode(string helperID)
+	{
+		if (IsRemovedZombieHelperFromMultiplayer(helperID) && ModeAvailabilityRules.IsMultiplayerContext())
+		{
+			return null;
+		}
+		if (ModeAvailabilityRules.IsMultiplayerContext())
+		{
+			HelperSchema helperSchema = SeekHelperById(GetClassicHelpers(), helperID);
+			if (helperSchema != null)
 			{
 				return helperSchema;
+			}
+			helperSchema = SeekHelperById(GetZombieHelpersForLookup(), helperID);
+			if (helperSchema != null)
+			{
+				return helperSchema;
+			}
+			EnsureMonsterAlliesBuilt();
+			return SeekHelperById(mMonsterAllies, helperID);
+		}
+		HelperSchema helperSchema2 = SeekHelperById(mData.Data, helperID);
+		if (helperSchema2 != null)
+		{
+			return helperSchema2;
+		}
+		if (AllowZombieHelpersForCurrentMode())
+		{
+			return SeekHelperById(GetZombieOnlyHelpers(), helperID);
+		}
+		return null;
+	}
+
+	private HelperSchema SeekAnyMode(string helperID)
+	{
+		HelperSchema helperSchema = SeekCurrentMode(helperID);
+		if (helperSchema != null)
+		{
+			return helperSchema;
+		}
+		HelperSchema[] classicHelpers = GetClassicHelpers();
+		HelperSchema[] array = classicHelpers;
+		foreach (HelperSchema helperSchema2 in array)
+		{
+			if (helperSchema2 != null && helperSchema2.id.Equals(helperID, StringComparison.OrdinalIgnoreCase))
+			{
+				return helperSchema2;
+			}
+		}
+		HelperSchema[] zombieOnlyHelpers = GetZombieOnlyHelpers();
+		HelperSchema[] array2 = zombieOnlyHelpers;
+		foreach (HelperSchema helperSchema3 in array2)
+		{
+			if (helperSchema3 != null && helperSchema3.id.Equals(helperID, StringComparison.OrdinalIgnoreCase))
+			{
+				return helperSchema3;
 			}
 		}
 		return null;
@@ -593,10 +1115,10 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	public int SeekIndex(string helperID)
 	{
-		EnsureMonsterAlliesBuilt();
-		HelperSchema[] src = (mAllHelpersCombined != null) ? mAllHelpersCombined : mData.Data;
 		int num = 0;
-		foreach (HelperSchema helperSchema in src)
+		HelperSchema[] data = mData.Data;
+		HelperSchema[] array = data;
+		foreach (HelperSchema helperSchema in array)
 		{
 			if (helperSchema.id.Equals(helperID, StringComparison.OrdinalIgnoreCase))
 			{

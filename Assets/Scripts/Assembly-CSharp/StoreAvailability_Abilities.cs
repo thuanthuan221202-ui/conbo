@@ -15,7 +15,8 @@ public class StoreAvailability_Abilities
 	public static void GetHeroAbilities(HeroSchema hero, List<StoreData.Item> items)
 	{
 		AbilitySchema[] abilities = hero.Abilities;
-		foreach (AbilitySchema abilitySchema in abilities)
+		AbilitySchema[] array = abilities;
+		foreach (AbilitySchema abilitySchema in array)
 		{
 			if (!Singleton<AbilitiesDatabase>.Instance.GlobalAbilityIDs.Contains(abilitySchema.id))
 			{
@@ -28,7 +29,8 @@ public class StoreAvailability_Abilities
 	{
 		bool flag = false;
 		mainData = Singleton<AbilitiesDatabase>.Instance[abilityID];
-		if ((float)Singleton<Profile>.Instance.highestUnlockedWave < mainData.levelToUnlock)
+		int abilityUnlockProgressWave = GetAbilityUnlockProgressWave(mainData);
+		if ((float)abilityUnlockProgressWave < mainData.levelToUnlock)
 		{
 			flag = true;
 		}
@@ -58,7 +60,7 @@ public class StoreAvailability_Abilities
 			dataBundleRecordKey = mainData.levelData[num - 1].upgradeDescription;
 		}
 		bool isLastUpgrade = num == num2;
-		StoreData.Item item = new StoreData.Item(delegate
+		StoreData.Item item = new StoreData.Item(() =>
 		{
 			LevelUpAbility(costForItem, abilityID, isLastUpgrade);
 		});
@@ -68,7 +70,7 @@ public class StoreAvailability_Abilities
 		item.LoadIcon(iconPath);
 		item.locked = flag;
 		item.unlockAtWave = (int)mainData.levelToUnlock;
-		item.isNew = (float)Singleton<Profile>.Instance.highestUnlockedWave == mainData.levelToUnlock && (!SingletonMonoBehaviour<StoreMenuImpl>.Exists || !SingletonMonoBehaviour<StoreMenuImpl>.Instance.HasViewedNewItem(item.id));
+		item.isNew = !item.locked && (float)abilityUnlockProgressWave == mainData.levelToUnlock && (!SingletonMonoBehaviour<StoreMenuImpl>.Exists || !SingletonMonoBehaviour<StoreMenuImpl>.Instance.HasViewedNewItem(item.id));
 		if (flag)
 		{
 			item.unlockCondition = string.Format(StringUtils.GetStringFromStringRef("LocalizedStrings", "store_unlockatwave"), item.unlockAtWave);
@@ -95,8 +97,21 @@ public class StoreAvailability_Abilities
 		item.analyticsEvent = "UpgradePurchased";
 		item.analyticsParams = new Dictionary<string, object>();
 		item.analyticsParams["ItemName"] = "Ability_" + item.id;
+		if (!DataBundleRecordKey.IsNullOrEmpty(mainData.exclusiveHero))
+		{
+			item.analyticsParams["HeroID"] = mainData.exclusiveHero.Key;
+		}
 		item.analyticsParams["UpgradeLevel"] = num;
 		return item;
+	}
+
+	private static int GetAbilityUnlockProgressWave(AbilitySchema mainData)
+	{
+		if (mainData == null)
+		{
+			return StoreAvailability.GetStoreHighestUnlockedWave();
+		}
+		return Singleton<Profile>.Instance.GetStoreUnlockProgressHighestWaveForAbility(mainData.id);
 	}
 
 	public static void GetAbilityUpgrade_DamageOnly(string abilityID, List<StoreData.Item> items)
@@ -123,7 +138,8 @@ public class StoreAvailability_Abilities
 		{
 			float num2 = mainData.Extrapolate(abilityLevel, (AbilityLevelSchema als) => als.effectModifier);
 			float num3 = mainData.Extrapolate(num, (AbilityLevelSchema als) => als.effectModifier);
-			abilityUpgrade.details.AddStat("summon_ally", num2.ToString(), num3.ToString());
+			string iconFile = (string.Equals(abilityID, "DivineInterventionZM", StringComparison.OrdinalIgnoreCase) ? "summon_zombie_ally" : "summon_ally");
+			abilityUpgrade.details.AddStat(iconFile, num2.ToString(), num3.ToString());
 			abilityUpgrade.details.SetColumns(num - 1, num);
 		}
 		items.Add(abilityUpgrade);
@@ -176,12 +192,16 @@ public class StoreAvailability_Abilities
 		{
 			float secs = mainData.Extrapolate(abilityLevel, (AbilityLevelSchema als) => als.duration);
 			float secs2 = mainData.Extrapolate(num, (AbilityLevelSchema als) => als.duration);
-			abilityUpgrade.details.AddStat("duration", GetSecondsString(secs), GetSecondsString(secs2));
+			abilityUpgrade.details.AddStat("duration", GetPreciseSecondsString(secs), GetPreciseSecondsString(secs2));
 			abilityUpgrade.details.SetColumns(abilityLevel, num);
 		}
 		abilityUpgrade.analyticsEvent = "UpgradePurchased";
 		abilityUpgrade.analyticsParams = new Dictionary<string, object>();
 		abilityUpgrade.analyticsParams["ItemName"] = "Ability_" + abilityUpgrade.id;
+		if (!DataBundleRecordKey.IsNullOrEmpty(mainData.exclusiveHero))
+		{
+			abilityUpgrade.analyticsParams["HeroID"] = mainData.exclusiveHero.Key;
+		}
 		abilityUpgrade.analyticsParams["UpgradeLevel"] = num;
 		items.Add(abilityUpgrade);
 	}
@@ -244,6 +264,15 @@ public class StoreAvailability_Abilities
 		return Mathf.RoundToInt(secs).ToString();
 	}
 
+	private static string GetPreciseSecondsString(float secs)
+	{
+		if (Mathf.Approximately(secs, Mathf.Round(secs)))
+		{
+			return Mathf.RoundToInt(secs).ToString();
+		}
+		return secs.ToString("0.#");
+	}
+
 	private static string CombineLightningDamage(float damage, float DOTDamage)
 	{
 		return string.Format("{0}+{1}", Mathf.RoundToInt(damage), Mathf.RoundToInt(DOTDamage));
@@ -251,7 +280,7 @@ public class StoreAvailability_Abilities
 
 	private static void EnsureProperInitialLevel(string abilityID)
 	{
-		if (Singleton<Profile>.Instance.GetAbilityLevel(abilityID) == 0)
+		if (Singleton<Profile>.Instance.GetStoredAbilityLevel(abilityID) == 0)
 		{
 			Singleton<Profile>.Instance.SetAbilityLevel(abilityID, 1);
 			Singleton<Profile>.Instance.Save();
@@ -268,23 +297,23 @@ public class StoreAvailability_Abilities
 		}
 		else
 		{
-			foreach (DataBundleRecordHandle<HeroSchema> allHero in Singleton<HeroesDatabase>.Instance.AllHeroes)
+			foreach (HeroSchema allHeroSchema in Singleton<HeroesDatabase>.Instance.AllHeroSchemas)
 			{
-				bool hasAbility = false;
-				if (allHero.Data != null && allHero.Data.Abilities != null)
+				bool foundAbility = false;
+				if (allHeroSchema.Abilities != null)
 				{
-					for (int ai = 0; ai < allHero.Data.Abilities.Length; ai++)
+					for (int i = 0; i < allHeroSchema.Abilities.Length; i++)
 					{
-						if (allHero.Data.Abilities[ai] != null && string.Equals(allHero.Data.Abilities[ai].id, abilityID))
+						if (allHeroSchema.Abilities[i] != null && string.Equals(allHeroSchema.Abilities[i].id, abilityID))
 						{
-							hasAbility = true;
+							foundAbility = true;
 							break;
 						}
 					}
 				}
-				if (hasAbility)
+				if (foundAbility)
 				{
-					SingletonSpawningMonoBehaviour<GluiAgent_CentralDispatch>.Instance.SendSimpleOrder("Store", allHero.Data.id, GluiAgentBase.Order.Redraw, null, null);
+					SingletonSpawningMonoBehaviour<GluiAgent_CentralDispatch>.Instance.SendSimpleOrder("Store", allHeroSchema.id, GluiAgentBase.Order.Redraw, null, null);
 					break;
 				}
 			}

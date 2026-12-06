@@ -71,6 +71,50 @@ public abstract class AbilityHandlerComponent : MonoBehaviour, IAbilityHandler
 		}
 	}
 
+	protected int ActivatingPlayerId
+	{
+		get
+		{
+			if (mExecutor != null)
+			{
+				return mExecutor.ownerId;
+			}
+			if (handlerObject != null)
+			{
+				return handlerObject.activatingPlayer;
+			}
+			return 0;
+		}
+	}
+
+	protected int OpponentPlayerId
+	{
+		get
+		{
+			return 1 - ActivatingPlayerId;
+		}
+	}
+
+	protected Hero ActivatingHero
+	{
+		get
+		{
+			if (!WeakGlobalMonoBehavior<InGameImpl>.Exists)
+			{
+				return null;
+			}
+			return WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(ActivatingPlayerId);
+		}
+	}
+
+	protected Character AbilityAttacker
+	{
+		get
+		{
+			return (mExecutor == null) ? ActivatingHero : mExecutor;
+		}
+	}
+
 	public void Init(AbilitySchema sch, Character executor)
 	{
 		mExecutor = executor;
@@ -83,8 +127,9 @@ public abstract class AbilityHandlerComponent : MonoBehaviour, IAbilityHandler
 			leftToRightGameplay = !leftToRightGameplay;
 		}
 		float spawnOffsetHorizontal = schema.spawnOffsetHorizontal;
-		float num = ((!leftToRightGameplay) ? (0f - spawnOffsetHorizontal) : spawnOffsetHorizontal);
-		Vector3 position = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(0).position;
+		float num = (leftToRightGameplay ? spawnOffsetHorizontal : (0f - spawnOffsetHorizontal));
+		Hero activatingHero = ActivatingHero;
+		Vector3 position = ((activatingHero != null) ? activatingHero.position : WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(0).position);
 		if (executor != null)
 		{
 			position = GetSpawnPoint(executor.controlledObject);
@@ -99,6 +144,11 @@ public abstract class AbilityHandlerComponent : MonoBehaviour, IAbilityHandler
 		if ((bool)executor)
 		{
 			return executor.transform.position;
+		}
+		Hero activatingHero = ActivatingHero;
+		if (activatingHero != null)
+		{
+			return activatingHero.transform.position;
 		}
 		return WeakGlobalMonoBehavior<InGameImpl>.Instance.hero.transform.position;
 	}

@@ -277,9 +277,25 @@ public class GlobalActions : GluiGlobalActionHandler
 				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
 				FrontEnd_HUD.SetDefenseRatingMode(false);
 			}
+			else if (selectedGameMode == "Button_ZombiesRising")
+			{
+				if (!Singleton<Profile>.Instance.zombieModeUnlocked)
+				{
+					SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("GAME_MODE", "Button_Story");
+					return true;
+				}
+				CustomWaveConfig.IsCustomWaveActive = false;
+				Singleton<Profile>.Instance.singlePlayerMode = "zombie";
+				Profile.UpdatePlayMode();
+				ClearMultiplayerGameSession();
+				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
+				FrontEnd_HUD.SetDefenseRatingMode(false);
+			}
 			else if (selectedGameMode == "Button_Multiplayer")
 			{
 				CustomWaveConfig.IsCustomWaveActive = true;
+				Singleton<Profile>.Instance.singlePlayerMode = "classic";
+				Profile.UpdatePlayMode();
 				ClearMultiplayerGameSession();
 				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
 				FrontEnd_HUD.SetDefenseRatingMode(false);
@@ -287,6 +303,8 @@ public class GlobalActions : GluiGlobalActionHandler
 			else
 			{
 				CustomWaveConfig.IsCustomWaveActive = false;
+				Singleton<Profile>.Instance.singlePlayerMode = "classic";
+				Profile.UpdatePlayMode();
 				ClearMultiplayerGameSession();
 				GluiActionSender.SendGluiAction("MENU_MAIN_EQUIP", sender, data);
 				FrontEnd_HUD.SetDefenseRatingMode(false);

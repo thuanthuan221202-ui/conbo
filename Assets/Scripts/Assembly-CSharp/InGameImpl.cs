@@ -27,6 +27,164 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	public static readonly int kMaxPlayers = 2;
 
+	private const string kLegendaryStrikeSwordEnemyId = "h_zombie_sword";
+
+	private const string kLegendaryStrikeSwordSwapAId = "h_zombie_ax";
+
+	private const string kLegendaryStrikeSwordSwapBId = "h_zombie_warhammer";
+
+	private const float kLegendaryStrikeSwordAxeSwapChance = 0.2f;
+
+	private const float kLegendaryStrikeSwordWarhammerSwapChance = 0.05f;
+
+	private const string kLegendaryStrikeLightBowEnemyId = "l_zombie_bow";
+
+	private const string kLegendaryStrikeHeavyBowEnemyId = "h_zombie_bow";
+
+	private const string kLegendaryStrikeLightSpearEnemyId = "l_zombie_spear";
+
+	private const string kLegendaryStrikeHeavySpearEnemyId = "h_zombie_spear";
+
+	private const float kLegendaryStrikeLightUpgradeChance = 0.05f;
+
+	private static readonly string[] kZombieHeroLegendaryStrikeRaiseDeadEnemyIds = new string[6] { "Farmer", "FarmerAx", "FarmerSword", "SamuraiArcher", "Samurai", "SamuraiSpear" };
+
+	private const string kCrawlingBodyHelperId = "crawlingbody";
+
+	private const string kDivineInterventionAbilityId = "DivineIntervention";
+
+	private const string kZombieDivineInterventionAbilityId = "DivineInterventionZM";
+
+	private const string kDivineInterventionFallbackHelperId = "Farmer";
+
+	private const string kZombieDivineInterventionFallbackHelperId = "crawlingtorso";
+
+	private const string kCorruptionProjectileId = "Corruption";
+
+	private static readonly string[] kCrawlingBodySpawnHelperIds = new string[4] { "spawnCrawlingLegs", "spawnCrawlingTorso_Tutorial", "spawnCrawlingTorso_2", "spawncrawlingtorso" };
+
+	private static readonly string[] kLegionOnTheLooseHelperIds = new string[14]
+	{
+		"Undead_Farmer", "Undead_Samurai", "Undead_Samurai_Spear", "Undead_Panzer", "Undead_FemaleWarrior", "Undead_Takeda", "Undead_Nobunaga", "Undead_SamuraiRifleman", "Undead_SamuraiArcherIce", "Undead_ZombieHero",
+		"Undead_BlindSwordsmanClone", "Undead_RocketFarmer", "Undead_Swordsmith", "Undead_PriestClone"
+	};
+
+	private const string kZombieGatePrefabPath = "Assets/Game/Resources/props/PFZombieGate.prefab";
+
+	private const string kMultiplayerZombieGatePrefabPath = "Assets/Game/Resources/props/PFZombieGateMultiplayer.prefab";
+
+	private const string kZombieGateMagicFxPath = "Assets/Game/Resources/FX/GateMagic.prefab";
+
+	private const string kSceneGateMagicObjectName = "GateMagic";
+
+	private const string kSceneZenGardenDay = "ZenGarden_day";
+
+	private const string kSceneZenGardenNight = "ZenGarden_night";
+
+	private const float kZombieZenGardenBannerZ = 34.5f;
+
+	private const float kZombieBannerScaleZ = -1f;
+
+	private const float kZombieMountainLookoutBannerX = -1.648f;
+
+	private const float kZombieMountainLookoutBannerY = -1.03f;
+
+	private const float kZombieMountainLookoutBannerZ = 38.796f;
+
+	private const string kSceneMountainLookoutDay = "MountainLookout";
+
+	private const string kSceneMountainLookoutNight = "MountainLookout_Night";
+
+	private const string kSceneWalledFortressDay = "WalledFortress";
+
+	private const string kSceneWalledFortressNight = "WalledFortress_Night";
+
+	private const float kZombieWalledFortressBannerX = -1.731f;
+
+	private const float kZombieWalledFortressBannerY = -0.1812334f;
+
+	private const float kZombieWalledFortressBannerZ = 34.86f;
+
+	private const float kZombieBattlefieldBannerX = -1.838f;
+
+	private const float kZombieBattlefieldBannerY = 0.082f;
+
+	private const float kZombieBattlefieldBannerZ = 33.565f;
+
+	private const string kSceneBattlefield = "Battlefield";
+
+	private const float kZombieGateMagicFxY = 0.5f;
+
+	private const float kZombieGateMagicFxZ = 37.48f;
+
+	private const float kZombieGateMagicFxZenGardenZ = 38.54f;
+
+	private const float kGateDefenseFxY = 1.25f;
+
+	private const float kZombieGateDefenseFxY = 0.5f;
+
+	private const float kZombieGateZenGardenX = -0.3f;
+
+	private const float kZombieGateZenGardenZ = 37.7f;
+
+	private const float kZombieHeroExtraRightConstraintZ = 1.5f;
+
+	private const float kZombieHeroLeftEdgeFromVortexZOffset = 1.25f;
+
+	private const float kZombieZenGardenSpawnAndVortexZ = -2.8496113f;
+
+	private const float kZombieZenGardenHelperSpawnExtraZOffset = -1f;
+
+	private const float kZombieZenGardenVortexExtraZOffset = -1f;
+
+	private const float kZombieVortexZOffset = -2f;
+
+	private const float kZombieMountainLookoutSpawnAndVortexZ = -3.623956f;
+
+	private const float kZombieMountainLookoutVortexY = 0.9f;
+
+	private const float kZombieMountainLookoutGateX = 0.003f;
+
+	private const float kZombieMountainLookoutGateZ = 41.48f;
+
+	private const float kZombieMountainLookoutGateMagicY = 0.01f;
+
+	private const float kZombieMountainLookoutGateMagicZ = 43f;
+
+	private const float kZombieMountainLookoutGateDefenseFxZ = 41.27f;
+
+	private const float kZombieEnemyGateStopOffsetZ = -1f;
+
+	private const float kZombieWalledFortressGateX = -0.8f;
+
+	private const float kZombieWalledFortressGateZ = 38.2f;
+
+	private const float kZombieWalledFortressGateMagicZ = 37.71f;
+
+	private const float kZombieWalledFortressVortexY = 0.9f;
+
+	private const float kZombieWalledFortressHelperSpawnZ = 39.08f;
+
+	private const float kZombieWalledFortressHeroRightEdgeZ = 39f;
+
+	private const float kZombieBattlefieldGateX = -0.2f;
+
+	private const float kZombieBattlefieldGateZ = 37.47f;
+
+	private const float kZombieBattlefieldHeroSpawnXOffsetFromGate = -0.019701f;
+
+	private const float kZombieBattlefieldHeroSpawnZOffsetFromGate = -1.75f;
+
+	private const float kZombieBattlefieldGateMagicY = 0.96f;
+
+	private const float kZombieBattlefieldGateMagicZ = 39.41f;
+
+	private const string kZombieVortexRingTextureResourcePath = "fx/textures/flash_ring_zombie";
+
+	private static readonly Color kZombieVortexMainColor = new Color(0.28f, 0.58f, 1f, 1f);
+
+	private static readonly Color kZombieVortexRingColor = new Color(0.78f, 0.9f, 1f, 1f);
+
 	public Transform heroSpawnPointLeft;
 
 	public Transform heroSpawnPointRight;
@@ -54,8 +212,6 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 	public GameObject bellRingerLocationObject;
 
 	public GameObject bellLocationObject;
-
-	public GameObject bellObject;
 
 	public Transform[] villageArcher = new Transform[3];
 
@@ -89,6 +245,8 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	private WaveManager mWaveManager;
 
+	private LegionOnTheLooseManager mLegionManager;
+
 	private ProceduralShaderManager mShaderManager;
 
 	private Leadership[] mLeadership = new Leadership[kMaxPlayers];
@@ -104,6 +262,12 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 	private bool mGameOver;
 
 	private float mAllAlliesInvincibleTimer;
+
+	private bool mAllAlliesInvincibleFromZombieHero;
+
+	private int mAllAlliesInvincibleOwnerId = -1;
+
+	private float[] mZombieHeroNightOfTheDeadTimers = new float[kMaxPlayers];
 
 	private float mCameraYOffset = 100f;
 
@@ -121,6 +285,8 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	private string mTagAbilityID;
 
+	private bool mStartupComplete;
+
 	public Transform heroSpawnPoint
 	{
 		get
@@ -130,6 +296,23 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 				return heroSpawnPointRight;
 			}
 			return heroSpawnPointLeft;
+		}
+	}
+
+	public float heroWalkRightConstraintZ
+	{
+		get
+		{
+			float num = heroWalkRightEdge.position.z;
+			if (UseZombieWalledFortressSceneOverrides())
+			{
+				return 39f;
+			}
+			if (UseZombieSinglePlayerRightToLeft())
+			{
+				num += 1.5f;
+			}
+			return num;
 		}
 	}
 
@@ -253,7 +436,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 	{
 		get
 		{
-			return (mGate[0] == null) ? mGate[1] : mGate[0];
+			return (mGate[0] != null) ? mGate[0] : mGate[1];
 		}
 	}
 
@@ -273,7 +456,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 	{
 		get
 		{
-			return (!useSlowMoFinisher) ? 1f : 0.8f;
+			return useSlowMoFinisher ? 0.8f : 1f;
 		}
 		set
 		{
@@ -292,11 +475,25 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 	{
 		get
 		{
-			return mAllAlliesInvincibleTimer;
+			return Mathf.Max(mAllAlliesInvincibleTimer, GetMaxZombieHeroNightOfTheDeadTimer());
 		}
 		set
 		{
 			mAllAlliesInvincibleTimer = value;
+			mAllAlliesInvincibleFromZombieHero = false;
+			mAllAlliesInvincibleOwnerId = -1;
+			for (int i = 0; i < mZombieHeroNightOfTheDeadTimers.Length; i++)
+			{
+				mZombieHeroNightOfTheDeadTimers[i] = 0f;
+			}
+		}
+	}
+
+	public bool zombieHeroNightOfTheDeadBypassActive
+	{
+		get
+		{
+			return (mAllAlliesInvincibleTimer > 0f && mAllAlliesInvincibleFromZombieHero) || GetMaxZombieHeroNightOfTheDeadTimer() > 0f;
 		}
 	}
 
@@ -342,12 +539,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 				}
 				else
 				{
-					string table = "FriendshipCharmHelpers";
-					DataBundleRecordTable dataBundleRecordTable = new DataBundleRecordTable(table);
-					HelperListSchema[] array = dataBundleRecordTable.InitializeRecords<HelperListSchema>();
-					int num = UnityEngine.Random.Range(0, array.Length);
-					DataBundleRecordKey dataBundleRecordKey = new DataBundleRecordKey(array[num].ability);
-					mFriendshipHelperID = DataBundleRuntime.RecordKey(dataBundleRecordKey);
+					mFriendshipHelperID = HelperListSchema.PickRandomFriendshipCharmHelperId(UseZombieFriendshipCharmHelpers());
 				}
 			}
 			return mFriendshipHelperID;
@@ -410,6 +602,178 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		}
 	}
 
+	public void StartNightOfTheDeadInvincibility(float duration, Character executor)
+	{
+		int num = ((executor == null) ? (-1) : executor.ownerId);
+		Hero hero = executor as Hero;
+		bool flag = hero != null && hero.IsZombieHero();
+		if (flag && Singleton<Profile>.Exists && Singleton<Profile>.Instance.inMultiplayerWave && IsNightOfTheDeadOwnerValid(num))
+		{
+			mZombieHeroNightOfTheDeadTimers[num] = duration;
+			return;
+		}
+		mAllAlliesInvincibleTimer = duration;
+		mAllAlliesInvincibleOwnerId = num;
+		mAllAlliesInvincibleFromZombieHero = flag;
+	}
+
+	public bool IsZombieHeroNightOfTheDeadOwner(int ownerId)
+	{
+		return (mAllAlliesInvincibleTimer > 0f && mAllAlliesInvincibleFromZombieHero && mAllAlliesInvincibleOwnerId == ownerId) || (IsNightOfTheDeadOwnerValid(ownerId) && mZombieHeroNightOfTheDeadTimers[ownerId] > 0f);
+	}
+
+	public bool IsNightOfTheDeadActiveForOwner(int ownerId)
+	{
+		return IsZombieHeroNightOfTheDeadOwner(ownerId) || mAllAlliesInvincibleTimer > 0f;
+	}
+
+	private bool IsNightOfTheDeadOwnerValid(int ownerId)
+	{
+		return ownerId >= 0 && ownerId < mZombieHeroNightOfTheDeadTimers.Length;
+	}
+
+	private float GetMaxZombieHeroNightOfTheDeadTimer()
+	{
+		float num = 0f;
+		for (int i = 0; i < mZombieHeroNightOfTheDeadTimers.Length; i++)
+		{
+			num = Mathf.Max(num, mZombieHeroNightOfTheDeadTimers[i]);
+		}
+		return num;
+	}
+
+	public string GetRandomLegendaryStrikeEnemyId()
+	{
+		if (mLegendaryStrikeEnemies == null || mLegendaryStrikeEnemies.Count == 0)
+		{
+			return string.Empty;
+		}
+		string text = mLegendaryStrikeEnemies[UnityEngine.Random.Range(0, mLegendaryStrikeEnemies.Count)];
+		if (string.Equals(text, "h_zombie_sword", StringComparison.Ordinal))
+		{
+			float value = UnityEngine.Random.value;
+			if (value < 0.2f)
+			{
+				return "h_zombie_ax";
+			}
+			if (value < 0.25f)
+			{
+				return "h_zombie_warhammer";
+			}
+			return text;
+		}
+		if (string.Equals(text, "l_zombie_bow", StringComparison.Ordinal) && UnityEngine.Random.value < 0.05f)
+		{
+			return "h_zombie_bow";
+		}
+		if (string.Equals(text, "l_zombie_spear", StringComparison.Ordinal) && UnityEngine.Random.value < 0.05f)
+		{
+			return "h_zombie_spear";
+		}
+		return text;
+	}
+
+	public string GetRandomLegendaryStrikeEnemyId(Character executor)
+	{
+		if (ShouldUseZombieHeroLegendaryStrikeRaiseDeadEnemies(executor))
+		{
+			EnsureZombieHeroLegendaryStrikeRaiseDeadEnemyRecords();
+			return kZombieHeroLegendaryStrikeRaiseDeadEnemyIds[UnityEngine.Random.Range(0, kZombieHeroLegendaryStrikeRaiseDeadEnemyIds.Length)];
+		}
+		return GetRandomLegendaryStrikeEnemyId();
+	}
+
+	public bool ShouldUseZombieHeroLegendaryStrikeRaiseDeadEnemies(Character executor)
+	{
+		if (!Singleton<Profile>.Exists || !Singleton<Profile>.Instance.inMultiplayerWave)
+		{
+			return false;
+		}
+		Hero hero = executor as Hero;
+		if (hero != null)
+		{
+			return hero.IsZombieHero();
+		}
+		if (executor != null)
+		{
+			hero = GetHero(executor.ownerId);
+			if (hero != null)
+			{
+				return hero.IsZombieHero();
+			}
+			return IsZombieHeroLegendaryStrikeOwner(executor.ownerId);
+		}
+		return IsZombieHeroLegendaryStrikeOwner(0);
+	}
+
+	private bool IsZombieHeroLegendaryStrikeOwner(int ownerId)
+	{
+		if (!Singleton<Profile>.Exists)
+		{
+			return false;
+		}
+		Profile instance = Singleton<Profile>.Instance;
+		if (instance.MultiplayerData != null)
+		{
+			if (ownerId == 0 && instance.MultiplayerData.LocalPlayerLoadout != null)
+			{
+				return ModeAvailabilityRules.IsZombieExclusiveHeroId(instance.MultiplayerData.LocalPlayerLoadout.heroId);
+			}
+			if (ownerId != 0 && instance.MultiplayerData.CurrentOpponent != null && instance.MultiplayerData.CurrentOpponent.loadout != null)
+			{
+				return ModeAvailabilityRules.IsZombieExclusiveHeroId(instance.MultiplayerData.CurrentOpponent.loadout.heroId);
+			}
+		}
+		if (ownerId == 0)
+		{
+			if (!string.IsNullOrEmpty(instance.SelectedDefendHero))
+			{
+				return ModeAvailabilityRules.IsZombieExclusiveHeroId(instance.SelectedDefendHero);
+			}
+			return false;
+		}
+		return false;
+	}
+
+	public bool IsZombieHeroLegendaryStrikeRaiseDeadEnemyId(string enemyId)
+	{
+		if (string.IsNullOrEmpty(enemyId))
+		{
+			return false;
+		}
+		string[] array = kZombieHeroLegendaryStrikeRaiseDeadEnemyIds;
+		foreach (string a in array)
+		{
+			if (string.Equals(a, enemyId, StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private bool ShouldPreloadZombieHeroLegendaryStrikeRaiseDeadEnemies()
+	{
+		if (!Singleton<Profile>.Exists || !Singleton<Profile>.Instance.inMultiplayerWave)
+		{
+			return false;
+		}
+		Profile instance = Singleton<Profile>.Instance;
+		if (ModeAvailabilityRules.IsZombieHeroSelectedForMultiplayer())
+		{
+			return true;
+		}
+		return instance.MultiplayerData != null && instance.MultiplayerData.CurrentOpponent != null && instance.MultiplayerData.CurrentOpponent.loadout != null && ModeAvailabilityRules.IsZombieExclusiveHeroId(instance.MultiplayerData.CurrentOpponent.loadout.heroId);
+	}
+
+	private void EnsureZombieHeroLegendaryStrikeRaiseDeadEnemyRecords()
+	{
+		if (Singleton<EnemiesDatabase>.Exists)
+		{
+			Singleton<EnemiesDatabase>.Instance.AddTableRecords("Enemies_Zombie", kZombieHeroLegendaryStrikeRaiseDeadEnemyIds);
+		}
+	}
+
 	private void Awake()
 	{
 		SetUniqueInstance(this);
@@ -418,6 +782,245 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			StartCoroutine(Singleton<Profile>.Instance.Init());
 		}
 		SingletonSpawningMonoBehaviour<USoundThemeManager>.Instance.SetResourceLevel(1);
+	}
+
+	private static void AddCrawlingBodySpawnHelpersToLoad(List<string> helpersToLoad)
+	{
+		if (!helpersToLoad.Contains("crawlingbody"))
+		{
+			return;
+		}
+		string[] array = kCrawlingBodySpawnHelperIds;
+		foreach (string item in array)
+		{
+			if (!helpersToLoad.Contains(item))
+			{
+				helpersToLoad.Add(item);
+			}
+		}
+	}
+
+	private static void AddLegionOnTheLooseHelpersToLoad(List<string> helpersToLoad)
+	{
+		if (ModeAvailabilityRules.IsZombieSinglePlayerContext() && Singleton<Profile>.Instance.legionOnTheLooseLevel > 0)
+		{
+			string[] array = kLegionOnTheLooseHelperIds;
+			foreach (string helperId in array)
+			{
+				AddHelperToLoadIfMissing(helpersToLoad, helperId);
+			}
+		}
+	}
+
+	private static bool SelectedHelpersCanCorruptEnemies(IEnumerable<string> helperIds)
+	{
+		if (helperIds == null || !Singleton<HelpersDatabase>.Exists)
+		{
+			return false;
+		}
+		foreach (string helperId in helperIds)
+		{
+			if (string.IsNullOrEmpty(helperId))
+			{
+				continue;
+			}
+			HelperSchema helperSchema = Singleton<HelpersDatabase>.Instance[helperId];
+			if (helperSchema != null)
+			{
+				HelperLevelSchema curLevel = helperSchema.CurLevel;
+				if (curLevel != null && !DataBundleRecordKey.IsNullOrEmpty(curLevel.projectile) && string.Equals(curLevel.projectile.Key, "Corruption", StringComparison.OrdinalIgnoreCase))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static List<string> GetWaveEnemyKeysForPreload()
+	{
+		List<string> list = new List<string>();
+		if (!Singleton<Profile>.Exists)
+		{
+			return list;
+		}
+		WaveSchema waveData = WaveManager.GetWaveData(Singleton<Profile>.Instance.waveToPlay, Singleton<Profile>.Instance.waveTypeToPlay);
+		if (waveData == null || waveData.Commands == null)
+		{
+			return list;
+		}
+		WaveCommandSchema[] commands = waveData.Commands;
+		foreach (WaveCommandSchema waveCommandSchema in commands)
+		{
+			if (waveCommandSchema != null && !DataBundleRecordKey.IsNullOrEmpty(waveCommandSchema.enemy))
+			{
+				string key = waveCommandSchema.enemy.Key;
+				AddEnemyKeyForPreload(list, key);
+			}
+		}
+		AddSpawnedEnemyKeysForPreload(list);
+		return list;
+	}
+
+	private static void AddEnemyKeyForPreload(List<string> enemyKeys, string enemyId)
+	{
+		if (enemyKeys != null && !string.IsNullOrEmpty(enemyId) && !enemyKeys.Contains(enemyId))
+		{
+			enemyKeys.Add(enemyId);
+		}
+	}
+
+	private static void AddSpawnedEnemyKeysForPreload(List<string> enemyKeys)
+	{
+		if (enemyKeys == null || !Singleton<EnemiesDatabase>.Exists)
+		{
+			return;
+		}
+		List<string> list = new List<string>(enemyKeys);
+		foreach (string item in list)
+		{
+			EnemySchema enemySchema = Singleton<EnemiesDatabase>.Instance[item];
+			if (enemySchema != null && !DataBundleRecordKey.IsNullOrEmpty(enemySchema.spawnOnDeath))
+			{
+				AddEnemyKeyForPreload(enemyKeys, enemySchema.spawnOnDeath.Key);
+			}
+		}
+		DataBundleTableHandle<EnemySwapSchema> dataBundleTableHandle = new DataBundleTableHandle<EnemySwapSchema>("OnDeathSwaps");
+		try
+		{
+			EnemySwapSchema[] data = dataBundleTableHandle.Data;
+			if (data == null)
+			{
+				return;
+			}
+			EnemySwapSchema[] array = data;
+			foreach (EnemySwapSchema enemySwapSchema in array)
+			{
+				if (enemySwapSchema != null && !DataBundleRecordKey.IsNullOrEmpty(enemySwapSchema.swapFrom) && !DataBundleRecordKey.IsNullOrEmpty(enemySwapSchema.swapTo) && enemyKeys.Contains(enemySwapSchema.swapFrom.Key))
+				{
+					AddEnemyKeyForPreload(enemyKeys, enemySwapSchema.swapTo.Key);
+				}
+			}
+		}
+		finally
+		{
+			dataBundleTableHandle.Unload();
+		}
+	}
+
+	private static List<string> AddZombieCorruptionHelpersToLoad(List<string> helpersToLoad, IEnumerable<string> selectedHelpers)
+	{
+		List<string> list = new List<string>();
+		if (helpersToLoad == null || !ModeAvailabilityRules.IsZombieSinglePlayerContext() || !SelectedHelpersCanCorruptEnemies(selectedHelpers))
+		{
+			return list;
+		}
+		List<string> waveEnemyKeysForPreload = GetWaveEnemyKeysForPreload();
+		if (waveEnemyKeysForPreload.Count == 0)
+		{
+			return list;
+		}
+		DataBundleTableHandle<HelperEnemySwapSchema> dataBundleTableHandle = new DataBundleTableHandle<HelperEnemySwapSchema>("CorruptionSwap");
+		try
+		{
+			HelperEnemySwapSchema[] data = dataBundleTableHandle.Data;
+			if (data == null)
+			{
+				return list;
+			}
+			HelperEnemySwapSchema[] array = data;
+			foreach (HelperEnemySwapSchema helperEnemySwapSchema in array)
+			{
+				if (helperEnemySwapSchema != null && !DataBundleRecordKey.IsNullOrEmpty(helperEnemySwapSchema.enemySwapFrom) && !DataBundleRecordKey.IsNullOrEmpty(helperEnemySwapSchema.helperSwapTo) && waveEnemyKeysForPreload.Contains(helperEnemySwapSchema.enemySwapFrom.Key))
+				{
+					string key = helperEnemySwapSchema.helperSwapTo.Key;
+					AddHelperToLoadIfMissing(helpersToLoad, key);
+					if (!string.IsNullOrEmpty(key) && !list.Contains(key))
+					{
+						list.Add(key);
+					}
+				}
+			}
+			return list;
+		}
+		finally
+		{
+			dataBundleTableHandle.Unload();
+		}
+	}
+
+	private void PreloadZombieCorruptionLeadershipData(IEnumerable<string> helperIds)
+	{
+		if (helperIds == null || mLeadership[0] == null)
+		{
+			return;
+		}
+		foreach (string helperId in helperIds)
+		{
+			if (!string.IsNullOrEmpty(helperId))
+			{
+				mLeadership[0].PreloadHelperData(helperId);
+			}
+		}
+	}
+
+	private static bool HasAbility(IEnumerable<string> abilityIds, string abilityId)
+	{
+		if (abilityIds == null || string.IsNullOrEmpty(abilityId))
+		{
+			return false;
+		}
+		foreach (string abilityId2 in abilityIds)
+		{
+			if (string.Equals(abilityId2, abilityId, StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static bool HasNoNonUniqueHelpers(IEnumerable<string> helperIds)
+	{
+		if (helperIds == null)
+		{
+			return true;
+		}
+		foreach (string helperId in helperIds)
+		{
+			if (!string.IsNullOrEmpty(helperId))
+			{
+				HelperSchema helperSchema = Singleton<HelpersDatabase>.Instance[helperId];
+				if (helperSchema != null && !helperSchema.unique)
+				{
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	private static void AddHelperToLoadIfMissing(List<string> helpersToLoad, string helperId)
+	{
+		if (!string.IsNullOrEmpty(helperId) && !helpersToLoad.Contains(helperId))
+		{
+			helpersToLoad.Add(helperId);
+		}
+	}
+
+	private static void AddDivineInterventionFallbackHelpersToLoad(List<string> helpersToLoad, IEnumerable<string> abilityIds, IEnumerable<string> helperIds)
+	{
+		if (HasNoNonUniqueHelpers(helperIds))
+		{
+			if (HasAbility(abilityIds, "DivineIntervention"))
+			{
+				AddHelperToLoadIfMissing(helpersToLoad, "Farmer");
+			}
+			if (HasAbility(abilityIds, "DivineInterventionZM"))
+			{
+				AddHelperToLoadIfMissing(helpersToLoad, "crawlingtorso");
+			}
+		}
 	}
 
 	private IEnumerator Start()
@@ -434,7 +1037,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		int currentWave = Singleton<Profile>.Instance.wave_SinglePlayerGame;
 		if (!Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive() && !Singleton<Profile>.Instance.inDailyChallenge)
 		{
-			if (currentWave == 2 && Singleton<Profile>.Instance.GetWaveLevel(2) == 1)
+			if (currentWave == 2 && Singleton<Profile>.Instance.GetWaveLevel(2) == 1 && !ModeAvailabilityRules.IsZombieSinglePlayerContext())
 			{
 				Singleton<Profile>.Instance.SetSelectedHelpers(new List<string>(new string[1] { "Farmer" }));
 				Singleton<Profile>.Instance.ForceOnboardingStage("OnboardingStep17_StartWave2");
@@ -448,77 +1051,85 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		LoadingScreen.LogStep("InGame Start BEGIN");
 		List<string> helpersToLoad = new List<string>();
 		List<string> abilitiesToLoad = new List<string>();
-		foreach (string ability in Singleton<Profile>.Instance.GetSelectedAbilities())
+		foreach (string selectedAbility in Singleton<Profile>.Instance.GetSelectedAbilities())
 		{
-			abilitiesToLoad.Add(ability);
+			abilitiesToLoad.Add(selectedAbility);
 		}
 		activeCharm = Singleton<Profile>.Instance.selectedCharm;
 		activeEnemyCharm = CustomWaveConfig.IsCustomWaveActive ? CustomWaveConfig.EnemyCharm : string.Empty;
+		if (IsFriendshipCharmBlockedInMultiplayer(activeCharm))
+		{
+			activeCharm = string.Empty;
+			Singleton<Profile>.Instance.selectedCharm = string.Empty;
+		}
 		if (!string.IsNullOrEmpty(activeCharm))
 		{
-			CharmSchema charm = Singleton<CharmsDatabase>.Instance[activeCharm];
-			string helperName = FriendshipHelperID;
-			string abilityName = DataBundleRuntime.RecordKey(charm.abilityToActivate.Key.ToString());
-			if (!string.IsNullOrEmpty(helperName) || !string.IsNullOrEmpty(abilityName))
+			CharmSchema charmSchema = Singleton<CharmsDatabase>.Instance[activeCharm];
+			string friendshipHelperID = FriendshipHelperID;
+			string text = DataBundleRuntime.RecordKey(charmSchema.abilityToActivate.Key.ToString());
+			if (!string.IsNullOrEmpty(friendshipHelperID) || !string.IsNullOrEmpty(text))
 			{
-				List<string> currentAbilities = Singleton<Profile>.Instance.GetSelectedAbilities();
-				if (!string.IsNullOrEmpty(abilityName))
+				List<string> selectedAbilities = Singleton<Profile>.Instance.GetSelectedAbilities();
+				if (!string.IsNullOrEmpty(text))
 				{
-					currentAbilities.Add(abilityName);
+					selectedAbilities.Add(text);
+					if (Singleton<Profile>.Instance.inDailyChallenge && Singleton<Profile>.Instance.dailyChallengeAbilities != null && !Singleton<Profile>.Instance.dailyChallengeAbilities.Contains(text))
+					{
+						Singleton<Profile>.Instance.dailyChallengeAbilities.Add(text);
+					}
 				}
 				else
 				{
-					currentAbilities.Add("ActiveCharm");
+					selectedAbilities.Add("ActiveCharm");
 				}
-				Singleton<Profile>.Instance.SetSelectedAbilities(currentAbilities);
-				if (!string.IsNullOrEmpty(helperName) && !helpersToLoad.Contains(helperName))
+				Singleton<Profile>.Instance.SetSelectedAbilities(selectedAbilities);
+				if (!string.IsNullOrEmpty(friendshipHelperID) && !helpersToLoad.Contains(friendshipHelperID))
 				{
-					helpersToLoad.Add(helperName);
+					helpersToLoad.Add(friendshipHelperID);
 				}
-				if (!string.IsNullOrEmpty(abilityName) && !abilitiesToLoad.Contains(abilityName))
+				if (!string.IsNullOrEmpty(text) && !abilitiesToLoad.Contains(text))
 				{
-					abilitiesToLoad.Add(abilityName);
+					abilitiesToLoad.Add(text);
 				}
 			}
 		}
-		if (Singleton<Profile>.Instance.GetSelectedAbilities().Contains("DivineIntervention") && Singleton<Profile>.Instance.GetSelectedHelpers().FindIndex((string s) => Singleton<HelpersDatabase>.Instance[s] != null && !Singleton<HelpersDatabase>.Instance[s].unique) < 0)
+		List<string> selectedPlayerHelpers = Singleton<Profile>.Instance.GetSelectedHelpers();
+		AddDivineInterventionFallbackHelpersToLoad(helpersToLoad, Singleton<Profile>.Instance.GetSelectedAbilities(), selectedPlayerHelpers);
+		foreach (string item4 in selectedPlayerHelpers)
 		{
-			helpersToLoad.Add("Farmer");
-		}
-		foreach (string helper in Singleton<Profile>.Instance.GetSelectedHelpers())
-		{
-			if (!helpersToLoad.Contains(helper))
+			if (!helpersToLoad.Contains(item4))
 			{
-				helpersToLoad.Add(helper);
+				helpersToLoad.Add(item4);
 			}
 		}
 		if ((Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasCustomOpponent) && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
 		{
-			foreach (string ability2 in Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList)
+			foreach (string abilityId in Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList)
 			{
-				if (!string.IsNullOrEmpty(ability2) && !abilitiesToLoad.Contains(ability2))
+				if (!string.IsNullOrEmpty(abilityId) && !abilitiesToLoad.Contains(abilityId))
 				{
-					abilitiesToLoad.Add(ability2);
+					abilitiesToLoad.Add(abilityId);
 				}
 			}
-			if (Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.HasAbilitiy("DivineIntervention") && !helpersToLoad.Contains("Farmer"))
+			string[] selectedHelperIDs = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetSelectedHelperIDs();
+			string[] array = selectedHelperIDs;
+			string[] array2 = array;
+			foreach (string text2 in array2)
 			{
-				helpersToLoad.Add("Farmer");
-			}
-			string[] aiHelpers = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetSelectedHelperIDs();
-			string[] array = aiHelpers;
-			foreach (string helper2 in array)
-			{
-				if (!string.IsNullOrEmpty(helper2) && !helpersToLoad.Contains(helper2))
+				if (!string.IsNullOrEmpty(text2) && !helpersToLoad.Contains(text2))
 				{
-					helpersToLoad.Add(helper2);
+					helpersToLoad.Add(text2);
 				}
 			}
+			AddDivineInterventionFallbackHelpersToLoad(helpersToLoad, Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList, selectedHelperIDs);
 		}
 		if (!string.IsNullOrEmpty(CustomWaveConfig.ActiveEnemyFriendshipHelperId) && !helpersToLoad.Contains(CustomWaveConfig.ActiveEnemyFriendshipHelperId))
 		{
 			helpersToLoad.Add(CustomWaveConfig.ActiveEnemyFriendshipHelperId);
 		}
+		AddCrawlingBodySpawnHelpersToLoad(helpersToLoad);
+		AddLegionOnTheLooseHelpersToLoad(helpersToLoad);
+		List<string> zombieCorruptionHelpersToPreload = AddZombieCorruptionHelpersToLoad(helpersToLoad, selectedPlayerHelpers);
 		Singleton<CharmsDatabase>.Instance.LoadInGameData(Singleton<Profile>.Instance.selectedCharm, true);
 		if (!string.IsNullOrEmpty(activeEnemyCharm))
 		{
@@ -544,17 +1155,18 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		}
 		if (Singleton<Profile>.Instance.selectedCharm == "TagTeam")
 		{
-			List<string> possibleTag = new List<string>();
-			string[] tagHeroes = new string[3] { "HeroBalanced", "HeroAttack", "HeroDefense" };
-			string[] array2 = tagHeroes;
-			foreach (string hero in array2)
+			List<string> list = new List<string>();
+			string[] array3 = new string[6] { "HeroBalanced", "HeroAttack", "HeroDefense", "HeroAbility", "HeroLeadership", "HeroZombie" };
+			string[] array4 = array3;
+			string[] array5 = array4;
+			foreach (string text3 in array5)
 			{
-				if (Singleton<Profile>.Instance.heroID != hero && (!Singleton<Profile>.Instance.inMultiplayerWave || Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.heroId != hero))
+				if (Singleton<Profile>.Instance.heroID != text3 && (!Singleton<Profile>.Instance.inMultiplayerWave || Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.heroId != text3))
 				{
-					possibleTag.Add(hero);
+					list.Add(text3);
 				}
 			}
-			mTagHeroID = possibleTag[UnityEngine.Random.Range(0, possibleTag.Count)];
+			mTagHeroID = list[UnityEngine.Random.Range(0, list.Count)];
 			Singleton<HeroesDatabase>.Instance.LoadInGameData(mTagHeroID, 0);
 			switch (mTagHeroID)
 			{
@@ -567,15 +1179,28 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			case "HeroDefense":
 				mTagAbilityID = "DivineWind";
 				break;
+			case "HeroAbility":
+				mTagAbilityID = "DragonDamage";
+				break;
+			case "HeroLeadership":
+				mTagAbilityID = "Inspire";
+				break;
+			case "HeroZombie":
+				mTagAbilityID = "NightOfTheDead";
+				break;
 			}
 			if (!abilitiesToLoad.Contains(mTagAbilityID))
 			{
 				abilitiesToLoad.Add(mTagAbilityID);
 			}
-			Vector3 spawnPos = new Vector3(0f, -100f, 0f);
-			Hero tagHero = new Hero(spawnPos, 0, TagHeroID, false);
-			UnityEngine.Object.Destroy(tagHero.controlledObject);
-			tagHero.Destroy();
+			if (mTagAbilityID == "DragonDamage" && !helpersToLoad.Contains("DragonDamageHelper"))
+			{
+				helpersToLoad.Add("DragonDamageHelper");
+			}
+			Vector3 spawnPoint = new Vector3(0f, -100f, 0f);
+			Hero hero = new Hero(spawnPoint, 0, TagHeroID, false);
+			UnityEngine.Object.Destroy(hero.controlledObject);
+			hero.Destroy();
 		}
 		Singleton<AbilitiesDatabase>.Instance.LoadInGameData(abilitiesToLoad, true);
 		LoadingScreen.LogStep("AbilitiesDatabase.Instance.LoadInGameData");
@@ -590,7 +1215,9 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		Singleton<PlayStatistics>.Instance.data.waveTypePlayed = Singleton<Profile>.Instance.waveTypeToPlay;
 		Profile.UpdatePlayMode();
 		mGameDirection = Singleton<PlayModesManager>.Instance.gameDirection;
+		ApplyZombieSinglePlayerOverrides();
 		HideUnusedGate();
+		ApplyZombieVortexOverrides();
 		mRailManager = new RailManager();
 		mProjectileManager = new ProjectileManager();
 		List<string> allEnemyKeys = new List<string>();
@@ -600,18 +1227,26 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			allEnemyKeys = new List<string>(mWaveManager.allDifferentEnemies);
 			if (mWaveManager.HasCorruptionEnemy())
 			{
-				DataBundleTableHandle<HelperEnemySwapSchema> swapData = WeakGlobalInstance<WaveManager>.Instance.GetHelperSwapData();
-				HelperEnemySwapSchema[] swapSchemas = swapData.Data;
+				DataBundleTableHandle<HelperEnemySwapSchema> helperSwapData = WeakGlobalInstance<WaveManager>.Instance.GetHelperSwapData();
+				HelperEnemySwapSchema[] data = helperSwapData.Data;
 				List<string> selectedHelpers = Singleton<Profile>.Instance.GetSelectedHelpers();
-				HelperEnemySwapSchema[] array3 = swapSchemas;
-				foreach (HelperEnemySwapSchema swapSchema2 in array3)
+				HelperEnemySwapSchema[] array6 = data;
+				HelperEnemySwapSchema[] array7 = array6;
+				foreach (HelperEnemySwapSchema helperEnemySwapSchema in array7)
 				{
-					string swapFromKey2 = swapSchema2.helperSwapFrom.Key.ToString();
-					if (selectedHelpers.Contains(swapFromKey2) || adhocHelpers.Contains(swapFromKey2))
+					if (!DataBundleRecordKey.IsNullOrEmpty(helperEnemySwapSchema.helperSwapFrom) && !DataBundleRecordKey.IsNullOrEmpty(helperEnemySwapSchema.enemySwapTo))
 					{
-						allEnemyKeys.Add(swapSchema2.enemySwapTo.Key.ToString());
+						string item = helperEnemySwapSchema.helperSwapFrom.Key.ToString();
+						if (selectedHelpers.Contains(item) || adhocHelpers.Contains(item))
+						{
+							allEnemyKeys.Add(helperEnemySwapSchema.enemySwapTo.Key.ToString());
+						}
 					}
 				}
+			}
+			if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+			{
+				mLegionManager = new LegionOnTheLooseManager();
 			}
 		}
 		if (Singleton<Profile>.Instance.inDailyChallenge)
@@ -621,11 +1256,42 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		if (Singleton<Profile>.Instance.inMultiplayerWave)
 		{
 			mLegendaryStrikeEnemies = DataBundleRuntime.Instance.GetRecordKeys(typeof(EnemyListSchema), "LegendaryStrikeEnemies", false);
-			foreach (string enemy in mLegendaryStrikeEnemies)
+			foreach (string mLegendaryStrikeEnemy in mLegendaryStrikeEnemies)
 			{
-				if (!allEnemyKeys.Contains(enemy))
+				if (!allEnemyKeys.Contains(mLegendaryStrikeEnemy))
 				{
-					allEnemyKeys.Add(enemy);
+					allEnemyKeys.Add(mLegendaryStrikeEnemy);
+				}
+			}
+			if (mLegendaryStrikeEnemies.Contains("h_zombie_sword"))
+			{
+				if (!allEnemyKeys.Contains("h_zombie_ax"))
+				{
+					allEnemyKeys.Add("h_zombie_ax");
+				}
+				if (!allEnemyKeys.Contains("h_zombie_warhammer"))
+				{
+					allEnemyKeys.Add("h_zombie_warhammer");
+				}
+			}
+			if (mLegendaryStrikeEnemies.Contains("l_zombie_bow") && !allEnemyKeys.Contains("h_zombie_bow"))
+			{
+				allEnemyKeys.Add("h_zombie_bow");
+			}
+			if (mLegendaryStrikeEnemies.Contains("l_zombie_spear") && !allEnemyKeys.Contains("h_zombie_spear"))
+			{
+				allEnemyKeys.Add("h_zombie_spear");
+			}
+			if (ShouldPreloadZombieHeroLegendaryStrikeRaiseDeadEnemies())
+			{
+				EnsureZombieHeroLegendaryStrikeRaiseDeadEnemyRecords();
+				string[] array8 = kZombieHeroLegendaryStrikeRaiseDeadEnemyIds;
+				foreach (string item2 in array8)
+				{
+					if (!allEnemyKeys.Contains(item2))
+					{
+						allEnemyKeys.Add(item2);
+					}
 				}
 			}
 			if (Singleton<PlayModesManager>.Instance.Attacking)
@@ -635,33 +1301,30 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		}
 		if (!Singleton<Profile>.Instance.inVSMultiplayerWave)
 		{
-			List<string> enemiesSoFar = new List<string>(allEnemyKeys);
-			foreach (string enemyID in enemiesSoFar)
+			List<string> list2 = new List<string>(allEnemyKeys);
+			foreach (string item5 in list2)
 			{
-				EnemySchema levelEnemySchema = Singleton<EnemiesDatabase>.Instance[enemyID];
-				if (levelEnemySchema == null)
+				EnemySchema enemySchema = Singleton<EnemiesDatabase>.Instance[item5];
+				DataBundleRecordKey spawnOnDeath = enemySchema.spawnOnDeath;
+				if (!DataBundleRecordKey.IsNullOrEmpty(spawnOnDeath))
 				{
-					continue;
-				}
-				DataBundleRecordKey onDeathSpawnKey = levelEnemySchema.spawnOnDeath;
-				if (!DataBundleRecordKey.IsNullOrEmpty(onDeathSpawnKey))
-				{
-					string spawnOnDeathKeyString = onDeathSpawnKey.Key.ToString();
-					if (!string.IsNullOrEmpty(spawnOnDeathKeyString) && !allEnemyKeys.Contains(spawnOnDeathKeyString))
+					string text4 = spawnOnDeath.Key.ToString();
+					if (!string.IsNullOrEmpty(text4) && !allEnemyKeys.Contains(text4))
 					{
-						allEnemyKeys.Add(spawnOnDeathKeyString);
+						allEnemyKeys.Add(text4);
 					}
 				}
 			}
-			DataBundleTableHandle<EnemySwapSchema> enemyDeathSwapData = WeakGlobalInstance<WaveManager>.Instance.GetDeathSwapData();
-			EnemySwapSchema[] enemyDeathSwapSchemas = enemyDeathSwapData.Data;
-			EnemySwapSchema[] array4 = enemyDeathSwapSchemas;
-			foreach (EnemySwapSchema swapSchema in array4)
+			DataBundleTableHandle<EnemySwapSchema> deathSwapData = WeakGlobalInstance<WaveManager>.Instance.GetDeathSwapData();
+			EnemySwapSchema[] data2 = deathSwapData.Data;
+			EnemySwapSchema[] array9 = data2;
+			EnemySwapSchema[] array10 = array9;
+			foreach (EnemySwapSchema enemySwapSchema in array10)
 			{
-				string swapFromKey = swapSchema.swapFrom.Key.ToString();
-				if (allEnemyKeys.Contains(swapFromKey))
+				string item3 = enemySwapSchema.swapFrom.Key.ToString();
+				if (allEnemyKeys.Contains(item3))
 				{
-					allEnemyKeys.Add(swapSchema.swapTo.Key.ToString());
+					allEnemyKeys.Add(enemySwapSchema.swapTo.Key.ToString());
 				}
 			}
 		}
@@ -687,13 +1350,16 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		Singleton<EnemiesDatabase>.Instance.LoadInGameData(allEnemyKeys);
 		LoadingScreen.LogStep("EnemiesDatabase.Instance.LoadInGameData");
 		mLeadership[0] = new Leadership(0);
+		PreloadZombieCorruptionLeadershipData(zombieCorruptionHelpersToPreload);
 		bool isReverseBattle = (Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking) || CustomWaveConfig.IsCustomReverseActive;
 		int defenderId = 0;
 		if (isReverseBattle)
 		{
 			defenderId = 1;
 		}
-		mGate[defenderId] = new Gate(enemiesTargetLeft, defenderId);
+		mGate[defenderId] = new Gate(GetDefenderGateObject(defenderId), defenderId);
+		SyncZombieEnemyZTargetToGate(defenderId);
+		ApplyZombieGateMagicFx(defenderId);
 		if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyLeadershipAI)
 		{
 			mLeadership[1] = new EnemyLeadership(1);
@@ -708,10 +1374,59 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		SharedResourceLoader.SharedResource res3;
 		if (bannerLocObject != null && bannerLevel > 0)
 		{
-			res3 = ResourceCache.GetCachedResource("Assets/Game/Resources/Props/LevelProps/Banner.prefab", 1);
+			string path = (Singleton<Profile>.Instance.inVSMultiplayerWave ? "Assets/Game/Resources/Props/LevelProps/banner_multiplayer.prefab" : (UseZombieSinglePlayerRightToLeft() ? "Assets/Game/Resources/Props/LevelProps/bannerzombie.prefab" : "Assets/Game/Resources/Props/LevelProps/Banner.prefab"));
+			res3 = ResourceCache.GetCachedResource(path, 1);
 			if (res3 != null)
 			{
-				UnityEngine.Object.Instantiate(res3.Resource, bannerLocObject.position, Quaternion.identity);
+				GameObject gameObject = UnityEngine.Object.Instantiate(res3.Resource, bannerLocObject.position, Quaternion.identity) as GameObject;
+				if (gameObject != null && UseZombieZenGardenGateOverrides())
+				{
+					Vector3 position = gameObject.transform.position;
+					position.z = 34.5f;
+					gameObject.transform.position = position;
+					Vector3 localScale = gameObject.transform.localScale;
+					localScale.z = -1f;
+					gameObject.transform.localScale = localScale;
+				}
+				else if (gameObject != null && UseZombieMountainLookoutSpawnOverrides())
+				{
+					Vector3 position2 = gameObject.transform.position;
+					position2.x = -1.648f;
+					position2.y = -1.03f;
+					position2.z = 38.796f;
+					gameObject.transform.position = position2;
+					Vector3 localScale2 = gameObject.transform.localScale;
+					localScale2.z = -1f;
+					gameObject.transform.localScale = localScale2;
+				}
+				else if (gameObject != null && UseZombieWalledFortressSceneOverrides())
+				{
+					Vector3 position3 = gameObject.transform.position;
+					position3.x = -1.731f;
+					position3.y = -0.1812334f;
+					position3.z = 34.86f;
+					gameObject.transform.position = position3;
+					Vector3 localScale3 = gameObject.transform.localScale;
+					localScale3.z = -1f;
+					gameObject.transform.localScale = localScale3;
+				}
+				else if (gameObject != null && UseZombieBattlefieldSceneOverrides())
+				{
+					Vector3 position4 = gameObject.transform.position;
+					position4.x = -1.838f;
+					position4.y = 0.082f;
+					position4.z = 33.565f;
+					gameObject.transform.position = position4;
+					Vector3 localScale4 = gameObject.transform.localScale;
+					localScale4.z = -1f;
+					gameObject.transform.localScale = localScale4;
+				}
+				else if (gameObject != null && UseZombieSinglePlayerRightToLeft())
+				{
+					Vector3 localScale5 = gameObject.transform.localScale;
+					localScale5.z = -1f;
+					gameObject.transform.localScale = localScale5;
+				}
 			}
 		}
 		int flowerCount = Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Flower");
@@ -724,7 +1439,17 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			res3 = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/GateDefense.prefab", 1);
 			if (res3 != null)
 			{
-				mGate[defenderId].controller.SpawnEffectAt(res3.Resource as GameObject, gate.transform.position);
+				Vector3 position5 = gate.transform.position;
+				if (UseZombieMountainLookoutSpawnOverrides())
+				{
+					position5.y = 0.5f;
+					position5.z = 41.27f;
+				}
+				else
+				{
+					position5.y = (UseZombieSinglePlayerRightToLeft() ? 0.5f : 1.25f);
+				}
+				mGate[defenderId].controller.SpawnEffectAt(res3.Resource as GameObject, position5);
 			}
 		}
 		mShaderManager = new ProceduralShaderManager();
@@ -747,7 +1472,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		}
 		mLeadership[0].characterManagerRef = mCharactersManager;
 		mLeadership[0].helperSpawnArea = helpersSpawnArea;
-		mLeadership[0].helpersZTarget = enemiesSpawnArea.transform.position.z;
+		mLeadership[0].helpersZTarget = GetPlayerHelpersZTarget();
 		mLeadership[0].hero = mHero[0];
 		if (mLeadership[1] != null)
 		{
@@ -761,9 +1486,10 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		LoadingScreen.LogStep("InGame load hero");
 		mCameraYOffset = gameCamera.transform.position.y - heroSpawnPointLeft.transform.position.y;
 		RenderSettings.fog = false;
-		if (mWaveManager != null && !DataBundleRecordKey.IsNullOrEmpty(mWaveManager.Data.music))
+		WaveSchema waveSchema = ((mWaveManager == null) ? WaveManager.GetWaveData(Singleton<Profile>.Instance.waveToPlay, Singleton<Profile>.Instance.waveTypeToPlay) : mWaveManager.Data);
+		if (waveSchema != null && !DataBundleRecordKey.IsNullOrEmpty(waveSchema.music))
 		{
-			SingletonSpawningMonoBehaviour<UMusicManager>.Instance.PlayByKey(mWaveManager.Data.music);
+			SingletonSpawningMonoBehaviour<UMusicManager>.Instance.PlayByKey(waveSchema.music);
 		}
 		else
 		{
@@ -776,20 +1502,26 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		if (!CustomWaveConfig.IsCustomWaveActive && !Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive() && !Singleton<Profile>.Instance.inDailyChallenge && SingletonMonoBehaviour<TutorialMain>.Instance.TutorialStartIfNeeded("Tutorial_Game01_ProtectGate"))
 		{
 			WeakGlobalMonoBehavior<HUD>.Instance.abilitiesEnabled = false;
-			WeakGlobalMonoBehavior<HUD>.Instance.alliesEnabled = false;
+			if (!ModeAvailabilityRules.IsZombieSinglePlayerContext())
+			{
+				WeakGlobalMonoBehavior<HUD>.Instance.alliesEnabled = false;
+			}
 			mTimeToNextTutorial = 7f;
 		}
 		else
 		{
 			mTimeToNextTutorial = 5f;
-			RunAfterDelay(delegate
+			RunAfterDelay(() =>
 			{
 				WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new BannerStartWave(5f, Singleton<Profile>.Instance.waveToPlay));
 			}, 2f);
 		}
 		if (currentWave == 1 && Singleton<Profile>.Instance.GetWaveLevel(1) == 1)
 		{
-			WeakGlobalMonoBehavior<HUD>.Instance.alliesEnabled = false;
+			if (!ModeAvailabilityRules.IsZombieSinglePlayerContext())
+			{
+				WeakGlobalMonoBehavior<HUD>.Instance.alliesEnabled = false;
+			}
 			StartCoroutine(CheckForHeroMovement());
 			StartCoroutine(CheckForHeroAttack());
 		}
@@ -827,6 +1559,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		{
 			mHitEffectFrequency = 0.5f;
 		}
+		mStartupComplete = true;
 		LoadingScreen.LogStep("InGame Start COMPLETE");
 	}
 
@@ -907,8 +1640,8 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 					{
 						break;
 					}
-					List<Character> enemiesPlayerCanSee = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(hero.controller.position.z, hero.controller.position.z + 4f, 1);
-					int foundIndex = enemiesPlayerCanSee.FindIndex((Character c) => c.isFlying);
+					List<Character> enemiesPlayerCanSee3 = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(hero.controller.position.z, hero.controller.position.z + 4f, 1);
+					int foundIndex = enemiesPlayerCanSee3.FindIndex((Character c) => c.isFlying);
 					if (foundIndex >= 0 && SingletonMonoBehaviour<TutorialMain>.Instance.GetCurrentTutorial_Key() != "Tutorial_Game05_Flying" && SingletonMonoBehaviour<TutorialMain>.Instance.TutorialStartIfNeeded("Tutorial_Game05_Flying"))
 					{
 						mTimeToNextTutorial = 0f;
@@ -948,7 +1681,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		}
 		mHero[index] = new Hero(spawnPoint, index);
 		mHero[index].controller.constraintLeft = heroWalkLeftEdge.position.z;
-		mHero[index].controller.constraintRight = heroWalkRightEdge.position.z;
+		mHero[index].controller.constraintRight = heroWalkRightConstraintZ;
 		mCharactersManager.AddCharacter(mHero[index]);
 	}
 
@@ -992,6 +1725,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			mCollectableManager = null;
 			mProjectileManager = null;
 			mWaveManager = null;
+			mLegionManager = null;
 			mShaderManager = null;
 			mVillageArchers = null;
 			mRailManager = null;
@@ -1013,7 +1747,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	private void Update()
 	{
-		if (!Singleton<Profile>.Instance.Initialized)
+		if (!Singleton<Profile>.Instance.Initialized || !mStartupComplete)
 		{
 			return;
 		}
@@ -1069,10 +1803,26 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		mBell.Update();
 		mPit.Update();
 		mVillageArchers.Update();
+		if (mLegionManager != null)
+		{
+			mLegionManager.Update();
+		}
 		CheckWinLoseConditions();
 		if (mAllAlliesInvincibleTimer > 0f)
 		{
 			mAllAlliesInvincibleTimer = Mathf.Max(0f, mAllAlliesInvincibleTimer - Time.deltaTime);
+			if (mAllAlliesInvincibleTimer <= 0f)
+			{
+				mAllAlliesInvincibleFromZombieHero = false;
+				mAllAlliesInvincibleOwnerId = -1;
+			}
+		}
+		for (int i = 0; i < mZombieHeroNightOfTheDeadTimers.Length; i++)
+		{
+			if (mZombieHeroNightOfTheDeadTimers[i] > 0f)
+			{
+				mZombieHeroNightOfTheDeadTimers[i] = Mathf.Max(0f, mZombieHeroNightOfTheDeadTimers[i] - Time.deltaTime);
+			}
 		}
 		Singleton<PlayerWaveEventData>.Instance.Update(Time.deltaTime);
 		if (mGameTimer > 0f)
@@ -1089,7 +1839,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	private void LateUpdate()
 	{
-		if (Singleton<Profile>.Instance.Initialized)
+		if (Singleton<Profile>.Instance.Initialized && mStartupComplete)
 		{
 			UpdateCamera();
 		}
@@ -1130,6 +1880,10 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new BannerBoss(5f * timeScalar));
 			break;
 		case "@legionalert":
+			if (!Singleton<Profile>.Instance.inMultiplayerWave)
+			{
+				WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new BannerLegion(5f * timeScalar));
+			}
 			break;
 		default:
 			UnityEngine.Debug.Log("WARNING: Unknown wave command: " + cmd);
@@ -1172,6 +1926,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		Singleton<Profile>.Instance.FlurrySession.ReportWaveWon();
 		Singleton<PlayStatistics>.Instance.data.victory = true;
 		mGameOver = true;
+		PlayRaiseDeadVictoryAnimations();
 		if (mWaveManager != null)
 		{
 			Singleton<Profile>.Instance.AddSeenEnemies(mWaveManager.allDifferentEnemies);
@@ -1218,29 +1973,31 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		}
 	}
 
+	private void PlayRaiseDeadVictoryAnimations()
+	{
+		if (mCharactersManager == null)
+		{
+			return;
+		}
+		foreach (Character item in mCharactersManager.allAlive)
+		{
+			if (item != null && item.ownerId == 0 && item.spawnedByRaiseDead && item.health > 0f && item.controller != null)
+			{
+				item.controller.PlayVictoryAnim();
+			}
+		}
+	}
+
 	public void Lose()
 	{
 		Singleton<Profile>.Instance.FlurrySession.ReportWaveLost();
 		mGameOver = true;
-		if (Singleton<Profile>.Instance.inBonusWave)
-		{
-			Singleton<Profile>.Instance.bonusWaveToBeat++;
-			Singleton<Profile>.Instance.wavesSinceLastBonusWave = 0;
-		}
 		if (Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive())
 		{
 			Singleton<Profile>.Instance.MultiplayerData.FinishMultiplayerGameSession(false);
 		}
 		CreateLoseDialog();
 		Singleton<Profile>.Instance.Save();
-		if (Singleton<Profile>.Instance.wave_SinglePlayerGame == 1 && Singleton<Profile>.Instance.GetWaveLevel(1) == 1 && !Singleton<Profile>.Instance.inMultiplayerWave)
-		{
-			Restart();
-		}
-		else
-		{
-			onFinishGameRequest();
-		}
 	}
 
 	public void Restart()
@@ -1289,12 +2046,13 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	private void onFinishGameRequest()
 	{
-		if (!CustomWaveConfig.IsCustomWaveActive && Singleton<Profile>.Instance.waveTypeToPlay == WaveManager.WaveType.Wave_SinglePlayer && Singleton<PlayStatistics>.Instance.data.victory)
+		if (Singleton<Profile>.Instance.waveTypeToPlay == WaveManager.WaveType.Wave_SinglePlayer && !CustomWaveConfig.IsCustomWaveActive && Singleton<PlayStatistics>.Instance.data.victory)
 		{
 			Singleton<Achievements>.Instance.CheckThresholdAchievement("CompleteWave1", Singleton<PlayStatistics>.Instance.data.wavePlayed);
 			Singleton<Achievements>.Instance.CheckThresholdAchievement("CompleteWave2", Singleton<PlayStatistics>.Instance.data.wavePlayed);
 		}
 		Singleton<PlayerWaveEventData>.Instance.Reset();
+		Singleton<Profile>.Instance.ClearBonusWaveData();
 		if (Singleton<PlayStatistics>.Instance.data.victory && LootListController.allLoots.Count > 0)
 		{
 			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("MainMenuScreen", "Menu_Results");
@@ -1319,6 +2077,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			return;
 		}
 		bool flag = false;
+		bool flag2 = false;
 		if (mHero[0].isOver)
 		{
 			if ((Singleton<Profile>.Instance.wave_SinglePlayerGame > 1 || Singleton<Profile>.Instance.GetWaveLevel(1) > 1) && !mReviveOfferDismissed)
@@ -1334,6 +2093,11 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			if (mGate[0] != null && mGate[0].health == 0f && mHero[0] != null)
 			{
 				mHero[0].ForceDeath();
+				if (Singleton<Profile>.Instance.inVSMultiplayerWave)
+				{
+					flag = true;
+					flag2 = true;
+				}
 			}
 			if (mGate[1] != null && mHero[1] != null && mGate[1].health == 0f)
 			{
@@ -1342,6 +2106,10 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		}
 		if (flag)
 		{
+			if (flag2)
+			{
+				ForceMultiplayerEnemyMatchEndDeaths();
+			}
 			Lose();
 		}
 		else if (Singleton<Profile>.Instance.inVSMultiplayerWave)
@@ -1350,11 +2118,8 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			{
 				if (mGate[1] != null && mGate[1].health <= 0f)
 				{
+					ForceMultiplayerEnemyMatchEndDeaths();
 					Win();
-					if (mHero[1] != null)
-					{
-						mHero[1].health = 0f;
-					}
 				}
 			}
 			else if (mLeadership[1].GetPercentDoneWithWave() == 1f && mCharactersManager.GetPlayerCharacters(1).Count <= 1 && mHero[1].health == 0f)
@@ -1379,6 +2144,22 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		}
 	}
 
+	private void ForceMultiplayerEnemyMatchEndDeaths()
+	{
+		if (!Singleton<Profile>.Instance.inVSMultiplayerWave || mCharactersManager == null)
+		{
+			return;
+		}
+		List<Character> list = new List<Character>(mCharactersManager.GetPlayerCharacters(1));
+		foreach (Character item in list)
+		{
+			if (item != null && !item.isBase)
+			{
+				item.ForceMatchEndDeath();
+			}
+		}
+	}
+
 	private void CreateWinDialog()
 	{
 		if (useSlowMoFinisher)
@@ -1389,7 +2170,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			mCameraYOffset /= 2f;
 			mStartedSlowMoFinisher = true;
 		}
-		RunAfterDelay(delegate
+		RunAfterDelay(() =>
 		{
 			WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new BannerWinGame(5f * timeScalar));
 		}, timeScalar * 0.5f);
@@ -1397,9 +2178,9 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	private void CreateLoseDialog()
 	{
-		RunAfterDelay(delegate
+		RunAfterDelay(() =>
 		{
-			WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new BannerLoseGame(5f));
+			WeakGlobalMonoBehavior<BannerManager>.Instance.OpenBanner(new BannerLoseGame(onFinishGameRequest));
 		}, 0.5f);
 	}
 
@@ -1426,8 +2207,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 	{
 		if (Singleton<Profile>.Instance.inBonusWave)
 		{
-			Singleton<Profile>.Instance.bonusWaveToBeat++;
-			Singleton<Profile>.Instance.wavesSinceLastBonusWave = 0;
+			Singleton<Profile>.Instance.CompleteBonusWave();
 		}
 		else if (!CustomWaveConfig.IsCustomWaveActive && !Singleton<Profile>.Instance.inMultiplayerWave && !Singleton<Profile>.Instance.inDailyChallenge)
 		{
@@ -1437,16 +2217,19 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			{
 				Singleton<Profile>.Instance.SetWaveLevel(Singleton<Profile>.Instance.wave_SinglePlayerGame, 1);
 			}
-			if (Singleton<PlayModesManager>.Instance.selectedMode == "classic")
+			if (ModeAvailabilityRules.IsClassicSinglePlayerContext() && Singleton<PlayModesManager>.Instance.selectedModeData != null && Singleton<PlayModesManager>.Instance.selectedModeData.bonusWaveInterval > 0)
 			{
 				Singleton<Profile>.Instance.wavesSinceLastBonusWave++;
 			}
 			WaveSchema waveData = WaveManager.GetWaveData(Singleton<Profile>.Instance.wave_SinglePlayerGame, Singleton<Profile>.Instance.waveTypeToPlay);
-			Singleton<Profile>.Instance.heroID = waveData.recommendedHero.Key;
+			if (Singleton<PlayModesManager>.Instance.selectedMode == "classic")
+			{
+				Singleton<Profile>.Instance.heroID = waveData.recommendedHero.Key;
+			}
 			if (Singleton<Profile>.Instance.GetWaveLevel(Singleton<PlayStatistics>.Instance.data.wavePlayed) == 2)
 			{
 				ResultsMenuImpl.UnlockedFeature unlockedHero = ResultsMenuImpl.GetUnlockedHero();
-				Singleton<Profile>.Instance.AutoEquipNewAbilities(Singleton<PlayStatistics>.Instance.data.wavePlayed + 1, (unlockedHero == null) ? null : unlockedHero.id);
+				Singleton<Profile>.Instance.AutoEquipNewAbilities(Singleton<PlayStatistics>.Instance.data.wavePlayed + 1, (unlockedHero != null) ? unlockedHero.id : null);
 			}
 		}
 	}
@@ -1509,19 +2292,20 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 
 	public void UseCharm()
 	{
+		if (IsFriendshipCharmBlockedInMultiplayer(activeCharm))
+		{
+			activeCharm = string.Empty;
+			Singleton<Profile>.Instance.selectedCharm = string.Empty;
+			return;
+		}
 		CharmSchema charmSchema = Singleton<CharmsDatabase>.Instance[activeCharm];
 		if (charmSchema == null)
 		{
 			return;
 		}
-		if (charmSchema.id == "Friendship")
+		if (string.Equals(charmSchema.id, "friendship", StringComparison.OrdinalIgnoreCase) && mFriendshipHelperID == null)
 		{
-			string table = "FriendshipCharmHelpers";
-			DataBundleRecordTable dataBundleRecordTable = new DataBundleRecordTable(table);
-			HelperListSchema[] array = dataBundleRecordTable.InitializeRecords<HelperListSchema>();
-			int num = UnityEngine.Random.Range(0, array.Length);
-			DataBundleRecordKey dataBundleRecordKey = new DataBundleRecordKey(array[num].ability);
-			FriendshipHelperID = DataBundleRuntime.RecordKey(dataBundleRecordKey);
+			mFriendshipHelperID = HelperListSchema.PickRandomFriendshipCharmHelperId(UseZombieFriendshipCharmHelpers());
 		}
 		if (!string.IsNullOrEmpty(charmSchema.abilityToActivate.Key))
 		{
@@ -1536,6 +2320,16 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			Singleton<Achievements>.Instance.IncrementAchievement("UseCharm", 1);
 		}
 		SpendCharm();
+	}
+
+	private static bool IsFriendshipCharmBlockedInMultiplayer(string charmID)
+	{
+		return !string.IsNullOrEmpty(charmID) && string.Equals(charmID, "friendship", StringComparison.OrdinalIgnoreCase) && Singleton<Profile>.Exists && Singleton<Profile>.Instance.inMultiplayerWave && !UseZombieFriendshipCharmHelpers();
+	}
+
+	private static bool UseZombieFriendshipCharmHelpers()
+	{
+		return ModeAvailabilityRules.IsZombieModeContext();
 	}
 
 	public bool HasHasteCharm()
@@ -1615,10 +2409,10 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 	public bool SpawnFriendshipHelper(int ownerId)
 	{
 		string helperId = (ownerId == 0) ? FriendshipHelperID : CustomWaveConfig.ActiveEnemyFriendshipHelperId;
-		Leadership lead = (ownerId == 0) ? WeakGlobalInstance<Leadership>.Instance : GetLeadership(ownerId);
-		if (!string.IsNullOrEmpty(helperId) && lead != null)
+		Leadership leadership = GetLeadership(ownerId);
+		if (!string.IsNullOrEmpty(helperId) && leadership != null)
 		{
-			Character character = lead.ForceSpawn(helperId);
+			Character character = leadership.ForceSpawn(helperId);
 			if (character != null && mWaveManager != null && (!CustomWaveConfig.IsCustomWaveActive || ownerId != 0))
 			{
 				character.maxHealth *= mWaveManager.multipliers.enemiesHealth;
@@ -1667,6 +2461,361 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			}
 			break;
 		}
+	}
+
+	private void ApplyZombieSinglePlayerOverrides()
+	{
+		if (!UseZombieSinglePlayerRightToLeft())
+		{
+			return;
+		}
+		enemiesTargetRight = ReplaceGateTarget(enemiesTargetRight, "Assets/Game/Resources/props/PFZombieGate.prefab");
+		ApplyZombieHeroRightEdgeOverrides();
+		if (UseZombieWalledFortressSceneOverrides() && enemiesSpawnAreaRight != null)
+		{
+			Vector3 position = enemiesSpawnAreaRight.transform.position;
+			position.z = 39.08f;
+			enemiesSpawnAreaRight.transform.position = position;
+		}
+		if (UseZombieMountainLookoutSpawnOverrides())
+		{
+			if (helpersSpawnAreaLeft != null)
+			{
+				Vector3 position2 = helpersSpawnAreaLeft.transform.position;
+				position2.z = -3.623956f;
+				helpersSpawnAreaLeft.transform.position = position2;
+			}
+		}
+		else if (UseZombieBattlefieldSceneOverrides())
+		{
+			if (heroSpawnPointRight != null && enemiesTargetRight != null)
+			{
+				Vector3 position3 = heroSpawnPointRight.position;
+				Vector3 position4 = enemiesTargetRight.transform.position;
+				position3.x = position4.x + -0.019701f;
+				position3.z = position4.z + -1.75f;
+				heroSpawnPointRight.position = position3;
+			}
+		}
+		else if (UseZombieZenGardenGateOverrides())
+		{
+			if (heroSpawnPointLeft != null)
+			{
+				Vector3 position5 = heroSpawnPointLeft.position;
+				position5.z = -2.8496113f;
+				heroSpawnPointLeft.position = position5;
+			}
+			if (helpersSpawnAreaLeft != null)
+			{
+				Vector3 position6 = helpersSpawnAreaLeft.transform.position;
+				position6.z = -3.8496113f;
+				helpersSpawnAreaLeft.transform.position = position6;
+			}
+		}
+	}
+
+	private GameObject GetDefenderGateObject(int defenderId)
+	{
+		if (Singleton<Profile>.Instance.inVSMultiplayerWave)
+		{
+			if (UseMultiplayerZombieGate(defenderId))
+			{
+				enemiesTargetLeft = ReplaceGateTarget(enemiesTargetLeft, "Assets/Game/Resources/props/PFZombieGateMultiplayer.prefab");
+			}
+			return enemiesTargetLeft;
+		}
+		if (UseZombieSinglePlayerRightToLeft() && mGameDirection == PlayModesManager.GameDirection.RightToLeft && enemiesTargetRight != null)
+		{
+			return enemiesTargetRight;
+		}
+		if (enemiesTargetLeft != null)
+		{
+			return enemiesTargetLeft;
+		}
+		return enemiesTargetRight;
+	}
+
+	private bool UseMultiplayerZombieGate(int defenderId)
+	{
+		if (!Singleton<Profile>.Instance.inVSMultiplayerWave || Singleton<Profile>.Instance.MultiplayerData == null)
+		{
+			return false;
+		}
+		MultiplayerProfileLoadout multiplayerProfileLoadout = null;
+		if (defenderId == 0)
+		{
+			multiplayerProfileLoadout = Singleton<Profile>.Instance.MultiplayerData.LocalPlayerLoadout;
+		}
+		else if (Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null)
+		{
+			multiplayerProfileLoadout = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout;
+		}
+		return multiplayerProfileLoadout != null && multiplayerProfileLoadout.useZombieGate;
+	}
+
+	private bool UseZombieSinglePlayerRightToLeft()
+	{
+		return !Singleton<Profile>.Instance.inVSMultiplayerWave && string.Equals(Singleton<PlayModesManager>.Instance.selectedMode, "zombie", StringComparison.OrdinalIgnoreCase);
+	}
+
+	private bool UseZombieZenGardenGateOverrides()
+	{
+		if (!UseZombieSinglePlayerRightToLeft())
+		{
+			return false;
+		}
+		string loadedLevelName = Application.loadedLevelName;
+		return string.Equals(loadedLevelName, "ZenGarden_day", StringComparison.OrdinalIgnoreCase) || string.Equals(loadedLevelName, "ZenGarden_night", StringComparison.OrdinalIgnoreCase);
+	}
+
+	private bool UseZombieMountainLookoutSpawnOverrides()
+	{
+		if (!UseZombieSinglePlayerRightToLeft())
+		{
+			return false;
+		}
+		string loadedLevelName = Application.loadedLevelName;
+		return string.Equals(loadedLevelName, "MountainLookout", StringComparison.OrdinalIgnoreCase) || string.Equals(loadedLevelName, "MountainLookout_Night", StringComparison.OrdinalIgnoreCase);
+	}
+
+	private bool UseZombieWalledFortressSceneOverrides()
+	{
+		if (!UseZombieSinglePlayerRightToLeft())
+		{
+			return false;
+		}
+		string loadedLevelName = Application.loadedLevelName;
+		return string.Equals(loadedLevelName, "WalledFortress", StringComparison.OrdinalIgnoreCase) || string.Equals(loadedLevelName, "WalledFortress_Night", StringComparison.OrdinalIgnoreCase);
+	}
+
+	private bool UseZombieBattlefieldSceneOverrides()
+	{
+		if (!UseZombieSinglePlayerRightToLeft())
+		{
+			return false;
+		}
+		return string.Equals(Application.loadedLevelName, "Battlefield", StringComparison.OrdinalIgnoreCase);
+	}
+
+	private void ApplyZombieHeroRightEdgeOverrides()
+	{
+		if (UseZombieWalledFortressSceneOverrides() && !(heroWalkRightEdge == null))
+		{
+			Vector3 position = heroWalkRightEdge.position;
+			position.z = 39f;
+			heroWalkRightEdge.position = position;
+		}
+	}
+
+	private float GetPlayerHelpersZTarget()
+	{
+		if (UseZombieSinglePlayerRightToLeft() && heroWalkLeftEdge != null)
+		{
+			return heroWalkLeftEdge.position.z;
+		}
+		return enemiesSpawnArea.transform.position.z;
+	}
+
+	public float GetZombieBossGateStopOffsetZ()
+	{
+		return -1f;
+	}
+
+	private void SyncZombieEnemyZTargetToGate(int defenderId)
+	{
+		if (UseZombieSinglePlayerRightToLeft() && mWaveManager != null && mGate != null && defenderId >= 0 && defenderId < mGate.Length && mGate[defenderId] != null)
+		{
+			mWaveManager.SetZTarget(mGate[defenderId].transform.position.z);
+		}
+	}
+
+	private void ApplyZombieGateMagicFx(int defenderId)
+	{
+		if (!UseZombieSinglePlayerRightToLeft() || mGate == null || defenderId < 0 || defenderId >= mGate.Length || mGate[defenderId] == null)
+		{
+			return;
+		}
+		Vector3 position = mGate[defenderId].transform.position;
+		if (UseZombieMountainLookoutSpawnOverrides())
+		{
+			position.y = 0.01f;
+			position.z = 43f;
+		}
+		else if (UseZombieBattlefieldSceneOverrides())
+		{
+			position.y = 0.96f;
+			position.z = 39.41f;
+		}
+		else if (UseZombieWalledFortressSceneOverrides())
+		{
+			position.y = 0.5f;
+			position.z = 37.71f;
+		}
+		else
+		{
+			position.y = 0.5f;
+			position.z = (UseZombieZenGardenGateOverrides() ? 38.54f : 37.48f);
+		}
+		GameObject gameObject = GameObject.Find("GateMagic");
+		if (gameObject != null)
+		{
+			gameObject.transform.position = position;
+			return;
+		}
+		SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/GateMagic.prefab", 1);
+		if (cachedResource != null && !(cachedResource.Resource == null))
+		{
+			GameObject gameObject2 = mGate[defenderId].controller.SpawnEffectAt(cachedResource.Resource as GameObject, position);
+			if (gameObject2 != null)
+			{
+				gameObject2.transform.position = position;
+			}
+		}
+	}
+
+	private void ApplyZombieVortexOverrides()
+	{
+		if (!UseZombieSinglePlayerRightToLeft() || vortexRight == null || enemiesSpawnArea == null)
+		{
+			return;
+		}
+		bool flag = UseZombieMountainLookoutSpawnOverrides();
+		bool flag2 = UseZombieBattlefieldSceneOverrides();
+		bool flag3 = UseZombieWalledFortressSceneOverrides();
+		float y = (flag ? 0.9f : ((!flag3) ? vortexRight.transform.position.y : 0.9f));
+		Vector3 position = enemiesSpawnArea.transform.position;
+		position.y = y;
+		position.z = (flag ? (-3.623956f) : ((flag3 || flag2) ? position.z : (UseZombieZenGardenGateOverrides() ? (-3.8496113f) : (position.z + -2f))));
+		vortexRight.transform.position = position;
+		vortexRight.transform.rotation = enemiesSpawnArea.transform.rotation * Quaternion.Euler(0f, 180f, 0f);
+		ParticleSystem[] componentsInChildren = vortexRight.GetComponentsInChildren<ParticleSystem>(true);
+		ParticleSystem[] array = componentsInChildren;
+		ParticleSystem[] array2 = array;
+		foreach (ParticleSystem particleSystem in array2)
+		{
+			if (!(particleSystem == null))
+			{
+				bool flag4 = string.Equals(particleSystem.gameObject.name, "Ring", StringComparison.OrdinalIgnoreCase);
+				particleSystem.startColor = (flag4 ? kZombieVortexRingColor : kZombieVortexMainColor);
+				ApplyZombieVortexMaterialOverride(particleSystem.GetComponent<Renderer>(), flag4);
+				particleSystem.Stop();
+				particleSystem.Clear();
+				particleSystem.Play();
+			}
+		}
+		if (heroWalkLeftEdge != null)
+		{
+			Vector3 position2 = vortexRight.transform.position;
+			position2.z += 1.25f;
+			heroWalkLeftEdge.position = position2;
+		}
+	}
+
+	private void ApplyZombieVortexMaterialOverride(Renderer renderer, bool isRing)
+	{
+		if (renderer == null)
+		{
+			return;
+		}
+		Material material = renderer.material;
+		if (material == null)
+		{
+			return;
+		}
+		Color color = (isRing ? kZombieVortexRingColor : kZombieVortexMainColor);
+		if (material.HasProperty("_Color"))
+		{
+			material.SetColor("_Color", color);
+		}
+		if (material.HasProperty("_TintColor"))
+		{
+			Color value = color;
+			value.a = 1f;
+			material.SetColor("_TintColor", value);
+		}
+		if (isRing)
+		{
+			Texture texture = Resources.Load("fx/textures/flash_ring_zombie") as Texture;
+			if (texture != null)
+			{
+				material.mainTexture = texture;
+			}
+		}
+	}
+
+	private GameObject ReplaceGateTarget(GameObject currentGateTarget, string prefabPath)
+	{
+		if (currentGateTarget == null || string.IsNullOrEmpty(prefabPath))
+		{
+			return currentGateTarget;
+		}
+		SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource(prefabPath, 1);
+		GameObject gameObject = ((cachedResource == null) ? null : (cachedResource.Resource as GameObject));
+		if (gameObject == null)
+		{
+			return currentGateTarget;
+		}
+		Transform transform = currentGateTarget.transform;
+		Transform parent = transform.parent;
+		Vector3 localPosition = transform.localPosition;
+		bool flag = heroSpawnPointLeft == transform;
+		bool flag2 = heroSpawnPointRight == transform;
+		Transform transform2 = null;
+		if (flag || flag2)
+		{
+			GameObject gameObject2 = new GameObject(currentGateTarget.name + "_HeroSpawnPoint");
+			transform2 = gameObject2.transform;
+			transform2.parent = parent;
+			transform2.localPosition = transform.localPosition;
+			transform2.localRotation = transform.localRotation;
+			transform2.localScale = transform.localScale;
+		}
+		if (UseZombieZenGardenGateOverrides())
+		{
+			localPosition.x = -0.3f;
+			localPosition.z = 37.7f;
+		}
+		else if (UseZombieBattlefieldSceneOverrides())
+		{
+			localPosition.x = -0.2f;
+			localPosition.z = 37.47f;
+		}
+		else if (UseZombieWalledFortressSceneOverrides())
+		{
+			localPosition.x = -0.8f;
+			localPosition.z = 38.2f;
+		}
+		else if (UseZombieMountainLookoutSpawnOverrides())
+		{
+			localPosition.x = 0.003f;
+			localPosition.z = 41.48f;
+		}
+		Quaternion localRotation = transform.localRotation;
+		Vector3 localScale = transform.localScale;
+		GameObject gameObject3 = UnityEngine.Object.Instantiate(gameObject);
+		if (gameObject3 == null)
+		{
+			return currentGateTarget;
+		}
+		Transform transform3 = gameObject3.transform;
+		gameObject3.name = currentGateTarget.name;
+		transform3.parent = parent;
+		transform3.localPosition = localPosition;
+		transform3.localRotation = localRotation;
+		transform3.localScale = localScale;
+		gameObject3.layer = currentGateTarget.layer;
+		gameObject3.tag = currentGateTarget.tag;
+		if (flag)
+		{
+			heroSpawnPointLeft = ((!(transform2 != null)) ? transform3 : transform2);
+		}
+		if (flag2)
+		{
+			heroSpawnPointRight = ((!(transform2 != null)) ? transform3 : transform2);
+		}
+		currentGateTarget.SetActive(false);
+		UnityEngine.Object.Destroy(currentGateTarget);
+		return gameObject3;
 	}
 
 	public bool SetCheatAbility(string ability)

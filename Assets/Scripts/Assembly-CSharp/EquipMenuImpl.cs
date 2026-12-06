@@ -21,6 +21,12 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 
 	private delegate EquipPage ComponentCreator(GameObject uiParent);
 
+	private static readonly Color kZombieEquipSelectRoyalBlue = new Color(65f / 255f, 105f / 255f, 225f / 255f, 1f);
+
+	private const string kShowEnemyTapTutorialAction = "EQUIPMENU_SHOW_ENEMY_TAP_TUTORIAL";
+
+	private const float kShowEnemyTapTutorialDelay = 0.35f;
+
 	public GameObject WavePanel;
 
 	public GameObject HeroPanel;
@@ -88,18 +94,23 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 			}
 			else if (value is HelperSchema)
 			{
-				HelperSchema hs = (HelperSchema)value;
-				if (!string.IsNullOrEmpty(hs.monsterEnemyId) && Singleton<EnemiesDatabase>.Exists && Singleton<EnemiesDatabase>.Instance[hs.monsterEnemyId] != null)
+				HelperSchema helperSchema = (HelperSchema)value;
+				if (!string.IsNullOrEmpty(helperSchema.monsterEnemyId) && Singleton<EnemiesDatabase>.Exists && Singleton<EnemiesDatabase>.Instance[helperSchema.monsterEnemyId] != null)
 				{
-					EnemySchema es = Singleton<EnemiesDatabase>.Instance[hs.monsterEnemyId];
-					string mName = StringUtils.GetStringFromStringRef(hs.displayName);
+					EnemySchema es = Singleton<EnemiesDatabase>.Instance[helperSchema.monsterEnemyId];
+					string mName = StringUtils.GetStringFromStringRef(helperSchema.displayName);
 					if (string.IsNullOrEmpty(mName)) mName = es.id;
 					int dmg = Mathf.Max(es.meleeDamage, es.bowDamage);
-					mCommonInfoText.Text = mName + "  |  HP: " + es.health + "  |  DMG: " + dmg + "  |  Triệu hồi: " + (int)hs.resourcesCost;
+					mCommonInfoText.Text = mName + "  |  HP: " + es.health + "  |  DMG: " + dmg + "  |  Triệu hồi: " + (int)helperSchema.resourcesCost;
 				}
 				else
 				{
-					mCommonInfoText.Text = StringUtils.GetStringFromStringRef(hs.desc);
+					string text = StringUtils.GetStringFromStringRef(helperSchema.desc);
+					if (helperSchema.HasUnlockedVisualForms())
+					{
+						text = text + "\n\nFORM " + (helperSchema.GetResolvedVisualFormIndex() + 1) + "/" + helperSchema.GetUnlockedVisualFormCount() + "\nTap this ally in the list again to switch unlocked form.";
+					}
+					mCommonInfoText.Text = text;
 				}
 			}
 			else if (value is AbilitySchema)
@@ -110,16 +121,34 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 			{
 				mCommonInfoText.Text = StringUtils.GetStringFromStringRef(((CharmSchema)value).storeDesc);
 			}
+			else if (value is MultiplayerGateChoice)
+			{
+				mCommonInfoText.Text = string.Empty;
+			}
 			else if (value is HeroSchema)
 			{
 				HeroSchema heroSchema = (HeroSchema)value;
-				mCommonInfoText.Text = StringUtils.GetStringFromStringRef(heroSchema.displayName) + ": " + StringUtils.GetStringFromStringRef(heroSchema.desc);
+				mCommonInfoText.Text = BuildHeroInfoText(heroSchema);
 			}
 			else
 			{
 				mCommonInfoText.Text = "** ERROR **";
 			}
 		}
+	}
+
+	private string BuildHeroInfoText(HeroSchema heroSchema)
+	{
+		if (heroSchema == null)
+		{
+			return string.Empty;
+		}
+		string text = StringUtils.GetStringFromStringRef(heroSchema.displayName) + ": " + StringUtils.GetStringFromStringRef(heroSchema.desc);
+		if (Singleton<Profile>.Exists && Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Armor") > 0)
+		{
+			text = text + "\n\nARMOR LOOK: " + (Singleton<Profile>.Instance.GetHeroUseOriginalArmorMaterial(heroSchema.id) ? "ORIGINAL" : "GOLD") + "\nTap this selected hero again to switch armor looks.";
+		}
+		return text;
 	}
 
 	public override void Awake()
@@ -138,7 +167,7 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		mCommonInfoText = base.gameObject.FindChildComponent<GluiText>("Text_Info");
 		if (!Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive() && !Singleton<Profile>.Instance.ChangingDefenseLoadout)
 		{
-			if (Singleton<Profile>.Instance.inDailyChallenge)
+			if (Singleton<Profile>.Instance.inDailyChallenge || (Singleton<Profile>.Instance.readyToStartBonusWave && !Singleton<Profile>.Instance.bonusWaveChoiceUnlocked))
 			{
 				mPagesInfo.Add(new PageInfo(DailyChallengeWavePanel, (GameObject ui) => new EquipPageWaves(ui), false));
 			}
@@ -150,7 +179,11 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		mPagesInfo.Add(new PageInfo(HeroPanel, (GameObject ui) => new EquipPageHeroes(ui), false));
 		mPagesInfo.Add(new PageInfo(HelperPanel, (GameObject ui) => new EquipPageAllies(ui), false));
 		mPagesInfo.Add(new PageInfo(AbilityPanel, (GameObject ui) => new EquipPageAbilities(ui), false));
-		if (!Singleton<Profile>.Instance.ChangingDefenseLoadout)
+		if (Singleton<Profile>.Instance.ChangingDefenseLoadout)
+		{
+			mPagesInfo.Add(new PageInfo(CharmPanel, (GameObject ui) => new EquipPageGates(ui), false));
+		}
+		else
 		{
 			mPagesInfo.Add(new PageInfo(CharmPanel, (GameObject ui) => new EquipPageCharms(ui), false));
 			SetupEnemiesShowCase();
@@ -163,7 +196,8 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		if (DefenseModeDeactivateObject != null)
 		{
 			GameObject[] defenseModeDeactivateObject = DefenseModeDeactivateObject;
-			foreach (GameObject gameObject in defenseModeDeactivateObject)
+			GameObject[] array = defenseModeDeactivateObject;
+			foreach (GameObject gameObject in array)
 			{
 				if ((bool)gameObject)
 				{
@@ -231,6 +265,9 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		case "HIDE_ENEMY_INFO":
 			ShowEnemyInfo(false);
 			return true;
+		case "EQUIPMENU_SHOW_ENEMY_TAP_TUTORIAL":
+			TryShowEnemyTapTutorial();
+			return true;
 		default:
 			return OnUIEvent(action);
 		}
@@ -245,6 +282,7 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		}
 		else if (Singleton<Profile>.Instance.inMultiplayerWave || Singleton<Profile>.Instance.ChangingDefenseLoadout)
 		{
+			SaveDefenseLoadoutOnExit();
 			ClearPage();
 			GluiActionSender.SendGluiAction("ALERT_MULTIPLAYER_LOGIN", base.gameObject, null);
 		}
@@ -266,7 +304,7 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 			TransitionToPage(mActivePageIndex + 1);
 			return;
 		}
-		if (Singleton<Profile>.Instance.MultiplayerData.Account != null && Singleton<Profile>.Instance.MultiplayerData.Account.Status == GripAccount.LoginStatus.Complete)
+		if (Singleton<Profile>.Instance.MultiplayerData.IsLoggedIn)
 		{
 			Singleton<Profile>.Instance.MultiplayerData.UpdateLoadout();
 		}
@@ -282,11 +320,30 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 			{
 				Singleton<Profile>.Instance.MultiplayerData.StartMultiplayerGameSession();
 			}
+			if (Singleton<Profile>.Instance.readyToStartBonusWave)
+			{
+				WaveManager.LoadSceneForWave();
+				Singleton<Profile>.Instance.Save();
+				return;
+			}
 			WaveSchema waveData = WeakGlobalInstance<WaveManager>.Instance.GetWaveData();
 			string scene = waveData.scene;
 			LoadingScreen.LoadLevel(scene);
 		}
 		Singleton<Profile>.Instance.Save();
+	}
+
+	private void SaveDefenseLoadoutOnExit()
+	{
+		if (Singleton<Profile>.Instance.ChangingDefenseLoadout)
+		{
+			if (Singleton<Profile>.Instance.MultiplayerData.IsLoggedIn)
+			{
+				Singleton<Profile>.Instance.MultiplayerData.UpdateLoadout();
+			}
+			Singleton<Profile>.Instance.HasSetupDefenses = true;
+			Singleton<Profile>.Instance.Save();
+		}
 	}
 
 	private void GoStore()
@@ -324,10 +381,6 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		{
 			return;
 		}
-		if (pageIndex != 0)
-		{
-			CustomWaveMenuOverlay.Close();
-		}
 		bool flag = pageIndex > mActivePageIndex;
 		if (mActivePageUI != null)
 		{
@@ -335,11 +388,12 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		}
 		commonInfoDisplay = null;
 		mActivePageIndex = pageIndex;
-		mActivePageUI = Object.Instantiate(mPagesInfo[mActivePageIndex].uiPrefab) as GameObject;
+		mActivePageUI = Object.Instantiate(mPagesInfo[mActivePageIndex].uiPrefab);
 		mActivePageUI.transform.position = new Vector3(0f, 0f, 0f);
 		mActivePageUI.transform.localPosition = new Vector3(0f, 0f, 0f);
 		mActivePageUI.transform.parent = base.transform;
 		mActivePageComponent = mPagesInfo[mActivePageIndex].componentCreator(mActivePageUI);
+		ApplyZombieEquipPageTheme();
 		mComponents.Add(mActivePageComponent);
 		AnimateTransition(mActivePageUI, true, flag);
 		UpdateNextButton();
@@ -355,10 +409,7 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 				ApplicationUtilities.MakePlayHavenContentRequest("consumable_tea_0");
 			}
 		}
-		if (mPagesInfo[mActivePageIndex].uiPrefab == WavePanel)
-		{
-			SingletonMonoBehaviour<TutorialMain>.Instance.TutorialStartIfNeeded("Tutorial_TapEnemy");
-		}
+		ScheduleEnemyTapTutorial();
 	}
 
 	private void UpdateNextButton()
@@ -384,6 +435,24 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		}
 	}
 
+	private void ApplyZombieEquipPageTheme()
+	{
+		if (ModeAvailabilityRules.IsZombieSinglePlayerContext() && !(mActivePageUI == null) && ShouldUseZombieEquipTitleTheme())
+		{
+			GluiText gluiText = mActivePageUI.FindChildComponent<GluiText>("Text_Title");
+			if (gluiText != null)
+			{
+				gluiText.Color = kZombieEquipSelectRoyalBlue;
+			}
+		}
+	}
+
+	private bool ShouldUseZombieEquipTitleTheme()
+	{
+		GameObject uiPrefab = mPagesInfo[mActivePageIndex].uiPrefab;
+		return uiPrefab == WavePanel || uiPrefab == HeroPanel || uiPrefab == HelperPanel || uiPrefab == AbilityPanel || uiPrefab == CharmPanel;
+	}
+
 	private void Save()
 	{
 		if (mActivePageComponent != null)
@@ -397,6 +466,43 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		Transform centerPos = base.gameObject.FindChild("Locator_Enemies_Middle").transform;
 		mEnemiesShowCase = new EnemiesShowCase(centerPos, base.gameObject.FindChild("BG_Dimmer_Enemies"), Singleton<Profile>.Instance.waveTypeToPlay, Singleton<Profile>.Instance.waveToPlay);
 		mEnemiesShowCase.onCharacterTouched = OnCharacterTouched;
+	}
+
+	private bool ShouldShowEnemyTapTutorial()
+	{
+		if (!SingletonMonoBehaviour<TutorialMain>.Exists)
+		{
+			return false;
+		}
+		if (Singleton<Profile>.Instance.inDailyChallenge || Singleton<Profile>.Instance.waveTypeToPlay != WaveManager.WaveType.Wave_SinglePlayer)
+		{
+			return false;
+		}
+		if (Singleton<Profile>.Instance.waveToPlay != 2)
+		{
+			return false;
+		}
+		return SingletonMonoBehaviour<TutorialMain>.Instance.IsTutorialNeeded("Tutorial_TapEnemy");
+	}
+
+	private void ScheduleEnemyTapTutorial()
+	{
+		if (mActivePageIndex >= 0 && mActivePageIndex < mPagesInfo.Count && !(mPagesInfo[mActivePageIndex].uiPrefab != WavePanel) && ShouldShowEnemyTapTutorial())
+		{
+			GluiDelayedAction.Create("EQUIPMENU_SHOW_ENEMY_TAP_TUTORIAL", 0.35f, base.gameObject, false);
+		}
+	}
+
+	private void TryShowEnemyTapTutorial()
+	{
+		if (mPagesInfo != null && mActivePageIndex >= 0 && mActivePageIndex < mPagesInfo.Count && !(mPagesInfo[mActivePageIndex].uiPrefab != WavePanel) && mPagesInfo[mActivePageIndex].allowEnemyInfo && (!(mEnemyInfoPanel != null) || !mEnemyInfoPanel.activeSelf))
+		{
+			string currentTutorial_Key = SingletonMonoBehaviour<TutorialMain>.Instance.GetCurrentTutorial_Key();
+			if (string.IsNullOrEmpty(currentTutorial_Key) && ShouldShowEnemyTapTutorial())
+			{
+				SingletonMonoBehaviour<TutorialMain>.Instance.TutorialStartIfNeeded("Tutorial_TapEnemy");
+			}
+		}
 	}
 
 	private void AnimateTransition(GameObject target, bool entering, bool forward)
@@ -451,7 +557,7 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		{
 			if (mEnemyInfoPanel == null)
 			{
-				mEnemyInfoPanel = Object.Instantiate(Resources.Load("UI/Prefabs/SelectSuite/PopUp_EnemyInfo") as GameObject) as GameObject;
+				mEnemyInfoPanel = Object.Instantiate(Resources.Load("UI/Prefabs/SelectSuite/PopUp_EnemyInfo") as GameObject);
 				mEnemyInfoPanel.transform.parent = base.gameObject.transform;
 				mEnemyInfoPanel.transform.localPosition = Vector3.zero;
 			}

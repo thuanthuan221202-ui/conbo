@@ -111,7 +111,7 @@ public class HeroSchema
 	{
 		get
 		{
-			return !Purchased || Singleton<Profile>.Instance.highestUnlockedWave < waveToUnlock;
+			return !Purchased || Singleton<Profile>.Instance.GetStoreUnlockProgressHighestWaveForHero(id) < waveToUnlock;
 		}
 	}
 
@@ -126,6 +126,108 @@ public class HeroSchema
 	public string IconPath { get; private set; }
 
 	public HeroStarsSchema HeroStarsSchema { get; set; }
+
+	public string GetDisplayIconPath()
+	{
+		if (ShouldUseGoldArmorLookIcon())
+		{
+			return GetGoldIconPath();
+		}
+		return GetOriginalIconPath();
+	}
+
+	public Texture2D GetDisplayIcon()
+	{
+		string displayIconPath = GetDisplayIconPath();
+		Texture2D texture2D = LoadIconTexture(displayIconPath);
+		if (texture2D != null)
+		{
+			return texture2D;
+		}
+		string originalIconPath = GetOriginalIconPath();
+		if (!string.Equals(displayIconPath, originalIconPath))
+		{
+			texture2D = LoadIconTexture(originalIconPath);
+			if (texture2D != null)
+			{
+				return texture2D;
+			}
+		}
+		return icon;
+	}
+
+	public string GetOriginalIconPath()
+	{
+		return GetHeroIconBasePath();
+	}
+
+	public Texture2D GetOriginalIcon()
+	{
+		Texture2D texture2D = LoadIconTexture(GetOriginalIconPath());
+		return (!(texture2D != null)) ? icon : texture2D;
+	}
+
+	public string GetGoldIconPath()
+	{
+		string heroIconBasePath = GetHeroIconBasePath();
+		if (!string.IsNullOrEmpty(heroIconBasePath))
+		{
+			return heroIconBasePath + "_Gold";
+		}
+		return heroIconBasePath;
+	}
+
+	public Texture2D GetGoldIcon()
+	{
+		Texture2D texture2D = LoadIconTexture(GetGoldIconPath());
+		if (texture2D != null)
+		{
+			return texture2D;
+		}
+		texture2D = LoadIconTexture(GetOriginalIconPath());
+		return (!(texture2D != null)) ? icon : texture2D;
+	}
+
+	private Texture2D LoadIconTexture(string iconPath)
+	{
+		if (string.IsNullOrEmpty(iconPath))
+		{
+			return null;
+		}
+		SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource(iconPath, 1);
+		if (cachedResource != null)
+		{
+			return cachedResource.Resource as Texture2D;
+		}
+		return null;
+	}
+
+	private string GetHeroIconBasePath()
+	{
+		switch (ModeAvailabilityRules.GetSharedHeroResourceId(id))
+		{
+		case "HeroBalanced":
+			return "UI/Textures/DynamicIcons/Upgrades/Samurai_Hero";
+		case "HeroAttack":
+			return "UI/Textures/DynamicIcons/Upgrades/Kunoichi_Hero";
+		case "HeroDefense":
+			return "UI/Textures/DynamicIcons/Upgrades/Ronin_Hero";
+		case "HeroAbility":
+		case "HeroAbilities":
+			return "UI/Textures/DynamicIcons/Upgrades/Sorceress_Hero";
+		case "HeroLeadership":
+			return "UI/Textures/DynamicIcons/Upgrades/Daimyo_Hero";
+		case "ZombieHero":
+			return "UI/Textures/DynamicIcons/Upgrades/Ally_Zombie_Hero";
+		default:
+			return IconPath;
+		}
+	}
+
+	private bool ShouldUseGoldArmorLookIcon()
+	{
+		return !string.IsNullOrEmpty(id) && Singleton<Profile>.Exists && Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Armor") > 0 && !Singleton<Profile>.Instance.GetHeroUseOriginalArmorMaterial(id);
+	}
 
 	public HeroLevelSchema GetLevel(int level)
 	{
@@ -209,7 +311,8 @@ public class HeroSchema
 		{
 			ArmorLevels = armorLevels.InitializeRecords<ArmorLevelSchema>();
 			ArmorLevelSchema[] array2 = ArmorLevels;
-			foreach (ArmorLevelSchema armorLevelSchema in array2)
+			ArmorLevelSchema[] array3 = array2;
+			foreach (ArmorLevelSchema armorLevelSchema in array3)
 			{
 				armorLevelSchema.Initialize(armorLevels.RecordTable);
 			}
@@ -272,7 +375,8 @@ public class HeroSchema
 		if (ArmorLevels != null)
 		{
 			ArmorLevelSchema[] array = ArmorLevels;
-			foreach (ArmorLevelSchema armorLevelSchema in array)
+			ArmorLevelSchema[] array2 = array;
+			foreach (ArmorLevelSchema armorLevelSchema in array2)
 			{
 				string tableRecordKey = DataBundleRuntime.TableRecordKey(armorLevels.RecordTable, armorLevelSchema.level.ToString());
 				ResourceCache.UnloadCachedResources(armorLevelSchema, tableRecordKey);

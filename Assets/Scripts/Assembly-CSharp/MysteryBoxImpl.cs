@@ -45,11 +45,17 @@ public class MysteryBoxImpl : MonoBehaviour, IGluiActionHandler
 
 	public static string BoxID;
 
+	private const string kDefaultBoxID = "MysteryBox";
+
+	private const string kDefaultPresentTexturePath = "UI/Textures/DynamicIcons/Consumables/Consume_MysteryBox";
+
 	public Cost cost;
 
 	public static Cost MysteryBoxCost;
 
 	private static Texture2D smPresentOverrideTexture;
+
+	private static Texture2D smDefaultPresentTexture;
 
 	private GluiElement_ResultsLoot mContentDisplay;
 
@@ -75,16 +81,44 @@ public class MysteryBoxImpl : MonoBehaviour, IGluiActionHandler
 
 	private int mLastSpinIndex = -1;
 
+	public static string NormalBoxIDForCurrentMode
+	{
+		get
+		{
+			return "MysteryBox";
+		}
+	}
+
+	public static string ResolveBoxIDForCurrentMode(string boxID)
+	{
+		if (string.IsNullOrEmpty(boxID))
+		{
+			return NormalBoxIDForCurrentMode;
+		}
+		return boxID;
+	}
+
+	private static bool IsNormalBoxID(string boxID)
+	{
+		return string.Compare(ResolveBoxIDForCurrentMode(boxID), NormalBoxIDForCurrentMode, true) == 0;
+	}
+
 	private void Awake()
 	{
 		cost = MysteryBoxCost;
 		MysteryBoxCost = new Cost(0, Cost.Currency.Soft, 0f);
 	}
 
+	private void OnEnable()
+	{
+		ApplyPresentTexture();
+	}
+
 	private void Start()
 	{
-		mTotalUnlockedGoldenHelpers = Singleton<HelpersDatabase>.Instance.GetTotalGoldenHelperUnlocks();
-		mGoldenHelperID = Singleton<HelpersDatabase>.Instance.GetRandomAvailableGoldenHelper();
+		BoxID = ResolveBoxIDForCurrentMode(BoxID);
+		mTotalUnlockedGoldenHelpers = Singleton<HelpersDatabase>.Instance.GetTotalGoldenHelperUnlocksAnyMode();
+		mGoldenHelperID = Singleton<HelpersDatabase>.Instance.GetRandomAvailableGoldenHelperAnyMode();
 		mOddsTable = GetRandomTable();
 		mPrize = RandomizeContent();
 		Dictionary<string, object> dictionary = new Dictionary<string, object>();
@@ -93,10 +127,6 @@ public class MysteryBoxImpl : MonoBehaviour, IGluiActionHandler
 		dictionary["WaveNumber"] = Singleton<Profile>.Instance.wave_SinglePlayerGame;
 		dictionary["MPWavesWon"] = Singleton<Profile>.Instance.mpWavesWon;
 		Singleton<Analytics>.Instance.LogEvent("MysteryBox", dictionary);
-		if (string.IsNullOrEmpty(BoxID))
-		{
-			BoxID = "MysteryBox";
-		}
 		Singleton<Analytics>.Instance.KontagentEvent(mPrize.id, "MysteryBox", BoxID, Singleton<Profile>.Instance.wave_SinglePlayerGame, mPrize.num, Analytics.KParam("PlayerLevel", Singleton<Profile>.Instance.playerLevel.ToString()), Analytics.KParam("MPWavesWon", Singleton<Profile>.Instance.mpWavesWon.ToString()));
 		if (closeButton != null)
 		{
@@ -116,9 +146,18 @@ public class MysteryBoxImpl : MonoBehaviour, IGluiActionHandler
 		{
 			tutorialText.gameObject.SetActive(false);
 		}
-		if (smPresentOverrideTexture != null && presentIcon != null)
+		ApplyPresentTexture();
+	}
+
+	private void ApplyPresentTexture()
+	{
+		if (presentIcon != null)
 		{
-			presentIcon.Texture = smPresentOverrideTexture;
+			Texture2D presentTexture = GetPresentTexture();
+			if (presentTexture != null)
+			{
+				presentIcon.Texture = presentTexture;
+			}
 		}
 	}
 
@@ -158,12 +197,12 @@ public class MysteryBoxImpl : MonoBehaviour, IGluiActionHandler
 			return true;
 		case "FACEBOOK_SHARE_PRIZE":
 		{
-			HelperSchema helperSchema = Singleton<HelpersDatabase>.Instance[mPrize.id];
+			HelperSchema anyMode = Singleton<HelpersDatabase>.Instance.GetAnyMode(mPrize.id);
 			string empty = string.Empty;
 			string description = string.Empty;
-			if (helperSchema != null)
+			if (anyMode != null)
 			{
-				empty = StringUtils.GetStringFromStringRef("LocalizedText", helperSchema.displayName);
+				empty = StringUtils.GetStringFromStringRef("LocalizedText", anyMode.displayName);
 				description = string.Format(StringUtils.GetStringFromStringRef("LocalizedStrings", "FacebookMysteryBoxGoldenMessage"), empty);
 			}
 			SingletonSpawningMonoBehaviour<ApplicationUtilities>.Instance.AndroidFacebookFeed(StringUtils.GetStringFromStringRef("LocalizedStrings", "FacebookMysteryBoxTitle"), description, FacebookButton.gameObject, string.Empty, string.Empty);
@@ -190,6 +229,27 @@ public class MysteryBoxImpl : MonoBehaviour, IGluiActionHandler
 	public static Texture2D GetOverrideTexture()
 	{
 		return smPresentOverrideTexture;
+	}
+
+	public static Texture2D GetPresentTexture()
+	{
+		if (IsNormalBoxID(BoxID))
+		{
+			smPresentOverrideTexture = null;
+		}
+		if (smPresentOverrideTexture != null)
+		{
+			return smPresentOverrideTexture;
+		}
+		if (smDefaultPresentTexture == null)
+		{
+			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource("UI/Textures/DynamicIcons/Consumables/Consume_MysteryBox", 1);
+			if (cachedResource != null)
+			{
+				smDefaultPresentTexture = cachedResource.Resource as Texture2D;
+			}
+		}
+		return smDefaultPresentTexture;
 	}
 
 	private void OnGiftTouched(bool playPopSound = true)
@@ -243,7 +303,7 @@ public class MysteryBoxImpl : MonoBehaviour, IGluiActionHandler
 		}
 		if (mPrize.id == "dealpack")
 		{
-			StoreAvailability.CashInDealPackFromString(mPrize.packId, 1);
+			StoreAvailability.CashInDealPackFromString(mPrize.packId, GetDealPackCashInQuantity(mPrize));
 		}
 		else
 		{
@@ -259,6 +319,43 @@ public class MysteryBoxImpl : MonoBehaviour, IGluiActionHandler
 				FacebookButton.gameObject.SetActive(true);
 			}
 		}
+	}
+
+	private int GetDealPackCashInQuantity(PlayStatistics.Data.LootEntry prize)
+	{
+		if (prize == null || prize.num <= 1 || DealPackHasEmbeddedQuantity(prize.packId))
+		{
+			return 1;
+		}
+		return prize.num;
+	}
+
+	private bool DealPackHasEmbeddedQuantity(string packId)
+	{
+		if (string.IsNullOrEmpty(packId))
+		{
+			return false;
+		}
+		DataBundleRecordKey dataBundleRecordKey = new DataBundleRecordKey("DealPacks", packId);
+		DealPackSchema dealPackSchema = DataBundleRuntime.Instance.InitializeRecord<DealPackSchema>(dataBundleRecordKey);
+		if (dealPackSchema == null || string.IsNullOrEmpty(dealPackSchema.items))
+		{
+			return false;
+		}
+		string[] array = dealPackSchema.items.Split(',');
+		string[] array2 = array;
+		string[] array3 = array2;
+		foreach (string text in array3)
+		{
+			string text2 = text.Trim();
+			int num = text2.LastIndexOf('.');
+			int result;
+			if (num >= 0 && int.TryParse(text2.Substring(num + 1), out result) && result > 1)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void PlayPopSound()
@@ -306,27 +403,52 @@ public class MysteryBoxImpl : MonoBehaviour, IGluiActionHandler
 		ShowSpinningRandomContent();
 	}
 
+	private bool IsSameOddsPrize(OddsEntry a, OddsEntry b)
+	{
+		if (a == null || b == null)
+		{
+			return false;
+		}
+		if (string.Compare(a.id, b.id, StringComparison.OrdinalIgnoreCase) != 0)
+		{
+			return false;
+		}
+		if (string.Compare(a.packId, b.packId, StringComparison.OrdinalIgnoreCase) != 0)
+		{
+			return false;
+		}
+		if (a.num != b.num)
+		{
+			return false;
+		}
+		return true;
+	}
+
 	private PlayStatistics.Data.LootEntry GetSpinningRandomContent()
 	{
 		int num = -1;
 		string text = null;
+		if (IsNormalBoxID(BoxID) && smPresentOverrideTexture != null)
+		{
+			smPresentOverrideTexture = null;
+		}
 		if (smPresentOverrideTexture == null && mLastSpinIndex != mGoldenHelperIndex && UnityEngine.Random.Range(0, 100) < 25)
 		{
 			num = mGoldenHelperIndex;
-			text = Singleton<HelpersDatabase>.Instance.GetRandomAvailableGoldenHelper();
+			text = Singleton<HelpersDatabase>.Instance.GetRandomAvailableGoldenHelperAnyMode();
 		}
 		if (string.IsNullOrEmpty(text))
 		{
 			bool flag;
 			do
 			{
-				num = UnityEngine.Random.Range(0, mOddsTable.Count - 1);
+				num = UnityEngine.Random.Range(0, mOddsTable.Count);
 				flag = true;
-				if (string.Compare(mOddsTable[num].id, mOddsTable[mPrizeIndex].id, StringComparison.OrdinalIgnoreCase) == 0)
+				if (IsSameOddsPrize(mOddsTable[num], mOddsTable[mPrizeIndex]))
 				{
 					flag = false;
 				}
-				else if (mLastSpinIndex >= 0 && string.Compare(mOddsTable[num].id, mOddsTable[mLastSpinIndex].id, StringComparison.OrdinalIgnoreCase) == 0)
+				else if (mLastSpinIndex >= 0 && IsSameOddsPrize(mOddsTable[num], mOddsTable[mLastSpinIndex]))
 				{
 					flag = false;
 				}
@@ -360,19 +482,16 @@ public class MysteryBoxImpl : MonoBehaviour, IGluiActionHandler
 	{
 		if (!Singleton<Profile>.Instance.GetMysteryBoxPurchased() && (!WeakGlobalInstance<MultipleMysteryBoxContents>.Exists || !WeakGlobalInstance<MultipleMysteryBoxContents>.Instance.initialReviveGiven))
 		{
-			if (string.IsNullOrEmpty(BoxID))
-			{
-				BoxID = "MysteryBox";
-			}
+			BoxID = ResolveBoxIDForCurrentMode(BoxID);
 			TextDBSchema[] data = DataBundleUtils.InitializeRecords<TextDBSchema>(BoxID);
-			string @string = data.GetString("firstTime");
-			if (!string.IsNullOrEmpty(@string))
+			string text = data.GetString("firstTime");
+			if (!string.IsNullOrEmpty(text))
 			{
 				if (WeakGlobalInstance<MultipleMysteryBoxContents>.Exists)
 				{
 					WeakGlobalInstance<MultipleMysteryBoxContents>.Instance.initialReviveGiven = true;
 				}
-				OddsEntry oddsEntry = ParseOddsEntry(@string, string.Empty);
+				OddsEntry oddsEntry = ParseOddsEntry(text, string.Empty);
 				mPrizeIndex = mOddsTable.Count;
 				mOddsTable.Add(oddsEntry);
 				PlayStatistics.Data.LootEntry lootEntry = new PlayStatistics.Data.LootEntry();
@@ -456,14 +575,10 @@ public class MysteryBoxImpl : MonoBehaviour, IGluiActionHandler
 	private List<OddsEntry> GetRandomTable()
 	{
 		List<OddsEntry> list = new List<OddsEntry>();
-		string text = BoxID;
-		if (string.IsNullOrEmpty(text))
-		{
-			text = "MysteryBox";
-		}
-		TextDBSchema[] array = DataBundleUtils.InitializeRecords<TextDBSchema>(text);
+		TextDBSchema[] array = DataBundleUtils.InitializeRecords<TextDBSchema>(BoxID = ResolveBoxIDForCurrentMode(BoxID));
 		TextDBSchema[] array2 = array;
-		foreach (TextDBSchema textDBSchema in array2)
+		TextDBSchema[] array3 = array2;
+		foreach (TextDBSchema textDBSchema in array3)
 		{
 			OddsEntry oddsEntry = ParseOddsEntry(textDBSchema.key, textDBSchema.value);
 			if (oddsEntry != null)

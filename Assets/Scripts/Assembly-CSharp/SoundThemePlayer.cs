@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 [AddComponentMenu("Audio/Sound Theme Player")]
 public class SoundThemePlayer : MonoBehaviour
 {
 	public static GameObjectPool pool = new GameObjectPool();
+
+	private static Dictionary<string, int> sPendingAutoPlaySuppressions = new Dictionary<string, int>();
 
 	public SoundTheme baseTheme;
 
@@ -22,6 +25,48 @@ public class SoundThemePlayer : MonoBehaviour
 
 	private SoundThemeCustomEffect mCurrentVoiceClip;
 
+	private bool mSuppressNextAutoPlay;
+
+	public static void SuppressAutoPlayOnNextAcquire(string prefabName)
+	{
+		if (!string.IsNullOrEmpty(prefabName))
+		{
+			int value;
+			if (!sPendingAutoPlaySuppressions.TryGetValue(prefabName, out value))
+			{
+				value = 0;
+			}
+			sPendingAutoPlaySuppressions[prefabName] = value + 1;
+		}
+	}
+
+	public static void PrepareSuppressedAutoPlay(GameObject gameObject, string prefabName)
+	{
+		int value;
+		if (gameObject == null || string.IsNullOrEmpty(prefabName) || !sPendingAutoPlaySuppressions.TryGetValue(prefabName, out value) || value <= 0)
+		{
+			return;
+		}
+		if (value == 1)
+		{
+			sPendingAutoPlaySuppressions.Remove(prefabName);
+		}
+		else
+		{
+			sPendingAutoPlaySuppressions[prefabName] = value - 1;
+		}
+		SoundThemePlayer[] componentsInChildren = gameObject.GetComponentsInChildren<SoundThemePlayer>(true);
+		SoundThemePlayer[] array = componentsInChildren;
+		SoundThemePlayer[] array2 = array;
+		foreach (SoundThemePlayer soundThemePlayer in array2)
+		{
+			if (soundThemePlayer != null)
+			{
+				soundThemePlayer.mSuppressNextAutoPlay = true;
+			}
+		}
+	}
+
 	private void Awake()
 	{
 		if (events != null && events.Length > 0)
@@ -32,7 +77,11 @@ public class SoundThemePlayer : MonoBehaviour
 
 	private void Start()
 	{
-		if (!string.IsNullOrEmpty(autoPlayEvent))
+		if (mSuppressNextAutoPlay)
+		{
+			mSuppressNextAutoPlay = false;
+		}
+		else if (!string.IsNullOrEmpty(autoPlayEvent))
 		{
 			PlaySoundEvent(autoPlayEvent);
 		}
@@ -108,11 +157,11 @@ public class SoundThemePlayer : MonoBehaviour
 					soundThemeCustomEffect3 = SoundThemeManager.Instance.globalDefaultCustomEffect;
 				}
 				GameObject gameObject;
-				AudioSource audioSource;
+				AudioSource component;
 				if (soundThemeCustomEffect3 != null)
 				{
 					gameObject = pool.Acquire(soundThemeCustomEffect3.gameObject);
-					audioSource = gameObject.GetComponent<AudioSource>();
+					component = gameObject.GetComponent<AudioSource>();
 					gameObject.GetComponent<AudioSource>().clip = audioClip;
 					soundThemeCustomEffect3 = gameObject.GetComponent<SoundThemeCustomEffect>();
 				}
@@ -123,13 +172,13 @@ public class SoundThemePlayer : MonoBehaviour
 						typeof(AudioSource),
 						typeof(SoundThemeCustomEffect)
 					});
-					audioSource = gameObject.GetComponent<AudioSource>();
+					component = gameObject.GetComponent<AudioSource>();
 					soundThemeCustomEffect3 = gameObject.GetComponent<SoundThemeCustomEffect>();
-					audioSource.clip = audioClip;
+					component.clip = audioClip;
 					if (defaultMaxDistance > 0f && defaultMaxDistance > defaultMinDistance)
 					{
-						audioSource.minDistance = defaultMinDistance;
-						audioSource.maxDistance = defaultMaxDistance;
+						component.minDistance = defaultMinDistance;
+						component.maxDistance = defaultMaxDistance;
 					}
 				}
 				if (soundEvent.loop)
@@ -151,7 +200,7 @@ public class SoundThemePlayer : MonoBehaviour
 					mCurrentVoiceClip = soundThemeCustomEffect3;
 				}
 				soundThemeCustomEffect3.BeginPlayback(soundEvent);
-				return audioSource;
+				return component;
 			}
 		}
 		return null;
@@ -206,7 +255,8 @@ public class SoundThemePlayer : MonoBehaviour
 	{
 		SoundThemeCustomEffect[] componentsInChildren = GetComponentsInChildren<SoundThemeCustomEffect>();
 		SoundThemeCustomEffect[] array = componentsInChildren;
-		foreach (SoundThemeCustomEffect soundThemeCustomEffect in array)
+		SoundThemeCustomEffect[] array2 = array;
+		foreach (SoundThemeCustomEffect soundThemeCustomEffect in array2)
 		{
 			if (!(soundThemeCustomEffect.gameObject == base.gameObject) && soundThemeCustomEffect.sfxEvent != null && soundThemeCustomEffect.sfxEvent.name == theName && soundThemeCustomEffect.GetComponent<AudioSource>().isPlaying)
 			{
@@ -229,11 +279,11 @@ public class SoundThemePlayer : MonoBehaviour
 			{
 				soundThemeCustomEffect = SoundThemeManager.Instance.globalDefaultCustomEffect;
 			}
-			GameObject gameObject = ((!(soundThemeCustomEffect != null)) ? pool.Acquire("SoundThemeCustomEffect", new Type[2]
+			GameObject gameObject = ((soundThemeCustomEffect != null) ? pool.Acquire(soundThemeCustomEffect.gameObject) : pool.Acquire("SoundThemeCustomEffect", new Type[2]
 			{
 				typeof(AudioSource),
 				typeof(SoundThemeCustomEffect)
-			}) : pool.Acquire(soundThemeCustomEffect.gameObject));
+			}));
 			soundThemeCustomEffect = gameObject.GetComponent<SoundThemeCustomEffect>();
 			gameObject.GetComponent<AudioSource>().clip = aClip;
 			gameObject.transform.position = position;

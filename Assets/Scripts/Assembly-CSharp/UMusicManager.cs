@@ -77,6 +77,35 @@ public class UMusicManager : SingletonSpawningMonoBehaviour<UMusicManager>
 
 	public void PlayByKey(DataBundleRecordKey musicEventKey, OnMusicEventDoneCallback onDoneCallback = null)
 	{
+		PlayByKey(musicEventKey, onDoneCallback, true);
+	}
+
+	public void PlayByKeyWithoutResumingMusic(DataBundleRecordKey musicEventKey)
+	{
+		PlayByKey(musicEventKey, null, false);
+	}
+
+	public void ResumeMusicAfterActiveStinger()
+	{
+		StartCoroutine(ResumeMusicAfterActiveStingerCoroutine());
+	}
+
+	private IEnumerator ResumeMusicAfterActiveStingerCoroutine()
+	{
+		while (!activeMusic[1].IsIdle || activeMusic[1].IsPlaying)
+		{
+			yield return new WaitForFixedUpdate();
+		}
+		MusicSource musicSource = activeMusic[0];
+		if ((bool)musicSource && musicSource.IsPaused)
+		{
+			musicSource.Resume();
+			StartCoroutine(FadeIn(musicSource, 0.5f));
+		}
+	}
+
+	private void PlayByKey(DataBundleRecordKey musicEventKey, OnMusicEventDoneCallback onDoneCallback, bool resumeMusicAfterStinger)
+	{
 		if (musicEventKey == null || string.IsNullOrEmpty(musicEventKey) || DataBundleRuntime.Instance == null)
 		{
 			return;
@@ -112,28 +141,30 @@ public class UMusicManager : SingletonSpawningMonoBehaviour<UMusicManager>
 		switch (uMusicEventSchema.fadeStyle)
 		{
 		case FadeStyle.FadeOutFadeIn:
-			StartCoroutine(DoFadeOutFadeInTransition(uMusicEventSchema, onDoneCallback));
+			StartCoroutine(DoFadeOutFadeInTransition(uMusicEventSchema, onDoneCallback, resumeMusicAfterStinger));
 			break;
 		case FadeStyle.CrossFade:
-			StartCoroutine(DoCrossFadeTransition(uMusicEventSchema, onDoneCallback));
+			StartCoroutine(DoCrossFadeTransition(uMusicEventSchema, onDoneCallback, resumeMusicAfterStinger));
 			break;
 		case FadeStyle.StingerPlayOverMusic:
 			if (uMusicEventSchema.musicSource == MusicSourceID.Stinger)
 			{
 				MusicSource musicSource = new MusicSource(base.transform);
 				musicSource.BeginPlayback(uMusicEventSchema);
-				StartCoroutine(DestroyWhenDone(musicSource, uMusicEventSchema.fadeOutTimes, uMusicEventSchema.fadeInTimes, onDoneCallback));
+				string musicEventName = activeMusic[0].musicEventName;
+				StartCoroutine(DestroyWhenDone(musicSource, uMusicEventSchema.fadeOutTimes, uMusicEventSchema.fadeInTimes, onDoneCallback, resumeMusicAfterStinger, musicEventName));
 			}
 			break;
 		}
 	}
 
-	private IEnumerator DoFadeOutFadeInTransition(UMusicEventSchema musicEvent, OnMusicEventDoneCallback onDoneCallback)
+	private IEnumerator DoFadeOutFadeInTransition(UMusicEventSchema musicEvent, OnMusicEventDoneCallback onDoneCallback, bool resumeMusicAfterStinger)
 	{
+		string musicEventNameAtStart = activeMusic[0].musicEventName;
 		MusicSource originalSource = activeMusic[(int)musicEvent.musicSource];
 		if (musicEvent.musicSource == MusicSourceID.Stinger)
 		{
-			originalSource = ((!activeMusic[0].IsPlaying) ? null : activeMusic[0]);
+			originalSource = (activeMusic[0].IsPlaying ? activeMusic[0] : null);
 		}
 		if ((bool)originalSource)
 		{
@@ -154,7 +185,7 @@ public class UMusicManager : SingletonSpawningMonoBehaviour<UMusicManager>
 			{
 				originalSource = activeMusic[0];
 			}
-			if ((bool)originalSource)
+			if ((bool)originalSource && (resumeMusicAfterStinger || originalSource.musicEventName != musicEventNameAtStart))
 			{
 				originalSource.Resume();
 				StartCoroutine(FadeIn(originalSource, musicEvent.fadeInTimes));
@@ -166,29 +197,29 @@ public class UMusicManager : SingletonSpawningMonoBehaviour<UMusicManager>
 		}
 	}
 
-	private IEnumerator DoCrossFadeTransition(UMusicEventSchema musicEvent, OnMusicEventDoneCallback onDoneCallback)
+	private IEnumerator DoCrossFadeTransition(UMusicEventSchema musicEvent, OnMusicEventDoneCallback onDoneCallback, bool resumeMusicAfterStinger)
 	{
 		if (musicEvent.musicSource == MusicSourceID.Stinger)
 		{
 			if (activeMusic[0].IsPlaying)
 			{
-				AudioClip musicClip = null;
-				float timeInClip = 0f;
+				AudioClip clip = null;
+				float num = 0f;
 				if ((bool)activeMusic[0].audioSource)
 				{
-					musicClip = activeMusic[0].audioSource.clip;
-					timeInClip = activeMusic[0].audioSource.time + musicEvent.fadeOutTimes;
-					if (timeInClip >= activeMusic[0].clipLength)
+					clip = activeMusic[0].audioSource.clip;
+					num = activeMusic[0].audioSource.time + musicEvent.fadeOutTimes;
+					if (num >= activeMusic[0].clipLength)
 					{
-						timeInClip -= activeMusic[0].clipLength;
+						num -= activeMusic[0].clipLength;
 					}
 				}
 				StartCoroutine(FadeOutAndDestroy(activeMusic[0], musicEvent.fadeOutTimes, null));
 				activeMusic[0] = new MusicSource(base.transform);
-				activeMusic[0].BeginPlayback(musicClip, true);
+				activeMusic[0].BeginPlayback(clip, true);
 				if ((bool)activeMusic[0].audioSource)
 				{
-					activeMusic[0].audioSource.time = timeInClip;
+					activeMusic[0].audioSource.time = num;
 				}
 				activeMusic[0].Pause();
 			}
@@ -199,6 +230,7 @@ public class UMusicManager : SingletonSpawningMonoBehaviour<UMusicManager>
 			activeMusic[(int)musicEvent.musicSource] = new MusicSource(base.transform);
 		}
 		MusicSource newSource = activeMusic[(int)musicEvent.musicSource];
+		string musicEventNameAtStart = activeMusic[0].musicEventName;
 		newSource.BeginPlayback(musicEvent);
 		StartCoroutine(FadeIn(newSource, musicEvent.fadeInTimes));
 		if (musicEvent.musicSource != MusicSourceID.Stinger)
@@ -211,7 +243,7 @@ public class UMusicManager : SingletonSpawningMonoBehaviour<UMusicManager>
 			if (timeLeft <= musicEvent.fadeOutTimes)
 			{
 				StartCoroutine(FadeOutAndStop(newSource, timeLeft, onDoneCallback));
-				if (!activeMusic[0].IsIdle)
+				if (!activeMusic[0].IsIdle && (resumeMusicAfterStinger || activeMusic[0].musicEventName != musicEventNameAtStart))
 				{
 					activeMusic[0].Resume();
 					StartCoroutine(FadeIn(activeMusic[0], musicEvent.fadeInTimes));
@@ -246,7 +278,7 @@ public class UMusicManager : SingletonSpawningMonoBehaviour<UMusicManager>
 		otherSources.Remove(musicSource);
 	}
 
-	private IEnumerator DestroyWhenDone(MusicSource musicSource, float fadeOutTime, float fadeInTime, OnMusicEventDoneCallback onDoneCallback)
+	private IEnumerator DestroyWhenDone(MusicSource musicSource, float fadeOutTime, float fadeInTime, OnMusicEventDoneCallback onDoneCallback, bool resumeMusicAfterStinger, string musicEventNameAtStart)
 	{
 		otherSources.Add(musicSource);
 		yield return StartCoroutine(FadeIn(musicSource, fadeInTime));
@@ -263,6 +295,15 @@ public class UMusicManager : SingletonSpawningMonoBehaviour<UMusicManager>
 		if (onDoneCallback != null)
 		{
 			onDoneCallback(musicSource.musicEventName);
+		}
+		if (!resumeMusicAfterStinger && activeMusic[0].musicEventName == musicEventNameAtStart)
+		{
+			activeMusic[0].Stop();
+		}
+		else if (!resumeMusicAfterStinger && activeMusic[0].IsPaused)
+		{
+			activeMusic[0].Resume();
+			StartCoroutine(FadeIn(activeMusic[0], fadeInTime));
 		}
 		musicSource.Stop();
 		if ((bool)musicSource.audioSource)

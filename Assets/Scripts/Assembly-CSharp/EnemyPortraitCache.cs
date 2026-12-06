@@ -78,16 +78,18 @@ public static class EnemyPortraitCache
 		}
 		if (enemyId.StartsWith("EnemyAlly_") && Singleton<HelpersDatabase>.Exists)
 		{
-			HelperSchema helper = Singleton<HelpersDatabase>.Instance[enemyId.Substring("EnemyAlly_".Length)];
+			string hId = enemyId.Substring("EnemyAlly_".Length);
+			HelperSchema helper = Singleton<HelpersDatabase>.Instance.GetAnyMode(hId);
+			if (helper == null)
+			{
+				helper = Singleton<HelpersDatabase>.Instance[hId];
+			}
 			if (helper != null)
 			{
-				if (helper.HUDIcon != null)
+				Texture2D hTex = helper.HUDIcon != null ? helper.HUDIcon : (helper.championIcon != null ? helper.championIcon : helper.TryGetHUDIcon());
+				if (hTex != null)
 				{
-					return helper.HUDIcon;
-				}
-				if (helper.championIcon != null)
-				{
-					return helper.championIcon;
+					return hTex;
 				}
 			}
 		}
@@ -96,11 +98,132 @@ public static class EnemyPortraitCache
 		{
 			return cached;
 		}
+		Texture2D icon2D = TryGetReal2DIcon(enemyId);
+		if (icon2D != null)
+		{
+			rawPortraits[enemyId] = icon2D;
+			return icon2D;
+		}
 		if (failedIds.Contains(enemyId))
 		{
 			return null;
 		}
 		return RenderPortrait(enemyId);
+	}
+
+	private static Texture2D TryGetReal2DIcon(string enemyId)
+	{
+		if (string.IsNullOrEmpty(enemyId))
+		{
+			return null;
+		}
+		string raw = enemyId;
+		if (raw.StartsWith("EnemyAlly_", StringComparison.OrdinalIgnoreCase))
+		{
+			raw = raw.Substring("EnemyAlly_".Length);
+		}
+		string low = raw.ToLowerInvariant();
+		if (Singleton<HelpersDatabase>.Exists)
+		{
+			string[] candidates = new string[]
+			{
+				raw,
+				low.StartsWith("evil_") ? raw.Substring(5) : null,
+				low.EndsWith("_zm") ? raw.Substring(0, raw.Length - 3) : null,
+				low.StartsWith("zm_") ? raw.Substring(3) : null
+			};
+			for (int i = 0; i < candidates.Length; i++)
+			{
+				if (string.IsNullOrEmpty(candidates[i])) continue;
+				HelperSchema hs = Singleton<HelpersDatabase>.Instance.GetAnyMode(candidates[i]);
+				if (hs != null)
+				{
+					Texture2D tex = hs.HUDIcon != null ? hs.HUDIcon : (hs.championIcon != null ? hs.championIcon : hs.TryGetHUDIcon());
+					if (tex != null) return tex;
+				}
+			}
+		}
+		string iconName = ResolveDynamicAllyIconName(low);
+		if (!string.IsNullOrEmpty(iconName))
+		{
+			Texture2D loaded = Resources.Load<Texture2D>("ui/textures/dynamicicons/allies/" + iconName);
+			if (loaded != null)
+			{
+				return loaded;
+			}
+		}
+		return null;
+	}
+
+	private static string ResolveDynamicAllyIconName(string low)
+	{
+		if (low.Contains("shutendoji") || low.Contains("shuten_doji") || low.Contains("doji_kin")) return "Ally_Doji_Kin";
+		if (low.Contains("doji")) return "Ally_Doji";
+		if (low.Contains("akaname")) return "Ally_Akaname";
+		if (low.Contains("amanojaku")) return "Ally_Amanojaku";
+		if (low.Contains("chochinobake")) return low.Contains("red") ? "Ally_chochinobake_Red" : "Ally_Chochinobake";
+		if (low.Contains("jurogumo")) return "Ally_Jurogumo";
+		if (low.Contains("onibaba")) return "Ally_Onibaba";
+		if (low.Contains("onmoraki")) return "Ally_Onmoraki";
+		if (low.Contains("oni")) return "Ally_Oni";
+		if (low.Contains("tengu")) return "Ally_Tengu";
+		if (low.Contains("shogun")) return "Ally_Shogun";
+		if (low.Contains("komusou")) return "Ally_Komusou";
+		if (low.Contains("necromancer")) return "Ally_Necromancer";
+		if (low.Contains("nio_guardian") || low.Contains("nioguardian")) return "Ally_Nio_guardian";
+		if (low.Contains("nobusuma")) return "Ally_Nobusuma";
+		if (low.Contains("harionago")) return "Ally_Harionago";
+		if (low.Contains("ghost_ronin") || low.Contains("ghostronin")) return "Ally_Ghost_Ronin";
+		if (low.Contains("taiko")) return "Ally_Zombie_Taiko 1";
+		if (low.Contains("wayundo"))
+		{
+			if (low.Contains("metal") || low.Contains("iron")) return "Ally_Wayundo_Metal";
+			if (low.Contains("fire")) return "Ally_Wayundo_Fire";
+			return "Ally_Wayundo";
+		}
+		if (low.Contains("crawling")) return "Ally_Crawling_Torsos_Gold";
+		if (low.Contains("hoping") || low.Contains("hopping"))
+		{
+			if (low.Contains("blue")) return "Ally_Hoping_Blue";
+			if (low.Contains("red")) return "Ally_Hoping_Red";
+			return "Ally_Hoping";
+		}
+		if (low.Contains("zombiehorseman") || low.Contains("zombie_horse")) return "Ally_Zombie_Horse";
+		if (low.Contains("h_zombie_ax") || low.Contains("hzombieax")) return "Ally_H_Zombie_Axe";
+		if (low.Contains("h_zombie_bow") || low.Contains("hzombiearch")) return "Ally_H_Zombie_Bow";
+		if (low.Contains("h_zombie_spear") || low.Contains("hzombiespear")) return "Ally_H_Zombie_Spear";
+		if (low.Contains("h_zombie_warhammer")) return "Ally_H_Zombie_Warhammer";
+		if (low.Contains("heavy_zombie") || low.Contains("heavyzombie") || low.Contains("h_zombie")) return "Ally_H_Zombie_Blue";
+		if (low.Contains("zombie_ax")) return "Ally_Zombie_Axe";
+		if (low.Contains("zombie_bow") || low.Contains("zombiearch")) return "Ally_Zombie_Bow 1";
+		if (low.Contains("zombie_spear") || low.Contains("zombiespear")) return "Ally_Zombie_Spear 1";
+		if (low.Contains("zombie_warhammer")) return "Ally_Zombie_Warhammer";
+		if (low.Contains("zombie")) return "Ally_Zombie";
+		if (low.Contains("farmerbig")) return "Ally_Farmer_ZM";
+		if (low.Contains("stilts")) return "Ally_FarmerOnStilts";
+		if (low.Contains("rocket")) return "Ally_RocketFarmer";
+		if (low.Contains("farmer")) return "Ally_Farmer";
+		if (low.Contains("swordsmith")) return "Ally_Swordsmith";
+		if (low.Contains("takeda")) return "Ally_TakedaShingen";
+		if (low.Contains("nobunaga")) return "Ally_Nobunga";
+		if (low.Contains("samurai_silver") || low.Contains("samuraisilver")) return "Ally_PanzerSamuraiSilver";
+		if (low.Contains("panzer") || low.Contains("heavysamurai") || low.Contains("hsamurai")) return "Ally_PanzerSamurai";
+		if (low.Contains("shield")) return "Ally_ShieldSamurai";
+		if (low.Contains("spearhorse") || low.Contains("spear_horse")) return "Ally_SpearHorseman";
+		if (low.Contains("horsemaster") || low.Contains("horse_master")) return "Ally_HorseMaster";
+		if (low.Contains("horsearcher") || low.Contains("horse_archer")) return "Ally_HorseArcher";
+		if (low.Contains("horse")) return "Ally_Horse";
+		if (low.Contains("rifle")) return "Ally_Riflesmith";
+		if (low.Contains("frostie") || low.Contains("icearcher") || low.Contains("archerice")) return "Ally_FrostieTheBowman";
+		if (low.Contains("archer") || low.Contains("bow")) return "Ally_Bowman";
+		if (low.Contains("spear")) return "Ally_SpearWarrior";
+		if (low.Contains("priest")) return "Ally_Priest";
+		if (low.Contains("handmaiden")) return "Ally_Handmaiden";
+		if (low.Contains("ninja")) return "Ally_Assassin";
+		if (low.Contains("blind") || low.Contains("zato")) return "Ally_Zato";
+		if (low.Contains("rocky")) return "Ally_RockyTMan";
+		if (low.Contains("samurai")) return "Ally_SwordWarrior";
+		return null;
 	}
 
 	public static Texture2D GetCircleBadge(string enemyId)

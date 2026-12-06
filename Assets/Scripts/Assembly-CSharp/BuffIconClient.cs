@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -16,9 +17,19 @@ public class BuffIconClient
 		public bool asEffect = true;
 	}
 
+	private const float kHeroBuffIconScale = 1.2f;
+
+	private const string kSpeedIconFile = "Assets/Game/Resources/FX/SpeedIcon.prefab";
+
+	private const string kNightOfTheDeadIconFile = "Assets/Game/Resources/FX/BuffNightOfDeadIcon.prefab";
+
+	private const float kNightOfTheDeadIconScale = 0.025f;
+
 	private List<Entry> mEntries = new List<Entry>();
 
 	private TypedWeakReference<CharacterModelController> mTarget;
+
+	private TypedWeakReference<Character> mOwner;
 
 	private string mActiveIcon = string.Empty;
 
@@ -26,8 +37,9 @@ public class BuffIconClient
 
 	private int mNextSerialNumber;
 
-	public BuffIconClient(CharacterModelController mc)
+	public BuffIconClient(Character owner, CharacterModelController mc)
 	{
+		mOwner = new TypedWeakReference<Character>(owner);
 		mTarget = new TypedWeakReference<CharacterModelController>(mc);
 	}
 
@@ -102,10 +114,10 @@ public class BuffIconClient
 			KillActiveIcon();
 			return;
 		}
-		mEntries.Sort(delegate(Entry a, Entry b)
+		mEntries.Sort((Entry a, Entry b) =>
 		{
 			int num = b.priority.CompareTo(a.priority);
-			return (num != 0) ? num : b.serialNumber.CompareTo(a.serialNumber);
+			return (num == 0) ? b.serialNumber.CompareTo(a.serialNumber) : num;
 		});
 		Entry entry = mEntries[0];
 		if (entry.iconFile != mActiveIcon)
@@ -120,7 +132,11 @@ public class BuffIconClient
 		mActiveIcon = e.iconFile;
 		if (!object.ReferenceEquals(mTarget.ptr, null))
 		{
-			if (e.asEffect)
+			if (string.Equals(mActiveIcon, "Assets/Game/Resources/FX/BuffNightOfDeadIcon.prefab", StringComparison.OrdinalIgnoreCase))
+			{
+				mActiveGO = mTarget.ptr.InstantiateObjectOnJoint(WeakGlobalInstance<BuffIconManager>.Instance.GetPrefab(mActiveIcon), "buff_icon");
+			}
+			else if (e.asEffect)
 			{
 				mActiveGO = mTarget.ptr.SpawnEffectAtJoint(WeakGlobalInstance<BuffIconManager>.Instance.GetPrefab(mActiveIcon), "buff_icon", true);
 			}
@@ -128,6 +144,53 @@ public class BuffIconClient
 			{
 				mActiveGO = mTarget.ptr.InstantiateObjectOnJoint(WeakGlobalInstance<BuffIconManager>.Instance.GetPrefab(mActiveIcon), "buff_icon");
 			}
+			ApplyHeroBuffIconScale();
+			ApplyNightOfTheDeadIconScale();
+			ApplySpeedIconDirectionScale();
+		}
+	}
+
+	private void ApplyNightOfTheDeadIconScale()
+	{
+		if (!(mActiveGO == null) && string.Equals(mActiveIcon, "Assets/Game/Resources/FX/BuffNightOfDeadIcon.prefab", StringComparison.OrdinalIgnoreCase))
+		{
+			Vector3 localScale = mActiveGO.transform.localScale * 0.025f;
+			if (ShouldFlipNightOfTheDeadIconForHelper())
+			{
+				localScale.x = 0f - Mathf.Abs(localScale.x);
+			}
+			mActiveGO.transform.localScale = localScale;
+		}
+	}
+
+	private bool ShouldFlipNightOfTheDeadIconForHelper()
+	{
+		if (object.ReferenceEquals(mOwner.ptr, null) || !(mOwner.ptr is Helper) || !ModeAvailabilityRules.IsZombieSinglePlayerContext() || mOwner.ptr.charData == null)
+		{
+			return false;
+		}
+		return LegionOnTheLooseManager.IsLegionOnTheLooseHelperId(mOwner.ptr.charData.id);
+	}
+
+	private void ApplySpeedIconDirectionScale()
+	{
+		if (!(mActiveGO == null) && !object.ReferenceEquals(mOwner.ptr, null) && string.Equals(mActiveIcon, "Assets/Game/Resources/FX/SpeedIcon.prefab", StringComparison.OrdinalIgnoreCase))
+		{
+			Vector3 localScale = mActiveGO.transform.localScale;
+			float num = Mathf.Abs(localScale.x);
+			if (!mOwner.ptr.LeftToRight)
+			{
+				num = 0f - num;
+			}
+			mActiveGO.transform.localScale = new Vector3(num, localScale.y, localScale.z);
+		}
+	}
+
+	private void ApplyHeroBuffIconScale()
+	{
+		if (!(mActiveGO == null) && !object.ReferenceEquals(mOwner.ptr, null) && !(mOwner.ptr.controlledObject == null) && string.Equals(mOwner.ptr.controlledObject.name, "HeroDefense", StringComparison.OrdinalIgnoreCase))
+		{
+			mActiveGO.transform.localScale *= 1.2f;
 		}
 	}
 
@@ -136,7 +199,7 @@ public class BuffIconClient
 		if (mActiveIcon != string.Empty)
 		{
 			mActiveIcon = string.Empty;
-			Object.Destroy(mActiveGO);
+			UnityEngine.Object.Destroy(mActiveGO);
 			mActiveGO = null;
 		}
 	}

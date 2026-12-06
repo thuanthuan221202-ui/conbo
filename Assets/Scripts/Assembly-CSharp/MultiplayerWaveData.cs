@@ -6,6 +6,8 @@ public class MultiplayerWaveData
 
 	public int waveToPlay;
 
+	public string sceneName;
+
 	public int soulCostToAttack;
 
 	public EMultiplayerMode gameMode;

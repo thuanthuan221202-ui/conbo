@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -64,6 +65,18 @@ public class EquipPageAbilities : EquipPage, UIHandlerComponent
 			original = Singleton<Profile>.Instance.dailyChallengeAbilities;
 			mListSlotManager.selectionRequired = true;
 		}
+		else if (Singleton<Profile>.Instance.readyToStartBonusWave)
+		{
+			if (Singleton<Profile>.Instance.bonusWaveChoiceUnlocked)
+			{
+				original = Singleton<Profile>.Instance.GetSelectedAbilities();
+			}
+			else
+			{
+				original = Singleton<Profile>.Instance.bonusWaveAbilities;
+				mListSlotManager.selectionRequired = true;
+			}
+		}
 		else
 		{
 			original = Singleton<Profile>.Instance.GetSelectedAbilities();
@@ -77,7 +90,7 @@ public class EquipPageAbilities : EquipPage, UIHandlerComponent
 				AbilitySchema abilitySchema = (AbilitySchema)mDataSet[i];
 				if (string.Compare(abilitySchema.id, item, true) == 0)
 				{
-					if (Singleton<Profile>.Instance.inDailyChallenge || (float)Singleton<Profile>.Instance.highestUnlockedWave >= abilitySchema.levelToUnlock)
+					if (Singleton<Profile>.Instance.inDailyChallenge || Singleton<Profile>.Instance.readyToStartBonusWave || (float)Singleton<Profile>.Instance.GetStoreUnlockProgressHighestWaveForAbility(abilitySchema.id) >= abilitySchema.levelToUnlock)
 					{
 						list.Add(i);
 					}
@@ -111,6 +124,10 @@ public class EquipPageAbilities : EquipPage, UIHandlerComponent
 	private bool CheckIfAvailable(int index)
 	{
 		AbilitySchema abilitySchema = (AbilitySchema)mDataSet[index];
+		if (Singleton<Profile>.Instance.readyToStartBonusWave)
+		{
+			return !string.Equals(abilitySchema.id, "KatanaSlash", StringComparison.OrdinalIgnoreCase);
+		}
 		return !abilitySchema.EquipLocked;
 	}
 }

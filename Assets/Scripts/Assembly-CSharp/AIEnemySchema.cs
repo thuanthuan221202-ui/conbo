@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 [DataBundleClass(Category = "Design")]
 public class AIEnemySchema
 {
@@ -18,6 +20,8 @@ public class AIEnemySchema
 	public int leadershipLevel;
 
 	public int gateLevel;
+
+	public bool useZombieGate;
 
 	public int bellLevel;
 
@@ -81,4 +85,40 @@ public class AIEnemySchema
 	public DataBundleRecordKey ability3;
 
 	public int abilityLevel3;
+
+	public static int Count(string tableName)
+	{
+		if (DataBundleRuntime.Instance != null)
+		{
+			return DataBundleRuntime.Instance.GetRecordTableLength(typeof(AIEnemySchema), tableName);
+		}
+		return 0;
+	}
+
+	public static string FromIndex(string tableName, int index)
+	{
+		if (DataBundleRuntime.Instance != null)
+		{
+			List<string> recordKeys = DataBundleRuntime.Instance.GetRecordKeys(typeof(AIEnemySchema), tableName, false);
+			if (recordKeys != null && index >= 0 && index < recordKeys.Count)
+			{
+				return DataBundleRuntime.TableRecordKey(tableName, recordKeys[index]);
+			}
+		}
+		return string.Empty;
+	}
+
+	public static AIEnemySchema GetRecord(string table, string key)
+	{
+		return GetRecord(DataBundleRuntime.TableRecordKey(table, key));
+	}
+
+	public static AIEnemySchema GetRecord(string tableRecordKey)
+	{
+		if (DataBundleRuntime.Instance == null || string.IsNullOrEmpty(tableRecordKey))
+		{
+			return null;
+		}
+		return DataBundleRuntime.Instance.InitializeRecord<AIEnemySchema>(tableRecordKey);
+	}
 }

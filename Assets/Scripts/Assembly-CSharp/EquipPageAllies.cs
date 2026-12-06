@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,11 +21,12 @@ public class EquipPageAllies : EquipPage, UIHandlerComponent
 			WeakGlobalInstance<EnemiesShowCase>.Instance.highlight = false;
 		}
 		mScrollListRef = uiParent.FindChildComponent<GluiBouncyScrollList>("ScrollList_Allies_Available");
-		HeroSchema heroSchema = Singleton<HeroesDatabase>.Instance[Singleton<Profile>.Instance.heroID];
-		AcquireSlotTransforms(uiParent, heroSchema.allySlots);
+		HeroSchema heroSchema = Singleton<HeroesDatabase>.Instance.ResolveSchemaForLoadout(Singleton<Profile>.Instance.heroID);
+		AcquireSlotTransforms(uiParent, (heroSchema == null) ? 1 : heroSchema.allySlots);
 		mDataSet = uiParent.FindChildComponent<EquipListController>("ScrollList_Allies_Available").data;
 		mListSlotManager = new ListToSlotDragManager(mSlotTransformsRef, mScrollListRef, mDataSet);
 		mListSlotManager.onCheckAvailability = CheckIfAvailable;
+		mListSlotManager.onDuplicateSelection = TryToggleSelectedHelperForm;
 		Load();
 		Singleton<Profile>.Instance.ForceOnboardingStage("OnboardingStep13_AllySelect");
 		mListSlotManager.AutoSave = Save;
@@ -39,6 +41,7 @@ public class EquipPageAllies : EquipPage, UIHandlerComponent
 	{
 		if (mListSlotManager.OnUIEvent(eventID))
 		{
+			TryShowHelperFormToggleHint(eventID);
 			return true;
 		}
 		return false;
@@ -67,7 +70,19 @@ public class EquipPageAllies : EquipPage, UIHandlerComponent
 			list = Singleton<Profile>.Instance.dailyChallengeHelpers;
 			mAlliesSelectionRequired = true;
 		}
-		else if (Singleton<Profile>.Instance.wave_SinglePlayerGame == 2 && Singleton<Profile>.Instance.GetWaveLevel(2) == 1 && !Singleton<Profile>.Instance.inMultiplayerWave)
+		else if (Singleton<Profile>.Instance.readyToStartBonusWave)
+		{
+			if (Singleton<Profile>.Instance.bonusWaveChoiceUnlocked)
+			{
+				list = Singleton<Profile>.Instance.GetSelectedHelpers();
+			}
+			else
+			{
+				list = Singleton<Profile>.Instance.bonusWaveHelpers;
+				mAlliesSelectionRequired = true;
+			}
+		}
+		else if (Singleton<Profile>.Instance.wave_SinglePlayerGame == 2 && Singleton<Profile>.Instance.GetWaveLevel(2) == 1 && !Singleton<Profile>.Instance.inMultiplayerWave && !ModeAvailabilityRules.IsZombieSinglePlayerContext())
 		{
 			list = new List<string>(new string[1] { "Farmer" });
 			mAlliesSelectionRequired = true;
@@ -103,13 +118,22 @@ public class EquipPageAllies : EquipPage, UIHandlerComponent
 		}
 		for (int num = list2.Count - 1; num >= 0; num--)
 		{
-			string id = ((HelperSchema)mDataSet[num]).id;
-			for (int j = 0; j < num; j++)
+			int num2 = list2[num];
+			if (num2 < 0 || num2 >= mDataSet.Length)
 			{
-				if (string.Compare(((HelperSchema)mDataSet[j]).id, id, true) == 0)
+				list2.RemoveAt(num);
+			}
+			else
+			{
+				string id = ((HelperSchema)mDataSet[num2]).id;
+				for (int j = 0; j < num; j++)
 				{
-					list2.RemoveAt(num);
-					break;
+					int num3 = list2[j];
+					if (num3 >= 0 && num3 < mDataSet.Length && string.Compare(((HelperSchema)mDataSet[num3]).id, id, true) == 0)
+					{
+						list2.RemoveAt(num);
+						break;
+					}
 				}
 			}
 		}
@@ -130,7 +154,57 @@ public class EquipPageAllies : EquipPage, UIHandlerComponent
 	private bool CheckIfAvailable(int index)
 	{
 		HelperSchema helperSchema = (HelperSchema)mDataSet[index];
-		string text = helperSchema.requiredHero.Key.ToString();
-		return !helperSchema.Locked && (string.IsNullOrEmpty(text) || text == Singleton<Profile>.Instance.heroID);
+		string text = ((!(helperSchema.requiredHero == null)) ? helperSchema.requiredHero.Key.ToString() : string.Empty);
+		if (Singleton<Profile>.Instance.readyToStartBonusWave)
+		{
+			return true;
+		}
+		return !helperSchema.Locked && (ModeAvailabilityRules.IsMultiplayerContext() || string.IsNullOrEmpty(text) || string.Equals(text, Singleton<Profile>.Instance.heroID, StringComparison.OrdinalIgnoreCase));
+	}
+
+	private bool TryToggleSelectedHelperForm(int index)
+	{
+		if (index < 0 || index >= mDataSet.Length)
+		{
+			return false;
+		}
+		HelperSchema helperSchema = mDataSet[index] as HelperSchema;
+		if (helperSchema == null || !helperSchema.SelectNextVisualForm())
+		{
+			return false;
+		}
+		WeakGlobalMonoBehavior<EquipMenuImpl>.Instance.commonInfoDisplay = helperSchema;
+		return true;
+	}
+
+	private void TryShowHelperFormToggleHint(string eventID)
+	{
+		if (Singleton<Profile>.Instance.inDailyChallenge || Singleton<Profile>.Instance.readyToStartBonusWave || ModeAvailabilityRules.IsMultiplayerContext() || string.IsNullOrEmpty(eventID) || eventID.Length <= "LISTITEM:".Length || eventID.Substring(0, "LISTITEM:".Length) != "LISTITEM:")
+		{
+			return;
+		}
+		int num = int.Parse(eventID.Substring("LISTITEM:".Length));
+		if (num < 0 || num >= mDataSet.Length)
+		{
+			return;
+		}
+		HelperSchema helperSchema = mDataSet[num] as HelperSchema;
+		if (helperSchema != null && helperSchema.HasUnlockedVisualForms() && !Singleton<Profile>.Instance.GetDisplayedHelperFormToggleHint(helperSchema.id))
+		{
+			Singleton<Profile>.Instance.SetDisplayedHelperFormToggleHint(helperSchema.id, true);
+			string tag = "This ally has unlocked a new swappable form.\n\nTap this ally again in the list to switch between available forms.\n\nIts stats remain based on the real upgrade level.";
+			GluiPersistentDataCache instance = SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance;
+			instance.Save("TEXT_POPUP_GENERIC", tag);
+			instance.Save("TEXT_POPUP_GENERIC_BTN", "MenuFixedStrings.ok");
+			if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+			{
+				instance.Save("GENERIC_POPUP_ZOMBIE_SWAP_HINT_THEME", true);
+			}
+			else
+			{
+				instance.Remove("GENERIC_POPUP_ZOMBIE_SWAP_HINT_THEME");
+			}
+			GluiActionSender.SendGluiAction("ALERT_BLOCK_INPUT", WeakGlobalMonoBehavior<EquipMenuImpl>.Instance.gameObject, null);
+		}
 	}
 }

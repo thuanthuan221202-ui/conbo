@@ -48,6 +48,22 @@ public class ConfigSchema : IComparable<ConfigSchema>
 		return result;
 	}
 
+	public static void SetEntry(string key, string value)
+	{
+		if (!string.IsNullOrEmpty(key))
+		{
+			if (entries == null)
+			{
+				Init();
+			}
+			if (entries == null)
+			{
+				entries = new Dictionary<string, string>();
+			}
+			entries[key] = value;
+		}
+	}
+
 	public static string AllEntriesToString()
 	{
 		if (DataBundleRuntime.Instance == null)

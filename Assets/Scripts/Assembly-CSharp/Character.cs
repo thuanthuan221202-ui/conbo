@@ -32,6 +32,14 @@ public class Character : Weakable
 
 	public delegate float ExplosionRangeDelegate();
 
+	private const string kNightOfTheDeadExcludedCartOfDoomId = "CartOfDoom";
+
+	private const string kNightOfTheDeadExcludedDragonDamageId = "DragonDamage";
+
+	private const string kNightOfTheDeadExcludedDragonDamageHelperId = "DragonDamageHelper";
+
+	private int mNightOfTheDeadProtectionBypassDepth;
+
 	private const float kAutoRecoveryDelay = 2f;
 
 	private const float kImpactPauseTime = 0.12f;
@@ -48,6 +56,8 @@ public class Character : Weakable
 
 	private const float kExplosionRange = 2.5f;
 
+	private const string kNightOfTheDeadBuffIconPath = "Assets/Game/Resources/FX/BuffNightOfDeadIcon.prefab";
+
 	protected const float kKnockbackTime = 0.5f;
 
 	private const float kMaxHealthPercentToPreferFrontLine = 0.4f;
@@ -55,6 +65,26 @@ public class Character : Weakable
 	private const float kMaxHealthPercentToPreferWeaker = 0.2f;
 
 	private const float kCloseDistRange = 35f;
+
+	private const string kHZombieArcherId = "HZombieArcher";
+
+	private const string kLZombieArcherId = "LZombieArcher";
+
+	private const string kHealAuraFxPath = "Assets/Game/Resources/FX/HealAura.prefab";
+
+	private const string kEvilHealAuraFxPath = "Assets/Game/Resources/FX/EvilHealAura.prefab";
+
+	private const string kHealCastFxPath = "Assets/Game/Resources/FX/HealCast.prefab";
+
+	private const string kEvilHealCastFxPath = "Assets/Game/Resources/FX/EvilHealCast.prefab";
+
+	private const string kPriestHelperId = "Priest";
+
+	private const string kOnibabaHelperId = "onibaba";
+
+	private const string kHealerCastFxJointLabel = "impact_target";
+
+	private const float kIceEffectSoundCooldown = 5f;
 
 	public ExplosionRangeDelegate explosionRange = () => 2.5f;
 
@@ -97,6 +127,8 @@ public class Character : Weakable
 	private bool mInRangedAttackCycle;
 
 	private BuffIconClient mBuffIconClient;
+
+	private float mNextIceEffectSoundTime;
 
 	private List<GameObject> mPaperDollMeleeWeapon = new List<GameObject>();
 
@@ -152,6 +184,60 @@ public class Character : Weakable
 		}
 	}
 
+	public bool IsProtectedByNightOfTheDead
+	{
+		get
+		{
+			if (mNightOfTheDeadProtectionBypassDepth > 0 || !AllowsNightOfTheDeadProtection)
+			{
+				return false;
+			}
+			bool flag = !isBase && ShouldProtectNightOfTheDeadUnit();
+			bool flag2 = ShouldProtectGateWithNightOfTheDead();
+			return (flag || flag2) && autoHealthRecovery >= 0f && WeakGlobalMonoBehavior<InGameImpl>.Exists && WeakGlobalMonoBehavior<InGameImpl>.Instance.IsNightOfTheDeadActiveForOwner(ownerId);
+		}
+	}
+
+	private bool ShouldUseMultiplayerZombieHeroNightOfTheDeadTeamProtection
+	{
+		get
+		{
+			return Singleton<Profile>.Exists && Singleton<Profile>.Instance.inMultiplayerWave && WeakGlobalMonoBehavior<InGameImpl>.Exists && WeakGlobalMonoBehavior<InGameImpl>.Instance.zombieHeroNightOfTheDeadBypassActive;
+		}
+	}
+
+	public virtual bool AllowsNightOfTheDeadProtection
+	{
+		get
+		{
+			return true;
+		}
+	}
+
+	private bool IsExcludedFromNightOfTheDeadProtection
+	{
+		get
+		{
+			return IsNightOfTheDeadExcludedCharacterId(id) || IsNightOfTheDeadExcludedCharacterId(uniqueID) || (charData != null && IsNightOfTheDeadExcludedCharacterId(charData.id));
+		}
+	}
+
+	private static bool ShouldBypassZombieHeroNightOfTheDeadProtection
+	{
+		get
+		{
+			return WeakGlobalMonoBehavior<InGameImpl>.Exists && WeakGlobalMonoBehavior<InGameImpl>.Instance.zombieHeroNightOfTheDeadBypassActive;
+		}
+	}
+
+	public bool IsProtectedFromSlowEffects
+	{
+		get
+		{
+			return IsProtectedByNightOfTheDead || (isPlayer && invuln);
+		}
+	}
+
 	public BuffIconClient buffIcon
 	{
 		get
@@ -166,28 +252,25 @@ public class Character : Weakable
 		{
 			if (mOriginalMaterialColors.Count <= 0)
 			{
-				SkinnedMeshRenderer[] componentsInChildren = controlledObject.GetComponentsInChildren<SkinnedMeshRenderer>();
-				SkinnedMeshRenderer[] array = componentsInChildren;
-				foreach (SkinnedMeshRenderer skinnedMeshRenderer in array)
+				Renderer[] componentsInChildren = controlledObject.GetComponentsInChildren<Renderer>(true);
+				Renderer[] array = componentsInChildren;
+				Renderer[] array2 = array;
+				foreach (Renderer renderer in array2)
 				{
-					if (skinnedMeshRenderer != null)
+					if (renderer == null)
 					{
-						Material material = skinnedMeshRenderer.material;
-						int instanceID = material.GetInstanceID();
-						Color value = (material.HasProperty("_RimColor") ? material.GetColor("_RimColor") : (material.HasProperty("_Color") ? material.GetColor("_Color") : ((!material.HasProperty("_MainColor")) ? Color.white : material.GetColor("_MainColor"))));
-						mOriginalMaterialColors[instanceID] = value;
+						continue;
 					}
-				}
-				MeshRenderer[] componentsInChildren2 = controlledObject.GetComponentsInChildren<MeshRenderer>();
-				MeshRenderer[] array2 = componentsInChildren2;
-				foreach (MeshRenderer meshRenderer in array2)
-				{
-					if (meshRenderer != null)
+					Material[] materials = renderer.materials;
+					Material[] array3 = materials;
+					foreach (Material material in array3)
 					{
-						Material material2 = meshRenderer.material;
-						int instanceID2 = material2.GetInstanceID();
-						Color value2 = (material2.HasProperty("_RimColor") ? material2.GetColor("_RimColor") : (material2.HasProperty("_Color") ? material2.GetColor("_Color") : ((!material2.HasProperty("_MainColor")) ? Color.white : material2.GetColor("_MainColor"))));
-						mOriginalMaterialColors[instanceID2] = value2;
+						if (material != null)
+						{
+							int instanceID = material.GetInstanceID();
+							Color value = (material.HasProperty("_RimColor") ? material.GetColor("_RimColor") : (material.HasProperty("_Color") ? material.GetColor("_Color") : (material.HasProperty("_MainColor") ? material.GetColor("_MainColor") : Color.white)));
+							mOriginalMaterialColors[instanceID] = value;
+						}
 					}
 				}
 			}
@@ -242,6 +325,7 @@ public class Character : Weakable
 					continue;
 				}
 				mPaperDollMeleeWeapon[i] = controller.InstantiateObjectOnJoint(gameObject, kMeleeJointIDs[i]);
+				RestorePaperDollMaterialsFromPrefab(mPaperDollMeleeWeapon[i], gameObject);
 				mMeleeWeaponTrail.AddRange(mPaperDollMeleeWeapon[i].GetComponentsInChildren<MeleeWeaponTrail>());
 				SetMeleeWeaponTrailVisible(false);
 				GameObject meleeUpgradeEffect = GetMeleeUpgradeEffect();
@@ -274,6 +358,22 @@ public class Character : Weakable
 				return;
 			}
 			mPaperDollRangedWeapon = controller.InstantiateObjectOnJoint(value, "ranged_weapon");
+			RestorePaperDollMaterialsFromPrefab(mPaperDollRangedWeapon, value);
+			ApplyCharacterSpecificRangedWeaponScale();
+			if (mPaperDollRangedWeapon != null && mPaperDollRangedWeapon.name.IndexOf("swordsmithrifle", StringComparison.OrdinalIgnoreCase) >= 0)
+			{
+				Animation[] componentsInChildren = mPaperDollRangedWeapon.GetComponentsInChildren<Animation>(true);
+				Animation[] array = componentsInChildren;
+				Animation[] array2 = array;
+				foreach (Animation animation in array2)
+				{
+					if (animation != null)
+					{
+						animation.Stop();
+						animation.enabled = false;
+					}
+				}
+			}
 			GameObject rangedUpgradeEffect = GetRangedUpgradeEffect();
 			if (rangedUpgradeEffect != null)
 			{
@@ -318,7 +418,7 @@ public class Character : Weakable
 		{
 			if (value < mStats.health)
 			{
-				if ((isPlayer || !isEnemy) && autoHealthRecovery >= 0f && WeakGlobalMonoBehavior<InGameImpl>.Instance.allAlliesInvincibleTimer > 0f)
+				if (IsProtectedByNightOfTheDead)
 				{
 					return;
 				}
@@ -416,10 +516,25 @@ public class Character : Weakable
 		}
 	}
 
-	public CharacterModelController.EPostDeathAction postDeathAction
+	public virtual CharacterModelController.EPostDeathAction postDeathAction
 	{
 		get
 		{
+			if (spawnedByZombieHeroRaiseDead && Singleton<Profile>.Exists && Singleton<Profile>.Instance.inMultiplayerWave)
+			{
+				return CharacterModelController.EPostDeathAction.ascend;
+			}
+			if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+			{
+				if (isEnemy)
+				{
+					return CharacterModelController.EPostDeathAction.ascend;
+				}
+				if (!isPlayer && !isBase)
+				{
+					return CharacterModelController.EPostDeathAction.melt;
+				}
+			}
 			return isEnemy ? CharacterModelController.EPostDeathAction.melt : ((!isPlayer) ? ((!isBase) ? CharacterModelController.EPostDeathAction.ascend : CharacterModelController.EPostDeathAction.vanish) : CharacterModelController.EPostDeathAction.vanish);
 		}
 	}
@@ -450,6 +565,7 @@ public class Character : Weakable
 		{
 			if (mCtrl != null && mCtrl.gameObject != null)
 			{
+				mCtrl.ownerCharacter = null;
 				UnityEngine.Object.Destroy(mCtrl.gameObject);
 				mCtrl = null;
 			}
@@ -460,11 +576,12 @@ public class Character : Weakable
 				{
 					controller = value.AddComponent<CharacterModelController>();
 				}
+				controller.ownerCharacter = this;
 				controller.onMeleeAttackDelivery = OnAttackDelivery;
 				controller.onRangedAttackDelivery = OnRangedAttackDelivery;
 				controller.onMeleeAttack = OnMeleeAttack;
 				transform = controller.transform;
-				mBuffIconClient = new BuffIconClient(controller);
+				mBuffIconClient = new BuffIconClient(this, controller);
 				mObjectCamera = ObjectUtils.FindFirstCamera(controller.gameObject.layer);
 			}
 			mGluiCamera = ObjectUtils.FindFirstCamera(LayerMask.NameToLayer("GLUI"));
@@ -701,7 +818,7 @@ public class Character : Weakable
 	{
 		get
 		{
-			return isPlayer ? 0f : ((!isEnemy) ? WeakGlobalInstance<CharactersManager>.Instance.allyMeleePreAttackDelay : WeakGlobalInstance<CharactersManager>.Instance.enemyMeleePreAttackDelay);
+			return isPlayer ? 0f : (isEnemy ? WeakGlobalInstance<CharactersManager>.Instance.enemyMeleePreAttackDelay : WeakGlobalInstance<CharactersManager>.Instance.allyMeleePreAttackDelay);
 		}
 	}
 
@@ -709,7 +826,7 @@ public class Character : Weakable
 	{
 		get
 		{
-			return isPlayer ? 0f : ((!isEnemy) ? WeakGlobalInstance<CharactersManager>.Instance.allyRangedPreAttackDelay : WeakGlobalInstance<CharactersManager>.Instance.enemyRangedPreAttackDelay);
+			return isPlayer ? 0f : (isEnemy ? WeakGlobalInstance<CharactersManager>.Instance.enemyRangedPreAttackDelay : WeakGlobalInstance<CharactersManager>.Instance.allyRangedPreAttackDelay);
 		}
 	}
 
@@ -777,6 +894,8 @@ public class Character : Weakable
 	}
 
 	public EAttackType lastAttackTypeHitWith { get; protected set; }
+
+	public Character lastAttacker { get; protected set; }
 
 	public Action onDeathEvent { get; set; }
 
@@ -1157,7 +1276,7 @@ public class Character : Weakable
 	{
 		get
 		{
-			return (!(controller != null)) ? null : controller.gameObject;
+			return (controller != null) ? controller.gameObject : null;
 		}
 	}
 
@@ -1169,7 +1288,7 @@ public class Character : Weakable
 	{
 		get
 		{
-			return (mSingleAttackTarget == null) ? null : mSingleAttackTarget.ptr;
+			return (mSingleAttackTarget != null) ? mSingleAttackTarget.ptr : null;
 		}
 		set
 		{
@@ -1205,6 +1324,12 @@ public class Character : Weakable
 
 	public bool dynamicSpawn { get; set; }
 
+	public bool spawnedByRaiseDead { get; set; }
+
+	public bool spawnedByZombieHeroRaiseDead { get; set; }
+
+	public bool suppressDeathSideEffects { get; set; }
+
 	public string id { get; set; }
 
 	public int ownerId { get; set; }
@@ -1229,11 +1354,91 @@ public class Character : Weakable
 		}
 	}
 
+	public virtual bool UseNegativeRootScaleX
+	{
+		get
+		{
+			return false;
+		}
+	}
+
 	public bool BlocksHeroMovement { get; set; }
 
 	public Character()
 	{
 		mResourceDrops = new ResourceDrops();
+	}
+
+	private bool ShouldProtectNightOfTheDeadUnit()
+	{
+		if (ShouldUseMultiplayerZombieHeroNightOfTheDeadTeamProtection)
+		{
+			return WeakGlobalMonoBehavior<InGameImpl>.Instance.IsZombieHeroNightOfTheDeadOwner(ownerId) && (isPlayer || !isEnemy || spawnedByRaiseDead || spawnedByZombieHeroRaiseDead || isBoss);
+		}
+		return isPlayer || !isEnemy;
+	}
+
+	private bool ShouldProtectGateWithNightOfTheDead()
+	{
+		if (!isBase)
+		{
+			return false;
+		}
+		if (ShouldUseMultiplayerZombieHeroNightOfTheDeadTeamProtection)
+		{
+			return WeakGlobalMonoBehavior<InGameImpl>.Instance.IsZombieHeroNightOfTheDeadOwner(ownerId);
+		}
+		return ownerId == 0;
+	}
+
+	public void RunWithoutNightOfTheDeadProtection(Action action)
+	{
+		if (action == null)
+		{
+			return;
+		}
+		mNightOfTheDeadProtectionBypassDepth++;
+		try
+		{
+			action();
+		}
+		finally
+		{
+			mNightOfTheDeadProtectionBypassDepth--;
+		}
+	}
+
+	private static bool IsNightOfTheDeadExcludedCharacterId(string characterId)
+	{
+		return string.Equals(characterId, "CartOfDoom", StringComparison.OrdinalIgnoreCase) || string.Equals(characterId, "DragonDamage", StringComparison.OrdinalIgnoreCase) || string.Equals(characterId, "DragonDamageHelper", StringComparison.OrdinalIgnoreCase);
+	}
+
+	private void RestorePaperDollMaterialsFromPrefab(GameObject instance, GameObject prefab)
+	{
+		if (instance == null || prefab == null)
+		{
+			return;
+		}
+		Renderer[] componentsInChildren = instance.GetComponentsInChildren<Renderer>(true);
+		Renderer[] componentsInChildren2 = prefab.GetComponentsInChildren<Renderer>(true);
+		int num = Math.Min(componentsInChildren.Length, componentsInChildren2.Length);
+		for (int i = 0; i < num; i++)
+		{
+			if (componentsInChildren[i] != null && componentsInChildren2[i] != null)
+			{
+				componentsInChildren[i].sharedMaterials = componentsInChildren2[i].sharedMaterials;
+			}
+		}
+		BundleUtils.ValidateMaterials(instance);
+	}
+
+	private void ApplyCharacterSpecificRangedWeaponScale()
+	{
+		if (!(mPaperDollRangedWeapon == null) && Singleton<Profile>.Exists && Singleton<Profile>.Instance.inMultiplayerWave && LeftToRight && (string.Equals(id, "HZombieArcher", StringComparison.OrdinalIgnoreCase) || string.Equals(id, "LZombieArcher", StringComparison.OrdinalIgnoreCase)))
+		{
+			Vector3 localScale = mPaperDollRangedWeapon.transform.localScale;
+			mPaperDollRangedWeapon.transform.localScale = new Vector3(0f - Mathf.Abs(localScale.x), localScale.y, localScale.z);
+		}
 	}
 
 	public virtual void Update()
@@ -1243,7 +1448,7 @@ public class Character : Weakable
 		if (num.HasValue)
 		{
 			float? num2 = mLeniencyTimer;
-			mLeniencyTimer = ((!num2.HasValue) ? null : new float?(num2.Value - Time.deltaTime));
+			mLeniencyTimer = (num2.HasValue ? new float?(num2.Value - Time.deltaTime) : ((float?)null));
 		}
 		if (health > 0f)
 		{
@@ -1268,14 +1473,14 @@ public class Character : Weakable
 	{
 		GameObject go = controlledObject;
 		ProceduralShaderManager.StopShaderEvents((ShaderEvent se) => se.gameObject == go);
+		RestoreOriginalMaterialColors();
 		if (isUnique && WeakGlobalMonoBehavior<InGameImpl>.Instance != null && WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(ownerId) != null)
 		{
 			WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(ownerId).RegisterUnique(uniqueID, false);
 		}
 		DestroyMeleeWeaponPrefabs();
-		rangedWeaponPrefab = null;
+		DestroyRangedWeaponPrefab();
 		mPaperDollMeleeWeapon.Clear();
-		mPaperDollRangedWeapon = null;
 		if (controller != null)
 		{
 			controller.Destroy();
@@ -1294,7 +1499,8 @@ public class Character : Weakable
 		if (componentsInChildren != null)
 		{
 			EffectKiller[] array = componentsInChildren;
-			foreach (EffectKiller effectKiller in array)
+			EffectKiller[] array2 = array;
+			foreach (EffectKiller effectKiller in array2)
 			{
 				effectKiller.transform.parent = null;
 				effectKiller.Cleanup();
@@ -1302,6 +1508,45 @@ public class Character : Weakable
 		}
 		ClearBuffs();
 		BreakWeakLinks();
+	}
+
+	protected void RestoreOriginalMaterialColors()
+	{
+		if (controlledObject == null || mOriginalMaterialColors == null || mOriginalMaterialColors.Count == 0)
+		{
+			return;
+		}
+		Renderer[] componentsInChildren = controlledObject.GetComponentsInChildren<Renderer>(true);
+		Renderer[] array = componentsInChildren;
+		foreach (Renderer renderer in array)
+		{
+			if (renderer == null)
+			{
+				continue;
+			}
+			Material[] materials = renderer.materials;
+			Material[] array2 = materials;
+			foreach (Material material in array2)
+			{
+				Color value;
+				if (material != null && mOriginalMaterialColors.TryGetValue(material.GetInstanceID(), out value))
+				{
+					if (material.HasProperty("_Color"))
+					{
+						material.SetColor("_Color", value);
+					}
+					if (material.HasProperty("_MainColor"))
+					{
+						material.SetColor("_MainColor", value);
+					}
+					if (material.HasProperty("_RimColor"))
+					{
+						material.SetColor("_RimColor", value);
+					}
+				}
+			}
+		}
+		mOriginalMaterialColors.Clear();
 	}
 
 	private void CalcHealthTextPos(ref Vector3 currentPos, float lifetime)
@@ -1359,16 +1604,31 @@ public class Character : Weakable
 
 	public void ApplyBuff(float damagePercent, float speedModifier, float duration, object source, GameObject effect, string jointForAttach)
 	{
+		ApplyBuff(damagePercent, speedModifier, duration, source, effect, jointForAttach, false);
+	}
+
+	public void ApplyBuff(float damagePercent, float speedModifier, float duration, object source, GameObject effect, string jointForAttach, bool suppressEffectSound)
+	{
+		if (IsProtectedFromSlowEffects && speedModifier < 1f)
+		{
+			return;
+		}
 		int num = mBuffReceievedInfos.FindIndex((BuffInfo n) => n.source == source);
-		BuffInfo buffInfo = default(BuffInfo);
-		buffInfo.percentDamageToAdd = damagePercent;
-		buffInfo.speedModifier = speedModifier;
-		buffInfo.duration = duration;
-		buffInfo.source = source;
+		BuffInfo buffInfo = new BuffInfo
+		{
+			percentDamageToAdd = damagePercent,
+			speedModifier = speedModifier,
+			duration = duration,
+			source = source
+		};
 		if (num < 0)
 		{
 			if (effect != null)
 			{
+				if (suppressEffectSound)
+				{
+					SoundThemePlayer.SuppressAutoPlayOnNextAcquire(effect.name);
+				}
 				buffInfo.effect = controller.InstantiateObjectOnJoint(effect, jointForAttach);
 			}
 			mBuffReceievedInfos.Add(buffInfo);
@@ -1404,10 +1664,12 @@ public class Character : Weakable
 				if (mDOTcurrentTime <= 0f)
 				{
 					lastAttackTypeHitWith = EAttackType.DOT;
+					lastAttacker = mDOTAttacker;
 					if (mDOTAttacker == WeakGlobalMonoBehavior<InGameImpl>.Instance.hero)
 					{
 						Singleton<PlayerWaveEventData>.Instance.AccumulateDamage(Mathf.Min(health, mDOTdamage));
 					}
+					EnemyLeadership.TryAccumulateLegendaryStrikeDamage(mDOTAttacker, Mathf.Min(health, mDOTdamage));
 					if (!invuln && !enemyIgnoresMe)
 					{
 						health -= mDOTdamage;
@@ -1443,8 +1705,7 @@ public class Character : Weakable
 			for (int num = mBuffReceievedInfos.Count - 1; num >= 0; num--)
 			{
 				BuffInfo value = mBuffReceievedInfos[num];
-				float num2 = Mathf.Max(0f, value.duration - deltaTime);
-				if (num2 <= 0f)
+				if (IsProtectedFromSlowEffects && value.speedModifier < 1f)
 				{
 					GameObjectPool.DefaultObjectPool.Release(value.effect);
 					value.effect = null;
@@ -1453,8 +1714,19 @@ public class Character : Weakable
 				}
 				else
 				{
-					value.duration = num2;
-					mBuffReceievedInfos[num] = value;
+					float num2 = Mathf.Max(0f, value.duration - deltaTime);
+					if (num2 <= 0f)
+					{
+						GameObjectPool.DefaultObjectPool.Release(value.effect);
+						value.effect = null;
+						mBuffReceievedInfos.RemoveAt(num);
+						mBuffChanged = true;
+					}
+					else
+					{
+						value.duration = num2;
+						mBuffReceievedInfos[num] = value;
+					}
 				}
 			}
 			if (mBuffChanged)
@@ -1492,15 +1764,28 @@ public class Character : Weakable
 			List<Character> alliesInRange = WeakGlobalInstance<CharactersManager>.Instance.GetAlliesInRange(buffEffectGameRange, ownerId);
 			foreach (Character item in alliesInRange)
 			{
-				if ((buffAffectsSelf || (item != this && item.acceptsBuffs)) && (canBuffFunc == null || canBuffFunc(item)))
+				bool flag2 = canBuffFunc == null || canBuffFunc(item);
+				bool flag3 = item.acceptsBuffs || (item.isPlayer && canBuffFunc != null && flag2);
+				if ((buffAffectsSelf || (item != this && flag3)) && flag2)
 				{
 					item.ApplyBuff(damageBuffPercent, speedBuffModifier, buffFrequency, this, damageBuffEffect, "body_effect");
 				}
 			}
 		}
-		if (!isEnemy && !isBase && WeakGlobalMonoBehavior<InGameImpl>.Instance != null && WeakGlobalMonoBehavior<InGameImpl>.Instance.allAlliesInvincibleTimer > 0f && acceptsBuffs && acceptsBuffs)
+		if (IsProtectedByNightOfTheDead && (acceptsBuffs || isPlayer))
 		{
-			buffIcon.Show("Assets/Game/Resources/FX/BuffNightOfDeadIcon.prefab", WeakGlobalMonoBehavior<InGameImpl>.Instance.allAlliesInvincibleTimer, 10);
+			if (controller != null)
+			{
+				controller.ClearStun();
+			}
+			if (buffIcon != null)
+			{
+				buffIcon.Show("Assets/Game/Resources/FX/BuffNightOfDeadIcon.prefab", 0f, 10);
+			}
+		}
+		else if (buffIcon != null)
+		{
+			buffIcon.Hide("Assets/Game/Resources/FX/BuffNightOfDeadIcon.prefab");
 		}
 		if (string.IsNullOrEmpty(upgradeAlliesFrom) || !(mRangedAttackDelay <= 0f) || string.IsNullOrEmpty(upgradeAlliesTo))
 		{
@@ -1527,10 +1812,10 @@ public class Character : Weakable
 					Singleton<Achievements>.Instance.IncrementAchievement("HorsemasterSwap", 1);
 				}
 				CharactersManager instance = WeakGlobalInstance<CharactersManager>.Instance;
-				instance.postUpdateFunc = (Action)Delegate.Combine(instance.postUpdateFunc, (Action)delegate
+				instance.postUpdateFunc = (Action)Delegate.Combine(instance.postUpdateFunc, (Action)(() =>
 				{
 					WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(ownerId).ReplaceHelperWith(cToChange, upgradeAlliesTo);
-				});
+				}));
 			}
 		}
 	}
@@ -1538,7 +1823,8 @@ public class Character : Weakable
 	public void DoExplosionBodyFX(GameObject go)
 	{
 		Renderer[] componentsInChildren = go.GetComponentsInChildren<Renderer>();
-		foreach (Renderer renderer in componentsInChildren)
+		Renderer[] array = componentsInChildren;
+		foreach (Renderer renderer in array)
 		{
 			renderer.enabled = false;
 		}
@@ -1549,9 +1835,18 @@ public class Character : Weakable
 		}
 	}
 
+	private string GetStunAnimName()
+	{
+		if ((uniqueID == "SpearHorseman" || uniqueID == "evil_komusou" || uniqueID == "Corrupt_SamuraiHorseman") && controller != null && controller.HasAnim("cower"))
+		{
+			return "cower";
+		}
+		return "stun";
+	}
+
 	public virtual void RecievedAttackFX(EAttackType attackType, float damage, Character attacker)
 	{
-		float num = ((!isPlayer && !canMeleeProjectiles && !impactPauseSuspended) ? 0.12f : 0f);
+		float num = ((isPlayer || canMeleeProjectiles || impactPauseSuspended) ? 0f : 0.12f);
 		bool flag = true;
 		GameObject gameObject = null;
 		bool flag2 = WeakGlobalMonoBehavior<InGameImpl>.Instance.ShouldShowHitFX();
@@ -1604,7 +1899,7 @@ public class Character : Weakable
 		case EAttackType.Sonic:
 			num = 0f;
 			controller.StopWalking();
-			controller.LoopStunAnim("stun");
+			controller.LoopStunAnim(GetStunAnimName());
 			break;
 		case EAttackType.Slice:
 			if (!(health > damage))
@@ -1629,7 +1924,7 @@ public class Character : Weakable
 			num = 0f;
 			flag = false;
 			controller.StopWalking();
-			controller.LoopStunAnim("stun");
+			controller.LoopStunAnim(GetStunAnimName());
 			break;
 		case EAttackType.Holy:
 		case EAttackType.Stomp:
@@ -1677,27 +1972,111 @@ public class Character : Weakable
 
 	public virtual void RecievedAttack(EAttackType attackType, float damage, Character attacker, bool canReflect)
 	{
-		if (!(health <= 0f) && !invuln && !enemyIgnoresMe)
+		if (health <= 0f || invuln || enemyIgnoresMe)
 		{
-			lastAttackTypeHitWith = attackType;
-			RecievedAttackFX(attackType, damage, attacker);
-			if (attacker == WeakGlobalMonoBehavior<InGameImpl>.Instance.hero)
+			return;
+		}
+		lastAttackTypeHitWith = attackType;
+		lastAttacker = attacker;
+		RecievedAttackFX(attackType, damage, attacker);
+		if (attacker == WeakGlobalMonoBehavior<InGameImpl>.Instance.hero)
+		{
+			Singleton<PlayerWaveEventData>.Instance.AccumulateDamage(Mathf.Min(health, damage));
+		}
+		EnemyLeadership.TryAccumulateLegendaryStrikeDamage(attacker, Mathf.Min(health, damage));
+		if (attacker != null && ShouldBypassZombieHeroNightOfTheDeadProtection && attacker.IsExcludedFromNightOfTheDeadProtection)
+		{
+			RunWithoutNightOfTheDeadProtection(() =>
 			{
-				Singleton<PlayerWaveEventData>.Instance.AccumulateDamage(Mathf.Min(health, damage));
-			}
+				health -= damage;
+			});
+		}
+		else
+		{
 			health -= damage;
 		}
 	}
 
 	public virtual void RecievedHealing(float healAmount)
 	{
+		RecievedHealing(healAmount, null);
+	}
+
+	public virtual void RecievedHealing(float healAmount, string impactFxPath)
+	{
 		if (!(health <= 0f) && (!isPlayer || !(health <= 0.1f) || WeakGlobalMonoBehavior<InGameImpl>.Instance.gate.health != 0f))
 		{
 			health += healAmount;
-			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource((healAmount >= 0f != isEnemy) ? "Assets/Game/Resources/FX/HealAura.prefab" : "Assets/Game/Resources/FX/EvilHealAura.prefab", 1);
+			string text = impactFxPath;
+			if (string.IsNullOrEmpty(text))
+			{
+				text = GetHealAuraFxPath(healAmount);
+			}
+			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource(text, 1);
 			if (cachedResource != null)
 			{
 				controller.SpawnEffectAtJoint(cachedResource.Resource as GameObject, "impact_target", true, 0.5f);
+			}
+		}
+	}
+
+	private string GetHealAuraFxPath(float healAmount)
+	{
+		if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+		{
+			return (ownerId != 0 && !(healAmount < 0f)) ? "Assets/Game/Resources/FX/HealAura.prefab" : "Assets/Game/Resources/FX/EvilHealAura.prefab";
+		}
+		return (healAmount >= 0f == isEnemy) ? "Assets/Game/Resources/FX/EvilHealAura.prefab" : "Assets/Game/Resources/FX/HealAura.prefab";
+	}
+
+	public string GetMultiplayerHealerHealAuraFxPath()
+	{
+		if (!ShouldUseForcedMultiplayerHealerFx())
+		{
+			return null;
+		}
+		return charData.usesZombieHelperTable ? "Assets/Game/Resources/FX/EvilHealAura.prefab" : "Assets/Game/Resources/FX/HealAura.prefab";
+	}
+
+	private string GetHealerHealCastFxPath()
+	{
+		if (charData == null)
+		{
+			return null;
+		}
+		if (string.Equals(charData.id, "Priest", StringComparison.OrdinalIgnoreCase))
+		{
+			return "Assets/Game/Resources/FX/HealCast.prefab";
+		}
+		if (string.Equals(charData.id, "onibaba", StringComparison.OrdinalIgnoreCase))
+		{
+			return "Assets/Game/Resources/FX/EvilHealCast.prefab";
+		}
+		return null;
+	}
+
+	private bool ShouldUseForcedMultiplayerHealerFx()
+	{
+		if (!ModeAvailabilityRules.IsMultiplayerContext() || !(this is Helper) || charData == null)
+		{
+			return false;
+		}
+		if (charData.usesZombieHelperTable)
+		{
+			return string.Equals(charData.id, "onibaba", StringComparison.OrdinalIgnoreCase);
+		}
+		return string.Equals(charData.id, "Priest", StringComparison.OrdinalIgnoreCase);
+	}
+
+	protected void SpawnHealerHealCastFx()
+	{
+		string healerHealCastFxPath = GetHealerHealCastFxPath();
+		if (!string.IsNullOrEmpty(healerHealCastFxPath) && !(controller == null))
+		{
+			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource(healerHealCastFxPath, 1);
+			if (cachedResource != null && cachedResource.Resource != null)
+			{
+				controller.SpawnEffectAtJoint(cachedResource.Resource as GameObject, "impact_target", false);
 			}
 		}
 	}
@@ -1780,25 +2159,29 @@ public class Character : Weakable
 	public void Die(string dieAnim)
 	{
 		buffIcon.Clear();
-		if (dieAnim.Length < 3 || !(controller != null) || controller.currentAnimation == null || controller.currentAnimation.Length < 3 || !(dieAnim.Substring(0, 3) == "die") || !(controller.currentAnimation.Substring(0, 3) == "die"))
+		if (dieAnim.Length >= 3 && controller != null && controller.currentAnimation != null && controller.currentAnimation.Length >= 3 && dieAnim.Substring(0, 3) == "die" && controller.currentAnimation.Substring(0, 3) == "die")
 		{
-			singleAttackTarget = null;
-			if (onDeathEvent != null)
+			return;
+		}
+		singleAttackTarget = null;
+		if (onDeathEvent != null)
+		{
+			if (!suppressDeathSideEffects)
 			{
 				CharactersManager instance = WeakGlobalInstance<CharactersManager>.Instance;
 				instance.postUpdateFunc = (Action)Delegate.Combine(instance.postUpdateFunc, onDeathEvent);
-				onDeathEvent = null;
 			}
-			if (meleeWeaponPrefab != null)
-			{
-				SetRangeAttackMode(false);
-			}
-			if (controller != null)
-			{
-				controller.Die(dieAnim, postDeathAction);
-			}
-			OnDied();
+			onDeathEvent = null;
 		}
+		if (meleeWeaponPrefab != null)
+		{
+			SetRangeAttackMode(false);
+		}
+		if (controller != null)
+		{
+			controller.Die(dieAnim, postDeathAction);
+		}
+		OnDied();
 	}
 
 	protected virtual void OnDied()
@@ -1870,6 +2253,15 @@ public class Character : Weakable
 		}
 	}
 
+	public void DestroyRangedWeaponPrefab()
+	{
+		if (mPaperDollRangedWeapon != null)
+		{
+			GameObjectPool.DefaultObjectPool.Release(mPaperDollRangedWeapon);
+			mPaperDollRangedWeapon = null;
+		}
+	}
+
 	public void SetMeleeWeaponTrailVisible(bool visible)
 	{
 		if (mMeleeWeaponTrail == null)
@@ -1891,6 +2283,17 @@ public class Character : Weakable
 	{
 		mLeniencyTimer = -1f;
 		health = 0f;
+	}
+
+	public void ForceMatchEndDeath(string dieAnim = "die")
+	{
+		if (!(mStats.health <= 0f))
+		{
+			suppressDeathSideEffects = true;
+			mLeniencyTimer = -1f;
+			mStats.health = 0f;
+			Die(dieAnim);
+		}
 	}
 
 	public void SetDamageOverTime(float damagePerTick, float tickFrequency, float durationOfEffect, Character attacker)
@@ -1964,22 +2367,65 @@ public class Character : Weakable
 
 	public void ApplyIceEffect(float duration, Character source)
 	{
+		ApplyIceEffect(duration, source, false);
+	}
+
+	public void ApplyIceEffect(float duration, Character source, bool useSharedSoundCooldown)
+	{
+		ApplyIceEffect(duration, source, useSharedSoundCooldown, false);
+	}
+
+	public void ApplyIceEffect(float duration, Character source, bool useSharedSoundCooldown, bool suppressSound)
+	{
+		if (IsProtectedFromSlowEffects)
+		{
+			return;
+		}
 		float speedModifier = 0.5f;
-		string abilityID = "Lethargy";
-		float fadeInTime = float.Parse(Singleton<AbilitiesDatabase>.Instance.GetAttribute(abilityID, "ColorEffectFadeIn"));
-		float fadeOutTime = float.Parse(Singleton<AbilitiesDatabase>.Instance.GetAttribute(abilityID, "ColorEffectFadeOut"));
+		string iceEffectAbilityID = GetIceEffectAbilityID(source);
+		float fadeInTime = float.Parse(Singleton<AbilitiesDatabase>.Instance.GetAttribute(iceEffectAbilityID, "ColorEffectFadeIn"));
+		float fadeOutTime = float.Parse(Singleton<AbilitiesDatabase>.Instance.GetAttribute(iceEffectAbilityID, "ColorEffectFadeOut"));
 		SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource("Assets/Game/Resources/FX/Lethargy.prefab", 1);
-		GameObject effect = null;
+		GameObject gameObject = null;
 		if (cachedResource != null)
 		{
-			effect = cachedResource.Resource as GameObject;
+			gameObject = cachedResource.Resource as GameObject;
 		}
-		ApplyBuff(0f, speedModifier, duration, source, effect, "head_effect");
-		Color color = new Color((float)int.Parse(Singleton<AbilitiesDatabase>.Instance.GetAttribute(abilityID, "Red")) / 255f, (float)int.Parse(Singleton<AbilitiesDatabase>.Instance.GetAttribute(abilityID, "Green")) / 255f, (float)int.Parse(Singleton<AbilitiesDatabase>.Instance.GetAttribute(abilityID, "Blue")) / 255f);
+		if (suppressSound && gameObject != null)
+		{
+			SoundThemePlayer.SuppressAutoPlayOnNextAcquire(gameObject.name);
+		}
+		else if (useSharedSoundCooldown && gameObject != null && mBuffReceievedInfos.FindIndex((BuffInfo n) => n.source == source) < 0)
+		{
+			if (Time.time < mNextIceEffectSoundTime)
+			{
+				SoundThemePlayer.SuppressAutoPlayOnNextAcquire(gameObject.name);
+			}
+			else
+			{
+				mNextIceEffectSoundTime = Time.time + 5f;
+			}
+		}
+		ApplyBuff(0f, speedModifier, duration, source, gameObject, "head_effect");
+		Color color = new Color((float)int.Parse(Singleton<AbilitiesDatabase>.Instance.GetAttribute(iceEffectAbilityID, "Red")) / 255f, (float)int.Parse(Singleton<AbilitiesDatabase>.Instance.GetAttribute(iceEffectAbilityID, "Green")) / 255f, (float)int.Parse(Singleton<AbilitiesDatabase>.Instance.GetAttribute(iceEffectAbilityID, "Blue")) / 255f);
 		MaterialColorFadeInOut(color, fadeInTime, duration, fadeOutTime);
 	}
 
+	private static string GetIceEffectAbilityID(Character source)
+	{
+		if (ModeAvailabilityRules.IsZombieSinglePlayerContext() && source is Hero && source.ownerId == 0 && Singleton<AbilitiesDatabase>.Exists && Singleton<AbilitiesDatabase>.Instance.Contains("LethargyZM"))
+		{
+			return "LethargyZM";
+		}
+		return "Lethargy";
+	}
+
 	private void SpawnOffspring(string friendID, int count)
+	{
+		SpawnOffspring(friendID, count, null);
+	}
+
+	private void SpawnOffspring(string friendID, int count, GameObject spawnEffectPrefab)
 	{
 		if (controller.isPitThrown)
 		{
@@ -1987,21 +2433,25 @@ public class Character : Weakable
 		}
 		for (int i = 0; i < count; i++)
 		{
-			Vector3 spawnPos = position;
-			spawnPos.z += UnityEngine.Random.Range(-0.5f, 1f);
-			spawnPos.x = WeakGlobalInstance<CharactersManager>.Instance.GetBestSpawnXPos(spawnPos, WeakGlobalInstance<Leadership>.Instance.helperSpawnArea.size.x, CharactersManager.ELanePreference.any, isEnemy, false, false);
+			Vector3 vector = position;
+			vector.z += UnityEngine.Random.Range(-0.5f, 1f);
+			vector.x = WeakGlobalInstance<CharactersManager>.Instance.GetBestSpawnXPos(vector, WeakGlobalInstance<Leadership>.Instance.helperSpawnArea.size.x, CharactersManager.ELanePreference.any, isEnemy, false, false);
+			if (spawnEffectPrefab != null && controller != null)
+			{
+				controller.SpawnEffectAt(spawnEffectPrefab, vector);
+			}
 			if (isEnemy)
 			{
 				Character character = null;
 				bool flag = true;
 				if (WeakGlobalInstance<WaveManager>.Instance != null)
 				{
-					character = WeakGlobalInstance<WaveManager>.Instance.ConstructEnemy(friendID, WeakGlobalInstance<WaveManager>.Instance.enemiesSpawnArea.size.x / 2f, spawnPos, true);
+					character = WeakGlobalInstance<WaveManager>.Instance.ConstructEnemy(friendID, WeakGlobalInstance<WaveManager>.Instance.enemiesSpawnArea.size.x / 2f, vector, true);
 				}
 				else if (WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(ownerId) != null)
 				{
 					Leadership.HelperTypeData data = new Leadership.HelperTypeData(friendID, 1);
-					character = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(ownerId).SpawnHelper(data, 1.5f, spawnPos);
+					character = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(ownerId).SpawnHelper(data, 1.5f, vector);
 					flag = false;
 				}
 				if (character != null)
@@ -2018,7 +2468,7 @@ public class Character : Weakable
 				Character character2 = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(ownerId).ForceSpawn(friendID);
 				if (character2 != null)
 				{
-					character2.position = spawnPos;
+					character2.position = vector;
 					PerformKnockback(character2, 100, false, Vector3.zero);
 				}
 			}
@@ -2027,17 +2477,22 @@ public class Character : Weakable
 
 	public void SpawnOffspringMulti(List<string> friendIDs, int count)
 	{
+		SpawnOffspringMulti(friendIDs, count, null);
+	}
+
+	public void SpawnOffspringMulti(List<string> friendIDs, int count, GameObject spawnEffectPrefab)
+	{
 		if (!controller.isPitThrown)
 		{
 			int i = 0;
 			if (count > 0)
 			{
-				SpawnOffspring(friendIDs[0], count);
+				SpawnOffspring(friendIDs[0], count, spawnEffectPrefab);
 				i = 1;
 			}
 			for (; i < friendIDs.Count; i++)
 			{
-				SpawnOffspring(friendIDs[i], 1);
+				SpawnOffspring(friendIDs[i], 1, spawnEffectPrefab);
 			}
 		}
 	}
@@ -2068,7 +2523,13 @@ public class Character : Weakable
 			parent = parent.parent;
 			num++;
 		}
-		transform.localScale = new Vector3((!mirrored) ? 1 : (-1), 1f, 1f);
+		if (ModeAvailabilityRules.IsZombieSinglePlayerContext())
+		{
+			mirrored = false;
+		}
+		Vector3 localScale = transform.localScale;
+		localScale.x = (mirrored ? (0f - Mathf.Abs(localScale.x)) : Mathf.Abs(localScale.x));
+		transform.localScale = localScale;
 	}
 
 	private void UpdateAutoRecovery()
@@ -2090,17 +2551,17 @@ public class Character : Weakable
 
 	protected bool IsInMeleeRangeOfOpponent(bool thatCanAttack)
 	{
-		return meleeAttackRange > 0f && WeakGlobalInstance<CharactersManager>.Instance.IsCharacterInRange((!thatCanAttack || controller.isMoving) ? meleeAttackGameRange : meleeAttackHitGameRange, 1 - ownerId, isGateRusher, !thatCanAttack || canMeleeFliers, false, true, false);
+		return meleeAttackRange > 0f && WeakGlobalInstance<CharactersManager>.Instance.IsCharacterInRange((thatCanAttack && !controller.isMoving) ? meleeAttackHitGameRange : meleeAttackGameRange, 1 - ownerId, isGateRusher, !thatCanAttack || canMeleeFliers, false, true, false);
 	}
 
 	protected bool IsInMeleeRangeOfProjectile()
 	{
-		return meleeAttackRange > 0f && WeakGlobalInstance<ProjectileManager>.Instance.IsProjectileInRange(meleeAttackHitGameRange, isEnemy);
+		return meleeAttackRange > 0f && WeakGlobalInstance<ProjectileManager>.Instance.IsProjectileInRange(meleeAttackHitGameRange, ownerId);
 	}
 
 	protected bool IsInBowRangeOfOpponent()
 	{
-		return bowAttackRange > 0f && WeakGlobalInstance<CharactersManager>.Instance.IsCharacterInRange(bowAttackGameRange, 1 - ownerId, isGateRusher, true, false, true, onlyCorruptibleTargets);
+		return bowAttackRange > 0f && WeakGlobalInstance<CharactersManager>.Instance.IsCharacterInRange(bowAttackGameRange, 1 - ownerId, isGateRusher, true, false, true, onlyCorruptibleTargets, this);
 	}
 
 	protected bool IsInRangeOfHurtAlly()
@@ -2161,7 +2622,7 @@ public class Character : Weakable
 		List<Projectile> projectiles = WeakGlobalInstance<ProjectileManager>.Instance.projectiles;
 		foreach (Projectile item in projectiles)
 		{
-			if (isEnemy == item.shooter.isEnemy)
+			if (item == null || item.shooter == null || item.shooter.ownerId == ownerId || item.transform == null)
 			{
 				continue;
 			}
@@ -2193,17 +2654,18 @@ public class Character : Weakable
 		List<Character> charactersInRange = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(meleeAttackHitGameRange, 1 - ownerId);
 		int num = knockbackPower;
 		float num2 = meleeFreeze;
+		int num3 = 0;
 		foreach (Character item in charactersInRange)
 		{
 			if (CheckIfTargetValid(item) && (!item.isFlying || canMeleeFliers))
 			{
-				float num3 = randomCriticalDamage;
+				float num4 = randomCriticalDamage;
 				EAttackType attackType = EAttackType.Blunt;
 				if (meleeWeaponIsABlade)
 				{
-					attackType = ((!(num3 > 0f)) ? EAttackType.Blade : EAttackType.BladeCritical);
+					attackType = ((!(num4 > 0f)) ? EAttackType.Blade : EAttackType.BladeCritical);
 				}
-				else if (num3 > 0f)
+				else if (num4 > 0f)
 				{
 					attackType = EAttackType.BluntCritical;
 				}
@@ -2216,7 +2678,9 @@ public class Character : Weakable
 				num -= 100;
 				if (num2 > 0f)
 				{
-					item.ApplyIceEffect(num2, this);
+					bool suppressSound = num3 > 0;
+					item.ApplyIceEffect(num2, this, true, suppressSound);
+					num3++;
 					num2 *= 0.6f;
 				}
 			}
@@ -2230,6 +2694,7 @@ public class Character : Weakable
 
 	private void OnRangedAttackDelivery()
 	{
+		SpawnHealerHealCastFx();
 		if (CheckIfTargetValidForRangedAttack(singleAttackTarget))
 		{
 			mRangedAttackDelivered = true;
@@ -2250,9 +2715,10 @@ public class Character : Weakable
 	protected void OnCastHeal()
 	{
 		mRangedAttackDelivered = true;
+		SpawnHealerHealCastFx();
 		List<Character> list = new List<Character>();
 		List<Character> charactersInRange = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(bowAttackHitGameRange, ownerId);
-		float num = ((!(mountedHealthMax > 0f)) ? (health / maxHealth) : (mountedHealth / mountedHealthMax));
+		float num = ((mountedHealthMax > 0f) ? (mountedHealth / mountedHealthMax) : (health / maxHealth));
 		foreach (Character item in charactersInRange)
 		{
 			if (item.health >= item.maxHealth)
@@ -2289,7 +2755,7 @@ public class Character : Weakable
 			charactersInRange.Remove(item4);
 		}
 		list.Clear();
-		float num4 = ((!isEnemy) ? float.MinValue : float.MaxValue);
+		float num4 = (isEnemy ? float.MaxValue : float.MinValue);
 		num = 1f;
 		foreach (Character item5 in charactersInRange)
 		{
@@ -2329,7 +2795,7 @@ public class Character : Weakable
 		}
 		if (character == null)
 		{
-			character = ((isEnemy || !(Mathf.Abs(position.z - WeakGlobalMonoBehavior<InGameImpl>.Instance.hero.position.z) <= bowAttackRange)) ? this : WeakGlobalMonoBehavior<InGameImpl>.Instance.hero);
+			character = ((!isEnemy && Mathf.Abs(position.z - WeakGlobalMonoBehavior<InGameImpl>.Instance.hero.position.z) <= bowAttackRange) ? WeakGlobalMonoBehavior<InGameImpl>.Instance.hero : this);
 		}
 		controller.SetArrowVisible(false);
 		WeakGlobalInstance<ProjectileManager>.Instance.SpawnProjectile(bowProjectile, bowDamage, this, character, controller.autoPaperdoll.GetJointPosition("projectile_spawn"));
@@ -2348,7 +2814,8 @@ public class Character : Weakable
 	{
 		if (rangedWeaponPrefab != null)
 		{
-			rangedWeaponPrefab.SetActive(inRangeAttack);
+			bool flag = rangedWeaponPrefab.name.IndexOf("swordsmithrifle", StringComparison.OrdinalIgnoreCase) >= 0;
+			rangedWeaponPrefab.SetActive(flag || inRangeAttack);
 		}
 		if (bowProjectile != null && WeakGlobalInstance<ProjectileManager>.Instance != null)
 		{

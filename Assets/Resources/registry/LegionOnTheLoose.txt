@@ -1,0 +1,76 @@
+displayName = @legion_name
+desc = @legion_desc
+icon = UI/Textures/DynamicIcons/Allies/Legion_On_The_Loose
+waveToUnlock = 13
+maxHelpers = 8
+inBetweenDelay = 1.0
+
+[001]
+delay = 25.0
+helperID = Undead_Farmer
+num = 1
+
+[002]
+delay = 25.0
+helperID = Undead_Samurai
+num = 1
+
+[003]
+delay = 25.0
+helperID = Undead_Samurai_Spear
+num = 1
+
+[004]
+delay = 25.0
+helperID = Undead_Panzer
+num = 1
+
+[005]
+delay = 25.0
+helperID = Undead_FemaleWarrior
+num = 1
+
+[006]
+delay = 25.0
+helperID = Undead_Takeda
+num = 1
+
+[007]
+delay = 25.0
+helperID = Undead_Nobunaga
+num = 1
+
+[008]
+delay = 25.0
+helperID = Undead_SamuraiRifleman
+num = 1
+
+[009]
+delay = 25.0
+helperID = Undead_SamuraiArcherIce
+num = 1
+
+[010]
+delay = 25.0
+helperID = Undead_ZombieHero
+num = 1
+
+[011]
+delay = 25.0
+helperID = Undead_BlindSwordsmanClone
+num = 1
+
+[012]
+delay = 25.0
+helperID = Undead_RocketFarmer
+num = 1
+
+[013]
+delay = 25.0
+helperID = Undead_Swordsmith
+num = 1
+
+[014]
+delay = 25.0
+helperID = Undead_PriestClone
+num = 1

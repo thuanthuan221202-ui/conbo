@@ -4,7 +4,15 @@ public class TowerArcher : Character
 {
 	private DataBundleRecordHandle<CharacterSchema> resources;
 
-	public TowerArcher(string characterRecordName, Vector3 pos, GameObject weaponProp, string projectileType, float damage, float range, float attackFrequency, bool againstPlayer)
+	public override bool AllowsNightOfTheDeadProtection
+	{
+		get
+		{
+			return false;
+		}
+	}
+
+	public TowerArcher(string characterRecordName, Vector3 pos, GameObject weaponProp, string projectileType, float damage, float range, float attackFrequency, int ownerId)
 	{
 		CharacterStats characterStats = new CharacterStats
 		{
@@ -15,15 +23,15 @@ public class TowerArcher : Character
 			bowAttackRange = range,
 			meleeAttackRange = 1.5f,
 			projectile = projectileType,
-			isEnemy = againstPlayer
+			isEnemy = (ownerId != 0)
 		};
 		InitializeModel(characterRecordName);
 		base.controller.position = pos;
 		base.controller.facing = FacingType.Right;
 		base.controller.snapToGround = false;
 		base.stats = characterStats;
-		base.ownerId = 0;
-		if ((Singleton<Profile>.Instance.inVSMultiplayerWave && Singleton<PlayModesManager>.Instance.Attacking) || CustomWaveConfig.IsCustomReverseActive)
+		base.ownerId = ownerId;
+		if (CustomWaveConfig.IsCustomReverseActive)
 		{
 			base.ownerId = 1;
 		}
@@ -37,10 +45,14 @@ public class TowerArcher : Character
 	private void InitializeModel(string characterRecordName)
 	{
 		resources = new DataBundleRecordHandle<CharacterSchema>(characterRecordName);
-		resources.Load(DataBundleResourceGroup.InGame, true, delegate(CharacterSchema schema)
+		resources.Load(DataBundleResourceGroup.InGame, true, (CharacterSchema schema) =>
 		{
 			schema.Initialize("Character");
 			base.controlledObject = CharacterSchema.Deserialize(schema);
+			if (base.controller != null)
+			{
+				base.controller.SetUseDefaultIdleAnimationSpeed(true);
+			}
 		});
 	}
 
@@ -57,21 +69,38 @@ public class TowerArcher : Character
 		}
 		if (WeakGlobalMonoBehavior<InGameImpl>.Instance.gameOver)
 		{
-			bool reverseMode = Singleton<PlayModesManager>.Instance.Attacking || CustomWaveConfig.IsCustomReverseActive;
-			if (WeakGlobalMonoBehavior<InGameImpl>.Instance.playerWon != reverseMode)
+			if (ModeAvailabilityRules.IsZombieSinglePlayerContext() && base.ownerId != 0)
 			{
-				base.controller.PlayVictoryAnim();
+				if (WeakGlobalMonoBehavior<InGameImpl>.Instance.playerWon)
+				{
+					base.controller.Die();
+				}
+				else
+				{
+					base.controller.PlayVictoryAnim();
+				}
 			}
-			else if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.IsCustomReverseActive)
+			else
 			{
-				base.controller.Die();
+				bool reverseMode = Singleton<PlayModesManager>.Instance.Attacking || CustomWaveConfig.IsCustomReverseActive;
+				if (WeakGlobalMonoBehavior<InGameImpl>.Instance.playerWon != reverseMode)
+				{
+					base.controller.PlayVictoryAnim();
+				}
+				else if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.IsCustomReverseActive)
+				{
+					base.controller.Die();
+				}
 			}
 		}
 		else if (base.canUseRangedAttack && IsInBowRangeOfOpponent())
 		{
-			StartRangedAttackDelayTimer();
 			base.singleAttackTarget = WeakGlobalInstance<CharactersManager>.Instance.GetBestRangedAttackTarget(this, base.bowAttackGameRange);
-			base.controller.RangeAttack(base.bowAttackFrequency);
+			if (base.singleAttackTarget != null && base.singleAttackTarget.ownerId != base.ownerId)
+			{
+				StartRangedAttackDelayTimer();
+				base.controller.RangeAttack(base.bowAttackFrequency);
+			}
 		}
 	}
 

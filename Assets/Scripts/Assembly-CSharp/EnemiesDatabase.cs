@@ -17,6 +17,22 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 
 	private bool mAllyEnemiesBuilt;
 
+	private Dictionary<string, int[]> mBaseEnemyStats = new Dictionary<string, int[]>();
+
+	public const string ZombieTableName = "Enemies_Zombie";
+
+	public static string UdamanTableName
+	{
+		get
+		{
+			if (!Singleton<PlayModesManager>.Exists)
+			{
+				return "Enemies";
+			}
+			return Singleton<PlayModesManager>.Instance.enemiesTableName;
+		}
+	}
+
 	public string[] allIDs
 	{
 		get
@@ -56,18 +72,62 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 		mData.Clear();
 		mHeroEnemies.Clear();
 		mCustomCharHandles.Clear();
+		mBaseEnemyStats.Clear();
 		mHeroEnemiesBuilt = false;
 		mAllyEnemiesBuilt = false;
 		if (DataBundleRuntime.Instance == null || !DataBundleRuntime.Instance.Initialized)
 		{
 			return;
 		}
-		foreach (string item in DataBundleRuntime.Instance.EnumerateRecordKeys(typeof(EnemySchema), "Enemies"))
+		string primaryTable = UdamanTableName;
+		foreach (string item in DataBundleRuntime.Instance.EnumerateRecordKeys(typeof(EnemySchema), primaryTable))
 		{
-			DataBundleRecordHandle<EnemySchema> dataBundleRecordHandle = new DataBundleRecordHandle<EnemySchema>("Enemies", item);
-			mData[dataBundleRecordHandle.Data.id] = dataBundleRecordHandle;
+			DataBundleRecordHandle<EnemySchema> dataBundleRecordHandle = new DataBundleRecordHandle<EnemySchema>(primaryTable, item);
+			if (dataBundleRecordHandle.Data != null)
+			{
+				mData[dataBundleRecordHandle.Data.id] = dataBundleRecordHandle;
+				mBaseEnemyStats[dataBundleRecordHandle.Data.id] = new int[] { dataBundleRecordHandle.Data.health, dataBundleRecordHandle.Data.meleeDamage, dataBundleRecordHandle.Data.bowDamage };
+			}
+		}
+		if (!ModeAvailabilityRules.IsZombieSinglePlayerContext() && !string.Equals(primaryTable, ZombieTableName, System.StringComparison.OrdinalIgnoreCase))
+		{
+			foreach (string item2 in DataBundleRuntime.Instance.EnumerateRecordKeys(typeof(EnemySchema), ZombieTableName))
+			{
+				DataBundleRecordHandle<EnemySchema> handle2 = new DataBundleRecordHandle<EnemySchema>(ZombieTableName, item2);
+				if (handle2.Data != null && !mData.ContainsKey(handle2.Data.id))
+				{
+					mData[handle2.Data.id] = handle2;
+					mBaseEnemyStats[handle2.Data.id] = new int[] { handle2.Data.health, handle2.Data.meleeDamage, handle2.Data.bowDamage };
+				}
+			}
 		}
 		CacheSimpleIDList();
+	}
+
+	public void AddTableRecords(string tableName, IEnumerable<string> ids)
+	{
+		if (DataBundleRuntime.Instance == null || !DataBundleRuntime.Instance.Initialized || string.IsNullOrEmpty(tableName) || ids == null)
+		{
+			return;
+		}
+		bool flag = false;
+		foreach (string id in ids)
+		{
+			if (!string.IsNullOrEmpty(id) && !mData.ContainsKey(id))
+			{
+				DataBundleRecordHandle<EnemySchema> dataBundleRecordHandle = new DataBundleRecordHandle<EnemySchema>(tableName, id);
+				if (dataBundleRecordHandle.Data != null)
+				{
+					mData[dataBundleRecordHandle.Data.id] = dataBundleRecordHandle;
+					mBaseEnemyStats[dataBundleRecordHandle.Data.id] = new int[] { dataBundleRecordHandle.Data.health, dataBundleRecordHandle.Data.meleeDamage, dataBundleRecordHandle.Data.bowDamage };
+					flag = true;
+				}
+			}
+		}
+		if (flag)
+		{
+			CacheSimpleIDList();
+		}
 	}
 
 	private void EnsureHeroEnemiesBuilt()
@@ -181,14 +241,19 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 
 		if (Singleton<HelpersDatabase>.Exists)
 		{
-			HelperSchema[] rawHelpers = Singleton<HelpersDatabase>.Instance.RawHelpers;
-			if (rawHelpers != null && rawHelpers.Length > 0)
+			List<HelperSchema> allHelperSources = new List<HelperSchema>();
+			HelperSchema[] classicH = Singleton<HelpersDatabase>.Instance.GetClassicHelpers();
+			if (classicH != null) allHelperSources.AddRange(classicH);
+			HelperSchema[] zombieH = Singleton<HelpersDatabase>.Instance.GetZombieOnlyHelpers();
+			if (zombieH != null) allHelperSources.AddRange(zombieH);
+
+			if (allHelperSources.Count > 0)
 			{
 				mAllyEnemiesBuilt = true;
 				float horseMult = GetCollectionBonusMultiplier("Horse");
-				for (int i = 0; i < rawHelpers.Length; i++)
+				for (int i = 0; i < allHelperSources.Count; i++)
 				{
-					HelperSchema h = rawHelpers[i];
+					HelperSchema h = allHelperSources[i];
 					if (h == null || h.isMount || !string.IsNullOrEmpty(h.monsterEnemyId) || DataBundleRecordKey.IsNullOrEmpty(h.resources) || h.Levels == null || h.Levels.Length == 0)
 					{
 						continue;
@@ -253,9 +318,83 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 			}
 		}
 
+		SyncUpgradeableZombieEnemyStats();
+
 		if (addedAny)
 		{
 			CacheSimpleIDList();
+		}
+	}
+
+	private HelperSchema FindMatchingUpgradeableHelper(string enemyId)
+	{
+		if (string.IsNullOrEmpty(enemyId) || !Singleton<HelpersDatabase>.Exists)
+		{
+			return null;
+		}
+		string low = enemyId.ToLowerInvariant();
+		string stripped = low;
+		if (stripped.StartsWith("evil_")) stripped = stripped.Substring(5);
+		if (stripped.StartsWith("zm_")) stripped = stripped.Substring(3);
+		if (stripped.EndsWith("_zm")) stripped = stripped.Substring(0, stripped.Length - 3);
+		string noUnderscore = stripped.Replace("_", string.Empty);
+
+		HelperSchema[] zombieHelpers = Singleton<HelpersDatabase>.Instance.GetZombieOnlyHelpers();
+		if (zombieHelpers != null)
+		{
+			for (int i = 0; i < zombieHelpers.Length; i++)
+			{
+				HelperSchema h = zombieHelpers[i];
+				if (h == null || h.hideInStore || h.Levels == null || h.Levels.Length == 0) continue;
+				string hid = h.id.ToLowerInvariant();
+				if (hid == low || hid == stripped || hid == noUnderscore)
+				{
+					return h;
+				}
+			}
+		}
+		return null;
+	}
+
+	private void SyncUpgradeableZombieEnemyStats()
+	{
+		if (!Singleton<Profile>.Exists || !Singleton<HelpersDatabase>.Exists)
+		{
+			return;
+		}
+		foreach (KeyValuePair<string, DataBundleRecordHandle<EnemySchema>> kv in mData)
+		{
+			EnemySchema es = (kv.Value != null) ? kv.Value.Data : null;
+			if (es == null) continue;
+			int[] baseStats;
+			if (!mBaseEnemyStats.TryGetValue(es.id, out baseStats) || baseStats == null || baseStats.Length < 3) continue;
+			HelperSchema mh = FindMatchingUpgradeableHelper(es.id);
+			if (mh == null)
+			{
+				es.health = baseStats[0];
+				es.meleeDamage = baseStats[1];
+				es.bowDamage = baseStats[2];
+				continue;
+			}
+			int lvl = Mathf.Max(1, Singleton<Profile>.Instance.GetHelperLevel(mh.id));
+			HelperLevelSchema baseHl = mh.GetLevel(1);
+			HelperLevelSchema curHl = mh.GetLevel(lvl);
+			if (baseHl == null || curHl == null) continue;
+			float hpRatio = (baseHl.health > 0) ? ((float)curHl.health / (float)baseHl.health) : 1f;
+			float meleeRatio = (baseHl.meleeDamage > 0) ? ((float)curHl.meleeDamage / (float)baseHl.meleeDamage) : 1f;
+			float bowRatio = (baseHl.bowDamage > 0) ? ((float)curHl.bowDamage / (float)baseHl.bowDamage) : 1f;
+			if (Singleton<Profile>.Instance.GetGoldenHelperUnlocked(mh.id))
+			{
+				if (mh.goldenHelperHealthMultiplier > 0f) hpRatio *= mh.goldenHelperHealthMultiplier;
+				if (mh.goldenHelperDamageMultiplier > 0f)
+				{
+					meleeRatio *= mh.goldenHelperDamageMultiplier;
+					bowRatio *= mh.goldenHelperDamageMultiplier;
+				}
+			}
+			es.health = Mathf.Max(1, Mathf.RoundToInt(baseStats[0] * hpRatio));
+			es.meleeDamage = Mathf.RoundToInt(baseStats[1] * meleeRatio);
+			es.bowDamage = Mathf.RoundToInt(baseStats[2] * bowRatio);
 		}
 	}
 
