@@ -722,7 +722,7 @@ public class HelperSchema
 		{
 			if (HUDIcon == null)
 			{
-				HUDIcon = EnemyPortraitCache.GetCircleBadge(monsterEnemyId);
+				HUDIcon = EnemyPortraitCache.GetCircleBadge(monsterEnemyId, (int)resourcesCost);
 			}
 			return HUDIcon;
 		}

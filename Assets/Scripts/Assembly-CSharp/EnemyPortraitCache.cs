@@ -164,103 +164,73 @@ public static class EnemyPortraitCache
 		return null;
 	}
 
+	private static readonly Dictionary<string, string> sZrAllyIconMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+	{
+		{ "shuten_doji", "story_shutendoji" },
+		{ "shutendoji", "story_shutendoji" },
+		{ "doji_kin", "story_shutendoji" },
+		{ "shuten_doji_boss", "story_shutendoji" },
+		{ "zombiehero", "zombiehero_icon" },
+		{ "herozombie", "zombiehero_icon" },
+		{ "zombiehero_2", "zombiehero_icon" },
+		{ "akaname", "akaname_icon" },
+		{ "amanojaku", "amanojaku_icon" },
+		{ "amanojaku_boss", "amanojaku_icon" },
+		{ "chochinobake", "lantern_blue_icon" },
+		{ "chochinobake_blue", "lantern_blue_icon" },
+		{ "possessed_lantern", "lantern_blue_icon" },
+		{ "chochinobake_red", "lantern_red_icon" },
+		{ "chochinobake_purple", "lantern_purple_icon" },
+		{ "jurogumo", "jorogumo_icon" },
+		{ "jorogumo", "jorogumo_icon" },
+		{ "onibaba", "demonic_healer_icon" },
+		{ "onmoraki", "onmoraki_icon" },
+		{ "onmoraki_boss", "onmoraki_icon" },
+		{ "onmoraki_alt", "onmoraki_alt_icon" },
+		{ "oni", "oni_icon" },
+		{ "oni_boss", "oni_icon" },
+		{ "tengu", "tengu_icon" },
+		{ "tengu_air", "tengu_icon" },
+		{ "shogun", "undeadshogun_icon" },
+		{ "shogun_svz2", "undeadshogun_icon" },
+		{ "komusou", "komusou_icon" },
+		{ "necromancer", "necromancer_icon" },
+		{ "nio_guardian", "nio_gurdian_icon" },
+		{ "nio_guardian_boss", "nio_gurdian_icon" },
+		{ "nobusuma", "nobosuma_icon" },
+		{ "harionago", "harionago_icon" },
+		{ "harionago_boss", "harionago_icon" },
+		{ "ghost_ronin", "ghost_ronin_icon" },
+		{ "taiko_drummer", "taiko_zombie_icon" },
+		{ "taiko_zombie", "taiko_zombie_icon" },
+		{ "horseman", "zombiehorseman_icon" },
+		{ "zombie_horseman", "zombiehorseman_icon" },
+		{ "nightmare_zombie_horseman", "zombiehorseman_icon" },
+		{ "wayundo_wood", "wayundo_wood_icon" },
+		{ "wayundo", "wayundo_wood_icon" },
+		{ "wayundo_fire", "wayundo_fire_icon" },
+		{ "wayundo_metal", "wayundo_metal_icon" },
+		{ "crawlingtorso", "hopimg_default_icon" },
+		{ "crawling_torso", "hopimg_default_icon" },
+		{ "zombie_split", "hopimg_default_icon" },
+		{ "h_zombie_sword", "h_zombie_green_icon" },
+		{ "h_zombie_ax", "h_zombie_green_icon" },
+		{ "h_zombie_warhammer", "h_zombie_purple_icon" },
+		{ "h_zombie_spear", "heavy_z_blue" },
+		{ "h_zombie_bow", "heavy_z_blue" },
+		{ "l_zombie_melee", "lzombie_icon" },
+		{ "l_zombie_unarmed", "lzombie_icon" },
+		{ "l_zombie_sword", "lzombie_green_icon" },
+		{ "l_zombie_ax", "lzombie_green_icon" },
+		{ "l_zombie_bow", "lzmbie_pink_icon" },
+		{ "l_zombie_archer", "lzmbie_pink_icon" }
+	};
+
 	private static string ResolveZrAllyIconName(string low)
 	{
-		switch (low)
-		{
-		case "shuten_doji":
-		case "shutendoji":
-		case "doji_kin":
-		case "shuten_doji_boss":
-			return "story_shutendoji";
-		case "zombiehero":
-		case "herozombie":
-		case "zombiehero_2":
-			return "zombiehero_icon";
-		case "akaname":
-			return "akaname_icon";
-		case "amanojaku":
-		case "amanojaku_boss":
-			return "amanojaku_icon";
-		case "chochinobake":
-		case "chochinobake_blue":
-		case "possessed_lantern":
-			return "lantern_blue_icon";
-		case "chochinobake_red":
-			return "lantern_red_icon";
-		case "chochinobake_purple":
-			return "lantern_purple_icon";
-		case "jurogumo":
-		case "jorogumo":
-			return "jorogumo_icon";
-		case "onibaba":
-			return "demonic_healer_icon";
-		case "onmoraki":
-		case "onmoraki_boss":
-			return "onmoraki_icon";
-		case "onmoraki_alt":
-			return "onmoraki_alt_icon";
-		case "oni":
-		case "oni_boss":
-			return "oni_icon";
-		case "tengu":
-		case "tengu_air":
-			return "tengu_icon";
-		case "shogun":
-		case "shogun_svz2":
-			return "undeadshogun_icon";
-		case "komusou":
-			return "komusou_icon";
-		case "necromancer":
-			return "necromancer_icon";
-		case "nio_guardian":
-		case "nio_guardian_boss":
-			return "nio_gurdian_icon";
-		case "nobusuma":
-			return "nobosuma_icon";
-		case "harionago":
-		case "harionago_boss":
-			return "harionago_icon";
-		case "ghost_ronin":
-			return "ghost_ronin_icon";
-		case "taiko_drummer":
-		case "taiko_zombie":
-			return "taiko_zombie_icon";
-		case "horseman":
-		case "zombie_horseman":
-		case "nightmare_zombie_horseman":
-			return "zombiehorseman_icon";
-		case "wayundo_wood":
-		case "wayundo":
-			return "wayundo_wood_icon";
-		case "wayundo_fire":
-			return "wayundo_fire_icon";
-		case "wayundo_metal":
-			return "wayundo_metal_icon";
-		case "crawlingtorso":
-		case "crawling_torso":
-		case "zombie_split":
-			return "hopimg_default_icon";
-		case "h_zombie_sword":
-		case "h_zombie_ax":
-			return "h_zombie_green_icon";
-		case "h_zombie_warhammer":
-			return "h_zombie_purple_icon";
-		case "h_zombie_spear":
-		case "h_zombie_bow":
-			return "heavy_z_blue";
-		case "l_zombie_melee":
-		case "l_zombie_unarmed":
-			return "lzombie_icon";
-		case "l_zombie_sword":
-		case "l_zombie_ax":
-			return "lzombie_green_icon";
-		case "l_zombie_bow":
-		case "l_zombie_archer":
-			return "lzmbie_pink_icon";
-		default:
-			return null;
-		}
+		if (string.IsNullOrEmpty(low)) return null;
+		string res;
+		return sZrAllyIconMap.TryGetValue(low, out res) ? res : null;
 	}
 
 	private static string ResolveDynamicAllyIconName(string low)
@@ -346,43 +316,35 @@ public static class EnemyPortraitCache
 			return false;
 		}
 		string low = raw.ToLowerInvariant();
-		if (!string.IsNullOrEmpty(ResolveZrAllyIconName(low)))
+		// Real monsters/demons/zombies are NOT corrupted human allies
+		if (!string.IsNullOrEmpty(ResolveZrAllyIconName(low)) ||
+			low.Contains("doji") || low.Contains("akaname") || low.Contains("amanojaku") ||
+			low.Contains("chochinobake") || low.Contains("jurogumo") || low.Contains("jorogumo") ||
+			low.Contains("onibaba") || low.Contains("onmoraki") || low.Contains("oni") ||
+			low.Contains("tengu") || low.Contains("shogun") || low.Contains("komusou") ||
+			low.Contains("necromancer") || low.Contains("nio_guardian") || low.Contains("nioguardian") ||
+			low.Contains("nobusuma") || low.Contains("harionago") || low.Contains("ghost_ronin") ||
+			low.Contains("ghostronin") || low.Contains("taiko") || low.Contains("wayundo") ||
+			low.Contains("crawling") || low.Contains("hoping") || low.Contains("hopping") ||
+			low.Contains("zombie"))
 		{
 			return false;
 		}
-		if (!string.IsNullOrEmpty(ResolveDynamicAllyIconName(low)))
+		if (low.Contains("farmer") || low.Contains("stilts") || low.Contains("rocket") ||
+			low.Contains("swordsmith") || low.Contains("takeda") || low.Contains("nobunaga") ||
+			low.Contains("panzer") || low.Contains("heavysamurai") || low.Contains("hsamurai") ||
+			low.Contains("samurai") || low.Contains("shield") || low.Contains("horse") ||
+			low.Contains("rifle") || low.Contains("frostie") || low.Contains("icearcher") ||
+			low.Contains("archer") || low.Contains("bow") || low.Contains("spear") ||
+			low.Contains("priest") || low.Contains("handmaiden") || low.Contains("ninja") ||
+			low.Contains("blind") || low.Contains("zato") || low.Contains("rocky"))
 		{
 			return true;
-		}
-		if (Singleton<HelpersDatabase>.Exists)
-		{
-			string[] candidates = new string[]
-			{
-				raw,
-				low.StartsWith("evil_") ? raw.Substring(5) : null,
-				low.EndsWith("_zm") ? raw.Substring(0, raw.Length - 3) : null,
-				low.StartsWith("zm_") ? raw.Substring(3) : null
-			};
-			HelperSchema[] classics = Singleton<HelpersDatabase>.Instance.GetClassicHelpers();
-			if (classics != null)
-			{
-				for (int i = 0; i < candidates.Length; i++)
-				{
-					if (string.IsNullOrEmpty(candidates[i])) continue;
-					for (int c = 0; c < classics.Length; c++)
-					{
-						if (classics[c] != null && string.Equals(classics[c].id, candidates[i], StringComparison.OrdinalIgnoreCase))
-						{
-							return true;
-						}
-					}
-				}
-			}
 		}
 		return false;
 	}
 
-	private static Texture2D TintUndeadIcon(Texture2D src)
+	private static Texture2D RecolorRedBackgroundToPurple(Texture2D src, bool deepBluePurple)
 	{
 		if (src == null)
 		{
@@ -401,12 +363,27 @@ public static class EnemyPortraitCache
 			{
 				Color32 p = pixels[i];
 				if (p.a < 10) continue;
-				// Subtle pale undead violet tint while preserving bright highlights and dark outlines
-				int lum = (p.r * 77 + p.g * 150 + p.b * 29) >> 8;
-				int nr = Mathf.Clamp((int)(p.r * 0.62f + lum * 0.24f + 26f), 0, 255);
-				int ng = Mathf.Clamp((int)(p.g * 0.52f + lum * 0.20f + 12f), 0, 255);
-				int nb = Mathf.Clamp((int)(p.b * 0.68f + lum * 0.34f + 42f), 0, 255);
-				pixels[i] = new Color32((byte)nr, (byte)ng, (byte)nb, p.a);
+				// Only recolor the crimson/red radial sunburst background; keep character face, gold armor, hat, skin, white/black ring 100% original!
+				if (p.r >= 115 && p.r > p.g * 1.45f && p.r > p.b * 1.55f && p.g <= 95 && p.b <= 75)
+				{
+					float v = p.r / 255f;
+					byte nr, ng, nb;
+					if (deepBluePurple)
+					{
+						// Shuten Doji deep blue-purple sunburst for high-cost (>= 45) dark allies
+						nr = (byte)Mathf.Clamp((int)(v * 82f), 0, 255);
+						ng = (byte)Mathf.Clamp((int)(v * 24f), 0, 255);
+						nb = (byte)Mathf.Clamp((int)(v * 245f), 0, 255);
+					}
+					else
+					{
+						// Farmer [Z] vivid magenta-purple sunburst for standard (< 45) dark allies
+						nr = (byte)Mathf.Clamp((int)(v * 185f), 0, 255);
+						ng = (byte)Mathf.Clamp((int)(v * 26f), 0, 255);
+						nb = (byte)Mathf.Clamp((int)(v * 235f), 0, 255);
+					}
+					pixels[i] = new Color32(nr, ng, nb, p.a);
+				}
 			}
 			dst.SetPixels32(pixels);
 			dst.Apply(false, true);
@@ -425,6 +402,11 @@ public static class EnemyPortraitCache
 
 	public static Texture2D GetCircleBadge(string enemyId)
 	{
+		return GetCircleBadge(enemyId, 0);
+	}
+
+	public static Texture2D GetCircleBadge(string enemyId, int summonCost)
+	{
 		if (string.IsNullOrEmpty(enemyId))
 		{
 			return null;
@@ -434,11 +416,11 @@ public static class EnemyPortraitCache
 		{
 			return badge;
 		}
-		// Real 2D icons are already circular badges and have isReadable=false on iOS; tint undead human variants via GPU blit
+		// Real 2D icons are already circular badges; for corrupted human allies, recolor ONLY the red background to purple while keeping character colors intact
 		Texture2D real2D = TryGetReal2DIcon(enemyId);
 		if (real2D != null)
 		{
-			Texture2D finalTex = IsCorruptedHumanVariant(enemyId) ? TintUndeadIcon(real2D) : real2D;
+			Texture2D finalTex = IsCorruptedHumanVariant(enemyId) ? RecolorRedBackgroundToPurple(real2D, summonCost >= 45) : real2D;
 			circleBadges[enemyId] = finalTex;
 			return finalTex;
 		}

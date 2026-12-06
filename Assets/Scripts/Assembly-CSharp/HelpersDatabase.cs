@@ -974,8 +974,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 			string dName = !DataBundleRecordKey.IsNullOrEmpty(es.displayName) ? StringUtils.GetStringFromStringRef(es.displayName) : eid;
 			if (string.IsNullOrEmpty(dName)) dName = eid;
-			string resKey = (es.resources != null && !string.IsNullOrEmpty(es.resources.Key)) ? es.resources.Key : eid;
-			string dedupKey = dName.Trim().ToLowerInvariant() + "|" + resKey.Trim().ToLowerInvariant();
+			string dedupKey = dName.Trim().ToLowerInvariant();
 			int prevIdx;
 			if (dedupIndex.TryGetValue(dedupKey, out prevIdx))
 			{
