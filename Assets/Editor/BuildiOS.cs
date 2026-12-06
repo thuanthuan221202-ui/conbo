@@ -210,7 +210,13 @@ public static class BuildiOS
             { "Assets/Resources/fx/LifeSteal.prefab", "Assets/Resources/fx/materials/lifesteal_main.mat", "0" },
             { "Assets/Resources/fx/NightOfDead.prefab", "Assets/Resources/fx/materials/purple_burst.mat", "0" },
             { "Assets/Resources/fx/BuffNightOfDeadIcon.prefab", "Assets/Resources/fx/materials/zombie_revive_main.mat", "1" },
-            { "Assets/Resources/fx/BrainsPickup.prefab", "Assets/Resources/fx/materials/purple_burst.mat", "0" }
+            { "Assets/Resources/fx/BrainsPickup.prefab", "Assets/Resources/fx/materials/purple_burst.mat", "0" },
+            { "Assets/Resources/props/weapons/PFZombieHeroArrowUpgrade01.prefab", "Assets/Resources/fx/materials/zombiehero_fire_arrow_torch_flipbook.mat", "1" },
+            { "Assets/Resources/props/weapons/PFZombieHeroArrowUpgrade02.prefab", "Assets/Resources/fx/materials/zombiehero_fire_arrow_torch_flipbook.mat", "1" },
+            { "Assets/Resources/props/weapons/PFZombieHeroSwordUpgrade01.prefab", "Assets/Resources/fx/materials/zombiehero_sword_torch_purple_flipbook.mat", "1" },
+            { "Assets/Resources/props/weapons/PFZombieHeroSwordUpgrade02.prefab", "Assets/Resources/fx/materials/zombiehero_sword_torch_purple_flipbook.mat", "1" },
+            { "Assets/Resources/props/weapons/PFZombieHeroSwordUpgradeFire01.prefab", "Assets/Resources/fx/materials/zombiehero_sword_torch_purple_flipbook.mat", "1" },
+            { "Assets/Resources/props/weapons/PFZombieHeroSwordUpgradeFire02.prefab", "Assets/Resources/fx/materials/zombiehero_sword_torch_purple_flipbook.mat", "1" }
         };
         int fixedCount = 0;
         for (int i = 0; i < specs.GetLength(0); i++)

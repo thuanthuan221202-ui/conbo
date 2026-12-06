@@ -135,9 +135,20 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			if (id.StartsWith("Test_", StringComparison.OrdinalIgnoreCase) ||
 				id.IndexOf("tutorial", StringComparison.OrdinalIgnoreCase) >= 0 ||
 				id.IndexOf("_charm", StringComparison.OrdinalIgnoreCase) >= 0 ||
+				id.StartsWith("evil_", StringComparison.OrdinalIgnoreCase) ||
+				id.StartsWith("Corrupt_", StringComparison.OrdinalIgnoreCase) ||
+				id.StartsWith("zombiehero_boss_", StringComparison.OrdinalIgnoreCase) ||
+				id.EndsWith("_2", StringComparison.OrdinalIgnoreCase) ||
+				id.EndsWith("_3", StringComparison.OrdinalIgnoreCase) ||
+				id.EndsWith("_4", StringComparison.OrdinalIgnoreCase) ||
 				string.Equals(id, "EnemyAlly_CartOfDoom", StringComparison.OrdinalIgnoreCase) ||
 				string.Equals(id, "EnemyAlly_DragonDamageHelper", StringComparison.OrdinalIgnoreCase) ||
 				id.StartsWith("EnemyAlly_Charm", StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
+			// Skip raw enemy versions of player allies that already exist as synced [PHE TA] EnemyAlly_*
+			if (!id.StartsWith("EnemyAlly_") && !id.StartsWith("EnemyHero_") && Singleton<EnemiesDatabase>.Instance.Contains("EnemyAlly_" + id))
 			{
 				continue;
 			}
@@ -194,7 +205,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 
 	private void Update()
 	{
-		if (!isOpen || cachedEnemyIds == null || thumbBuildCursor >= cachedEnemyIds.Count)
+		if (!isOpen || isCollapsed || currentStep != 1 || cachedEnemyIds == null || thumbBuildCursor >= cachedEnemyIds.Count)
 		{
 			return;
 		}
@@ -489,7 +500,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			activeOverlayRect = Rect.zero;
 			return;
 		}
-		if (WeakGlobalMonoBehavior<EquipMenuImpl>.Exists && WeakGlobalMonoBehavior<EquipMenuImpl>.Instance.IsShowingEnemyInfo)
+		if (WeakGlobalMonoBehavior<EquipMenuImpl>.Exists && (WeakGlobalMonoBehavior<EquipMenuImpl>.Instance.IsShowingEnemyInfo || !WeakGlobalMonoBehavior<EquipMenuImpl>.Instance.IsOnWavePage))
 		{
 			activeOverlayRect = Rect.zero;
 			return;

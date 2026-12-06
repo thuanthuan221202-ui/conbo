@@ -139,15 +139,7 @@ public static class ModeAvailabilityRules
 		{
 			return Singleton<Profile>.Exists && Singleton<Profile>.Instance.readyToStartBonusWave;
 		}
-		if (IsZombieSinglePlayerContext())
-		{
-			return string.Equals(heroId, GetPrimaryZombieHeroId(), StringComparison.OrdinalIgnoreCase);
-		}
-		if (IsMultiplayerContext())
-		{
-			return true;
-		}
-		return !IsZombieExclusiveHeroId(heroId);
+		return true;
 	}
 
 	public static bool IsHeroAvailableForCurrentMode(string heroId)

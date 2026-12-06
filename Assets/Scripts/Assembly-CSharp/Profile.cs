@@ -2335,18 +2335,6 @@ public class Profile : Singleton<Profile>
 
 	private string GetStoreProgressionSubSectionForHero(string heroId)
 	{
-		if (ModeAvailabilityRules.IsZombieExclusiveHeroId(heroId))
-		{
-			return null;
-		}
-		if (ModeAvailabilityRules.IsMultiplayerContext() || (MultiplayerData != null && MultiplayerData.IsMultiplayerGameSessionActive()))
-		{
-			return null;
-		}
-		if (!useCrossModeStoreProgression)
-		{
-			return progressionSubSection;
-		}
 		return null;
 	}
 

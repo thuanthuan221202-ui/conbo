@@ -91,7 +91,7 @@ public class IosDiagnosticOverlay : MonoBehaviour
 			return;
 		}
 		lastError = "[LastAction: " + lastAction + "]\n" + message;
-		visible = true;
+		visible = false;
 		Debug.LogWarning("[IosDiagnosticOverlay] " + lastError);
 	}
 
@@ -115,30 +115,7 @@ public class IosDiagnosticOverlay : MonoBehaviour
 
 	private void OnGUI()
 	{
-		if (!visible || string.IsNullOrEmpty(lastError))
-		{
-			return;
-		}
-		EnsureStyles();
-
-		float ew = Screen.width * 0.94f;
-		float eh = Screen.height * 0.30f;
-		float ex = (Screen.width - ew) * 0.5f;
-		float ey = Screen.height * 0.04f;
-
-		Color prev2 = GUI.color;
-		GUI.color = new Color(0.65f, 0.05f, 0.05f, 0.92f);
-		GUI.Box(new Rect(ex, ey, ew, eh), GUIContent.none, boxStyle);
-		GUI.color = Color.white;
-
-		float btnW = Mathf.Max(110f, ew * 0.14f);
-		float btnH = Mathf.Max(48f, eh * 0.28f);
-		if (GUI.Button(new Rect(ex + ew - btnW - 10f, ey + 10f, btnW, btnH), "HIDE", buttonStyle))
-		{
-			visible = false;
-		}
-
-		GUI.Label(new Rect(ex + 12f, ey + 10f, ew - btnW - 28f, eh - 20f), lastError, labelStyle);
-		GUI.color = prev2;
+		// Disabled per user request: never show diagnostic error banner overlay
+		return;
 	}
 }

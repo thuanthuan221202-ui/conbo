@@ -934,7 +934,18 @@ public class Hero : Character
 	private void CheckForUpgradeFXArmor(string heroID)
 	{
 		int num = -1;
-		num = ((base.ownerId == 0) ? Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Armor") : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.armorCollected);
+		if (base.ownerId == 0)
+		{
+			num = Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Armor");
+		}
+		else if (Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
+		{
+			num = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.armorCollected;
+		}
+		else
+		{
+			num = 0;
+		}
 		Renderer componentInChildren = heroModel.GetComponentInChildren<Renderer>();
 		if (componentInChildren != null)
 		{
@@ -973,7 +984,7 @@ public class Hero : Character
 			}
 		}
 		int armorLevel = Singleton<Profile>.Instance.GetArmorLevel(mainData.id);
-		if (base.ownerId != 0)
+		if (base.ownerId != 0 && Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
 		{
 			armorLevel = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.armorLevel;
 		}

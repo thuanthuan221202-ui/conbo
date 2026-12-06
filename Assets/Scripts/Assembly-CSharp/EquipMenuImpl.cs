@@ -225,6 +225,11 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		}
 	}
 
+	public bool IsOnWavePage
+	{
+		get { return mActivePageIndex == 0; }
+	}
+
 	private void OnDestroy()
 	{
 		CustomWaveMenuOverlay.Close();

@@ -1468,7 +1468,22 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		CreateHero(0, heroSpawnPoint);
 		if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyHero)
 		{
-			CreateHero(1, enemySpawnPoint);
+			try
+			{
+				if (CustomWaveConfig.HasEnemyHero && !string.IsNullOrEmpty(CustomWaveConfig.SelectedEnemyHeroId))
+				{
+					Singleton<HeroesDatabase>.Instance.LoadInGameData(CustomWaveConfig.SelectedEnemyHeroId, 1);
+				}
+				Transform esp = (enemySpawnPoint != null) ? enemySpawnPoint : ((enemiesSpawnArea != null) ? enemiesSpawnArea.transform : heroSpawnPoint);
+				if (esp != null)
+				{
+					CreateHero(1, esp);
+				}
+			}
+			catch (Exception ex)
+			{
+				Debug.LogWarning("[InGameImpl] CreateHero(1) error: " + ex);
+			}
 		}
 		mLeadership[0].characterManagerRef = mCharactersManager;
 		mLeadership[0].helperSpawnArea = helpersSpawnArea;
@@ -1478,11 +1493,24 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		{
 			mLeadership[1].characterManagerRef = mCharactersManager;
 			mLeadership[1].helperSpawnArea = enemiesSpawnArea;
-			mLeadership[1].helpersZTarget = enemiesTarget.transform.position.z;
+			if (enemiesTarget != null)
+			{
+				mLeadership[1].helpersZTarget = enemiesTarget.transform.position.z;
+			}
 			mLeadership[1].hero = mHero[1];
-			mLeadership[0].helpersZTarget = heroTarget.transform.position.z;
+			if (heroTarget != null)
+			{
+				mLeadership[0].helpersZTarget = heroTarget.transform.position.z;
+			}
 		}
-		ApplyInitialCharmEffects();
+		try
+		{
+			ApplyInitialCharmEffects();
+		}
+		catch (Exception ex2)
+		{
+			Debug.LogWarning("[InGameImpl] ApplyInitialCharmEffects error: " + ex2);
+		}
 		LoadingScreen.LogStep("InGame load hero");
 		mCameraYOffset = gameCamera.transform.position.y - heroSpawnPointLeft.transform.position.y;
 		RenderSettings.fog = false;

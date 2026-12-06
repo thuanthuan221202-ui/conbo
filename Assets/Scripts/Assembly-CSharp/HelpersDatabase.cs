@@ -64,11 +64,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 	{
 		get
 		{
-			if (ModeAvailabilityRules.IsMultiplayerContext())
-			{
-				return GetHelperIDs(GetMultiplayerHelpers());
-			}
-			return mAllIDs;
+			return GetHelperIDs(GetMultiplayerHelpers());
 		}
 	}
 
@@ -76,11 +72,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 	{
 		get
 		{
-			if (ModeAvailabilityRules.IsMultiplayerContext())
-			{
-				return GetMultiplayerHelpers();
-			}
-			return mData.Data;
+			return GetMultiplayerHelpers();
 		}
 	}
 
@@ -910,7 +902,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	private void EnsureMonsterAlliesBuilt()
 	{
-		if (mMonsterAlliesBuilt || ModeAvailabilityRules.IsZombieSinglePlayerContext())
+		if (mMonsterAlliesBuilt)
 		{
 			return;
 		}
@@ -925,16 +917,21 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		List<float> logPowers = new List<float>();
 		float minLogP = float.MaxValue;
 		float maxLogP = float.MinValue;
-		HashSet<string> existingZombieIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		HashSet<string> existingHelperIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		HelperSchema[] existingC = GetClassicHelpers();
+		if (existingC != null)
+		{
+			for (int c = 0; c < existingC.Length; c++)
+			{
+				if (existingC[c] != null && !string.IsNullOrEmpty(existingC[c].id)) existingHelperIds.Add(existingC[c].id);
+			}
+		}
 		HelperSchema[] existingZ = GetZombieOnlyHelpers();
 		if (existingZ != null)
 		{
 			for (int z = 0; z < existingZ.Length; z++)
 			{
-				if (existingZ[z] != null && !string.IsNullOrEmpty(existingZ[z].id))
-				{
-					existingZombieIds.Add(existingZ[z].id);
-				}
+				if (existingZ[z] != null && !string.IsNullOrEmpty(existingZ[z].id)) existingHelperIds.Add(existingZ[z].id);
 			}
 		}
 		for (int i = 0; i < enemyIds.Length; i++)
@@ -942,9 +939,17 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			string eid = enemyIds[i];
 			if (string.IsNullOrEmpty(eid) || eid.StartsWith("EnemyHero_") || eid.StartsWith("EnemyAlly_") ||
 				eid.StartsWith("Test_", StringComparison.OrdinalIgnoreCase) ||
+				eid.StartsWith("evil_", StringComparison.OrdinalIgnoreCase) ||
+				eid.StartsWith("Corrupt_", StringComparison.OrdinalIgnoreCase) ||
+				eid.StartsWith("zombiehero_boss_", StringComparison.OrdinalIgnoreCase) ||
+				eid.EndsWith("_2", StringComparison.OrdinalIgnoreCase) ||
+				eid.EndsWith("_3", StringComparison.OrdinalIgnoreCase) ||
+				eid.EndsWith("_4", StringComparison.OrdinalIgnoreCase) ||
 				eid.IndexOf("tutorial", StringComparison.OrdinalIgnoreCase) >= 0 ||
 				eid.IndexOf("_charm", StringComparison.OrdinalIgnoreCase) >= 0 ||
-				existingZombieIds.Contains(eid))
+				eid.IndexOf("Cart", StringComparison.OrdinalIgnoreCase) >= 0 ||
+				eid.IndexOf("Dragon", StringComparison.OrdinalIgnoreCase) >= 0 ||
+				existingHelperIds.Contains(eid))
 			{
 				continue;
 			}
@@ -1002,7 +1007,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			hs.blocksHeroMovement = es.blocksHeroMovement;
 			hs.meleeWeaponPrefab = es.meleeWeaponPrefab;
 			hs.rangedWeaponPrefab = es.rangedWeaponPrefab;
-			hs.HUDIcon = EnemyPortraitCache.GetPortrait(es.id);
+			hs.HUDIcon = null; // Loaded lazily with circular frame via HelperSchema.TryGetHUDIcon() -> GetCircleBadge
 			HelperLevelSchema lvlData = new HelperLevelSchema();
 			lvlData.health = Mathf.Max(1, es.health);
 			lvlData.speedMin = (es.speedMin > 0f) ? es.speedMin : 2.0f;
@@ -1052,7 +1057,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	private bool AllowZombieHelpersForCurrentMode()
 	{
-		return ModeAvailabilityRules.IsZombieSinglePlayerContext() || ModeAvailabilityRules.IsMultiplayerContext();
+		return true;
 	}
 
 	private static bool IsRemovedZombieHelperFromMultiplayer(string helperID)
@@ -1086,31 +1091,18 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		{
 			return null;
 		}
-		if (ModeAvailabilityRules.IsMultiplayerContext())
+		HelperSchema helperSchema = SeekHelperById(GetClassicHelpers(), helperID);
+		if (helperSchema != null)
 		{
-			HelperSchema helperSchema = SeekHelperById(GetClassicHelpers(), helperID);
-			if (helperSchema != null)
-			{
-				return helperSchema;
-			}
-			helperSchema = SeekHelperById(GetZombieHelpersForLookup(), helperID);
-			if (helperSchema != null)
-			{
-				return helperSchema;
-			}
-			EnsureMonsterAlliesBuilt();
-			return SeekHelperById(mMonsterAllies, helperID);
+			return helperSchema;
 		}
-		HelperSchema helperSchema2 = SeekHelperById(mData.Data, helperID);
-		if (helperSchema2 != null)
+		helperSchema = SeekHelperById(GetZombieHelpersForLookup(), helperID);
+		if (helperSchema != null)
 		{
-			return helperSchema2;
+			return helperSchema;
 		}
-		if (AllowZombieHelpersForCurrentMode())
-		{
-			return SeekHelperById(GetZombieOnlyHelpers(), helperID);
-		}
-		return null;
+		EnsureMonsterAlliesBuilt();
+		return SeekHelperById(mMonsterAllies, helperID);
 	}
 
 	private HelperSchema SeekAnyMode(string helperID)
