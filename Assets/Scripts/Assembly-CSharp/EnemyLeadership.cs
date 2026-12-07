@@ -83,6 +83,18 @@ public class EnemyLeadership : Leadership
 
 	private bool mAllowHelperSpawning = true;
 
+	private class CustomReinforcement
+	{
+		public string id;
+		public HelperSchema helper;
+		public float cost;
+		public float readyAt;
+	}
+
+	private readonly List<CustomReinforcement> mCustomReinforcements = new List<CustomReinforcement>();
+	private readonly List<CustomReinforcement> mAffordableReinforcements = new List<CustomReinforcement>();
+	private float mNextCustomReinforcementTime;
+
 	private bool mUsedEnemyActiveCharm;
 
 	private float mEnemyActiveCharmDelay = 3f;
@@ -162,7 +174,7 @@ public class EnemyLeadership : Leadership
 	public EnemyLeadership(int playerIndex)
 	{
 		mOwnerId = playerIndex;
-		mAllowHelperSpawning = !CustomWaveConfig.IsCustomWaveActive || CustomWaveConfig.IsCustomReverseActive;
+		mAllowHelperSpawning = !CustomWaveConfig.IsCustomWaveActive;
 		mIsLeftToRightGameplay = Singleton<PlayModesManager>.Instance.gameDirection == PlayModesManager.GameDirection.RightToLeft;
 		string oppHeroId = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.heroId;
 		if (ModeAvailabilityRules.IsBonusWaveHeroId(oppHeroId)) oppHeroId = "HeroBalanced";
@@ -258,6 +270,119 @@ public class EnemyLeadership : Leadership
 			mNoOffenseTimer = 120f;
 		}
 		BuildSpawnList();
+		if (CustomWaveConfig.HasEnemyCombatHero)
+		{
+			LoadCustomReinforcements();
+		}
+	}
+
+	private void LoadCustomReinforcements()
+	{
+		EnemiesDatabase enemies = Singleton<EnemiesDatabase>.Instance;
+		HelpersDatabase helpers = Singleton<HelpersDatabase>.Instance;
+		foreach (KeyValuePair<string, int> selection in CustomWaveConfig.EnemyCounts)
+		{
+			EnemySchema enemy = selection.Value > 0 ? enemies[selection.Key] : null;
+			if (enemy == null)
+			{
+				continue;
+			}
+			HelperSchema helper = !string.IsNullOrEmpty(enemy.enemyAllyId)
+				? helpers.GetAnyMode(enemy.enemyAllyId)
+				: helpers.GetAnyMode("MonsterAlly_" + selection.Key) ?? helpers.GetAnyMode(selection.Key);
+			if (helper != null && helper.resourcesCost > 0f)
+			{
+				mCustomReinforcements.Add(new CustomReinforcement { id = selection.Key, helper = helper });
+			}
+		}
+	}
+
+	private void UpdateCustomReinforcementCosts(InGameImpl game, CharactersManager characters)
+	{
+		CharmSchema command = game.HasEnemyCommandCharm() ? Singleton<CharmsDatabase>.Instance[game.activeEnemyCharm] : null;
+		foreach (CustomReinforcement option in mCustomReinforcements)
+		{
+			option.cost = option.helper.resourcesCost;
+			if (command != null)
+			{
+				option.cost = Mathf.Max(3f, option.cost - command.leadershipReduction);
+			}
+		}
+		HelpersDatabase helpers = Singleton<HelpersDatabase>.Instance;
+		Profile profile = Singleton<Profile>.Instance;
+		foreach (Character ally in characters.GetPlayerCharacters(mOwnerId))
+		{
+			if (ally.health <= 0f || !ally.isActive || ally.charData == null)
+			{
+				continue;
+			}
+			string helperId = string.IsNullOrEmpty(ally.charData.enemyAllyId) ? ally.charData.id : ally.charData.enemyAllyId;
+			HelperSchema source = helpers.GetAnyMode(helperId);
+			if (source == null || source.Levels == null || source.Levels.Length == 0)
+			{
+				continue;
+			}
+			HelperLevelSchema level = source.GetLevel(Mathf.Max(1, profile.GetHelperLevel(source.id)));
+			BuffSchema buff = level != null ? level.buffSchema : null;
+			if (buff == null || buff.leadershipCostModifier == 0)
+			{
+				continue;
+			}
+			foreach (CustomReinforcement option in mCustomReinforcements)
+			{
+				if (option.helper != source && buff.CanBuff(option.helper))
+				{
+					option.cost += buff.leadershipCostModifier;
+				}
+			}
+		}
+	}
+
+	private void UpdateCustomReinforcements()
+	{
+		WaveManager wave = WeakGlobalInstance<WaveManager>.Instance;
+		if (wave == null || mCustomReinforcements.Count == 0 || Time.time < mNextCustomReinforcementTime ||
+			WeakGlobalMonoBehavior<InGameImpl>.Instance.gameOver)
+		{
+			return;
+		}
+		mNextCustomReinforcementTime = Time.time + Random.Range(CustomWaveConfig.SpawnDelayMin, CustomWaveConfig.SpawnDelayMax);
+		mAffordableReinforcements.Clear();
+		CharactersManager characters = WeakGlobalInstance<CharactersManager>.Instance;
+		UpdateCustomReinforcementCosts(WeakGlobalMonoBehavior<InGameImpl>.Instance, characters);
+		bool needsLeadershipUpgrade = false;
+		// Leave one slot for the scripted wave so paid units cannot hold it up.
+		bool hasRoom = characters.enemiesCount < 9;
+		foreach (CustomReinforcement option in mCustomReinforcements)
+		{
+			option.cost = Mathf.Max(1f, option.cost);
+			needsLeadershipUpgrade |= option.cost > mMaxResources;
+			if (option.cost > 0f && option.readyAt <= Time.time && option.cost <= mResources && (hasRoom || option.id == CustomWaveConfig.EnemyMountId))
+			{
+				mAffordableReinforcements.Add(option);
+			}
+		}
+		if (needsLeadershipUpgrade && mResources >= mMaxResources && isUpgradable)
+		{
+			LevelUp();
+			return;
+		}
+		while (mAffordableReinforcements.Count > 0)
+		{
+			int index = Random.Range(0, mAffordableReinforcements.Count);
+			CustomReinforcement option = mAffordableReinforcements[index];
+			mAffordableReinforcements.RemoveAt(index);
+			bool spawned = option.id == CustomWaveConfig.EnemyMountId
+				? wave.TrySendPaidEnemyMount()
+				: wave.SpawnCustomReinforcement(option.id);
+			if (spawned)
+			{
+				resources -= option.cost;
+				mResourcesSpentOnHelpers += option.cost;
+				option.readyAt = Time.time + option.helper.cooldownTimer;
+				return;
+			}
+		}
 	}
 
 	private static bool IsSelfCastAbility(AbilitySchema schema)
@@ -271,6 +396,10 @@ public class EnemyLeadership : Leadership
 		if (!mAllowHelperSpawning && (base.hero == null || base.hero.health <= 0f))
 		{
 			return;
+		}
+		if (CustomWaveConfig.IsCustomWaveActive)
+		{
+			UpdateCustomReinforcements();
 		}
 		UpdateLegendaryStrike(Time.deltaTime);
 		if (base.hero != null && base.hero.health == 0f && !Singleton<PlayModesManager>.Instance.Attacking && !CustomWaveConfig.IsCustomReverseActive)

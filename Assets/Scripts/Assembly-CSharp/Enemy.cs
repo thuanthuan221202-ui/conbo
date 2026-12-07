@@ -197,6 +197,7 @@ public class Enemy : Character
 
 	public override void Destroy()
 	{
+		RemoveCustomMount();
 		if (WeakGlobalMonoBehavior<InGameImpl>.Exists)
 		{
 			GameObject gameObject = base.controlledObject;

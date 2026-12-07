@@ -240,7 +240,10 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 
 	private int mEnemiesKilledSoFar;
 
-	private int mPendingEnemyMounts;
+	private int mFreeEnemyMounts;
+	private float mNextFreeEnemyMountTime;
+	private readonly Dictionary<Character, Character> mIncomingEnemyMounts = new Dictionary<Character, Character>();
+	private readonly List<Character> mFinishedMountTrips = new List<Character>();
 
 	private List<string> mAllDifferentEnemies = new List<string>();
 
@@ -257,7 +260,7 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 	{
 		get
 		{
-			return mNextCommandToRun >= waveRootData.Commands.Length && specialBossName == string.Empty && mPendingEnemyMounts == 0;
+			return mNextCommandToRun >= waveRootData.Commands.Length && specialBossName == string.Empty;
 		}
 	}
 
@@ -419,6 +422,11 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 		AnalyseWaveCommandsForStats();
 		mNextCommandToRun = 0;
 		mEnemiesKilledSoFar = 0;
+		mFreeEnemyMounts = CustomWaveConfig.HasEnemyMount ? CustomWaveConfig.GetCount(CustomWaveConfig.EnemyMountId) : 0;
+		if (mFreeEnemyMounts > 0)
+		{
+			mNextFreeEnemyMountTime = Time.time + UnityEngine.Random.Range(CustomWaveConfig.SpawnDelayMin, CustomWaveConfig.SpawnDelayMax);
+		}
 		if (Singleton<Profile>.Instance.MultiplayerData.IsMultiplayerGameSessionActive())
 		{
 			int level = Singleton<Profile>.Instance.MultiplayerData.MultiplayerGameSessionData.defensiveBuffs[0];
@@ -501,7 +509,7 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 	public void Update()
 	{
 		UpdateDelayTimer();
-		if (mPendingEnemyMounts > 0)
+		if (CustomWaveConfig.HasEnemyMount)
 		{
 			UpdateEnemyMounts();
 		}
@@ -509,22 +517,87 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 
 	private void UpdateEnemyMounts()
 	{
-		InGameImpl game = WeakGlobalMonoBehavior<InGameImpl>.Instance;
-		Hero rider = game.GetHero(1);
-		if (rider == null || rider.health <= 0f)
+		foreach (KeyValuePair<Character, Character> trip in mIncomingEnemyMounts)
 		{
-			mPendingEnemyMounts = 0;
-			return;
+			Character rider = trip.Key;
+			Character horse = trip.Value;
+			if (rider.controller == null || rider.health <= 0f || !rider.isActive)
+			{
+				horse.Destroy();
+				mFinishedMountTrips.Add(rider);
+				continue;
+			}
+			Vector3 target = rider.position;
+			Vector3 position = horse.position;
+			if (Mathf.Abs(target.z - position.z) > 0.05f)
+			{
+				horse.controller.facing = target.z > position.z ? FacingType.Right : FacingType.Left;
+			}
+			horse.position = Vector3.MoveTowards(position, target, (rider.controller.speed + horse.controller.speed) * Time.deltaTime);
+			if ((horse.position - target).sqrMagnitude <= 0.01f)
+			{
+				if (!rider.TryRideCustomMount(horse))
+				{
+					horse.Destroy();
+				}
+				mFinishedMountTrips.Add(rider);
+			}
 		}
-		Character mount = WeakGlobalInstance<CharactersManager>.Instance.GetMount(1);
-		if (rider.mountedHealthMax > 0f || (mount != null && mount.health > 0f))
+		foreach (Character rider in mFinishedMountTrips)
 		{
-			return;
+			mIncomingEnemyMounts.Remove(rider);
 		}
-		Leadership leadership = game.GetLeadership(1);
-		leadership.SpawnForFree(HelpersDatabase.HeroicMountHelperId, leadership.helperSpawnArea.size.x, rider.position);
-		rider.UpdateMount();
-		mPendingEnemyMounts--;
+		mFinishedMountTrips.Clear();
+
+		if (mFreeEnemyMounts > 0 && Time.time >= mNextFreeEnemyMountTime && TrySendEnemyMount())
+		{
+			mFreeEnemyMounts--;
+			mNextFreeEnemyMountTime = Time.time + UnityEngine.Random.Range(CustomWaveConfig.SpawnDelayMin, CustomWaveConfig.SpawnDelayMax);
+		}
+	}
+
+	public bool TrySendPaidEnemyMount()
+	{
+		return mFreeEnemyMounts == 0 && TrySendEnemyMount();
+	}
+
+	private bool TrySendEnemyMount()
+	{
+		Character rider = null;
+		int candidates = 0;
+		foreach (Character character in WeakGlobalInstance<CharactersManager>.Instance.GetPlayerCharacters(1))
+		{
+			bool isHero = character is Hero || (character.charData != null && !string.IsNullOrEmpty(character.charData.enemyHeroId));
+			if (!isHero || character.controller == null || character.health <= 0f || !character.isActive ||
+				character.mountedHealthMax > 0f || mIncomingEnemyMounts.ContainsKey(character))
+			{
+				continue;
+			}
+			if (UnityEngine.Random.Range(0, ++candidates) == 0)
+			{
+				rider = character;
+			}
+		}
+		if (rider == null)
+		{
+			return false;
+		}
+		Leadership leadership = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(1);
+		Character mount = leadership.CreateCustomEnemyMount(leadership.helperSpawnArea.transform.position);
+		mIncomingEnemyMounts.Add(rider, mount);
+		return true;
+	}
+
+	public bool SpawnCustomReinforcement(string id)
+	{
+		Enemy reinforcement = ConstructEnemy(id, mEnemiesSpawnArea.size.x, mEnemiesSpawnArea.transform.position, true);
+		if (reinforcement == null)
+		{
+			return false;
+		}
+		reinforcement.isCustomReinforcement = true;
+		WeakGlobalInstance<CharactersManager>.Instance.AddCharacter(reinforcement);
+		return true;
 	}
 
 	public void registerEnemyKilled(string enemyID)
@@ -1650,11 +1723,6 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 		}
 		case CommandType.Spawn:
 		{
-			if (CustomWaveConfig.HasEnemyMount && command == CustomWaveConfig.EnemyMountId)
-			{
-				mPendingEnemyMounts++;
-				break;
-			}
 			bool flag = false;
 			foreach (string mAllDifferentEnemy in mAllDifferentEnemies)
 			{
@@ -1890,10 +1958,6 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 			switch (GetCommandType(data))
 			{
 			case CommandType.Spawn:
-				if (CustomWaveConfig.HasEnemyMount && data == CustomWaveConfig.EnemyMountId)
-				{
-					break;
-				}
 				mTotalNumEnemies++;
 				if (Singleton<EnemiesDatabase>.Instance.Contains(data) && !mAllDifferentEnemies.Exists((string element) => element == data))
 				{

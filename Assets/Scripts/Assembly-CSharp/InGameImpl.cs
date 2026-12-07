@@ -1340,17 +1340,6 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 				allEnemyKeys.Add(hs.monsterEnemyId);
 			}
 		}
-		if (CustomWaveConfig.IsCustomReverseActive && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout != null)
-		{
-			foreach (string oppHelper in Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetSelectedHelperIDs())
-			{
-				HelperSchema ohs = Singleton<HelpersDatabase>.Instance[oppHelper];
-				if (ohs != null && !string.IsNullOrEmpty(ohs.monsterEnemyId) && !allEnemyKeys.Contains(ohs.monsterEnemyId))
-				{
-					allEnemyKeys.Add(ohs.monsterEnemyId);
-				}
-			}
-		}
 		Singleton<EnemiesDatabase>.Instance.LoadInGameData(allEnemyKeys);
 		LoadingScreen.LogStep("EnemiesDatabase.Instance.LoadInGameData");
 		mLeadership[0] = new Leadership(0);

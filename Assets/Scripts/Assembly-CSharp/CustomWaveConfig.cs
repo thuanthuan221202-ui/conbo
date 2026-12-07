@@ -170,14 +170,14 @@ public static class CustomWaveConfig
 		List<int> remaining = new List<int>();
 		foreach (KeyValuePair<string, int> kv in EnemyCounts)
 		{
-			if (kv.Value > 0 && Singleton<EnemiesDatabase>.Exists && Singleton<EnemiesDatabase>.Instance.Contains(kv.Key))
+			if (kv.Value > 0 && kv.Key != EnemyMountId && Singleton<EnemiesDatabase>.Exists && Singleton<EnemiesDatabase>.Instance.Contains(kv.Key))
 			{
 				selectedIds.Add(kv.Key);
 				remaining.Add(kv.Value);
 			}
 		}
 
-		if (selectedIds.Count == 0 && Singleton<EnemiesDatabase>.Exists && Singleton<EnemiesDatabase>.Instance.allIDs != null && Singleton<EnemiesDatabase>.Instance.allIDs.Length > 0)
+		if (selectedIds.Count == 0 && !HasEnemyMount && Singleton<EnemiesDatabase>.Exists && Singleton<EnemiesDatabase>.Instance.allIDs != null && Singleton<EnemiesDatabase>.Instance.allIDs.Length > 0)
 		{
 			selectedIds.Add(Singleton<EnemiesDatabase>.Instance.allIDs[0]);
 			remaining.Add(5);
@@ -359,81 +359,6 @@ public static class CustomWaveConfig
 			}
 		}
 
-		// Populate helper loadout for Reverse Mode summoning (mirroring player helper levels)
-		if (IsCustomReverseActive && Singleton<HelpersDatabase>.Exists)
-		{
-			List<string> helperDeck = new List<string>();
-			foreach (KeyValuePair<string, int> kv in EnemyCounts)
-			{
-				if (kv.Value <= 0)
-				{
-					continue;
-				}
-				string hid = null;
-				if (kv.Key.StartsWith("EnemyAlly_"))
-				{
-					hid = kv.Key.Substring("EnemyAlly_".Length);
-				}
-				else if (kv.Key.StartsWith("MonsterAlly_"))
-				{
-					hid = kv.Key.Substring("MonsterAlly_".Length);
-				}
-				if (!string.IsNullOrEmpty(hid) && !helperDeck.Contains(hid))
-				{
-					HelperSchema hs = Singleton<HelpersDatabase>.Instance.GetAnyMode(hid);
-					if (hs != null && !hs.isMount)
-					{
-						helperDeck.Add(hid);
-					}
-				}
-				if (helperDeck.Count >= MultiplayerProfileLoadout.kMaxHelpers)
-				{
-					break;
-				}
-			}
-			List<string> playerHelpers = p.GetSelectedHelpers();
-			if (playerHelpers != null)
-			{
-				for (int i = 0; i < playerHelpers.Count && helperDeck.Count < MultiplayerProfileLoadout.kMaxHelpers; i++)
-				{
-					string ph = playerHelpers[i];
-					if (!string.IsNullOrEmpty(ph) && Singleton<HelpersDatabase>.Instance.Contains(ph) && !helperDeck.Contains(ph))
-					{
-						HelperSchema hs = Singleton<HelpersDatabase>.Instance[ph];
-						if (hs != null && !hs.isMount)
-						{
-							helperDeck.Add(ph);
-						}
-					}
-				}
-			}
-			if (helperDeck.Count == 0)
-			{
-				string[] defaults = new string[3] { "Farmer", "Samurai", "SamuraiArcher" };
-				for (int i = 0; i < defaults.Length; i++)
-				{
-					if (Singleton<HelpersDatabase>.Instance.Contains(defaults[i]))
-					{
-						helperDeck.Add(defaults[i]);
-					}
-				}
-			}
-			for (int i = 0; i < MultiplayerProfileLoadout.kMaxHelpers; i++)
-			{
-				if (i < helperDeck.Count)
-				{
-					HelperSelectionInfo info = new HelperSelectionInfo();
-					info.helperId = helperDeck[i];
-					info.level = Mathf.Max(1, p.GetHelperLevel(helperDeck[i]));
-					info.golden = p.GetGoldenHelperUnlocked(helperDeck[i]);
-					lo.selectedHelpers[i] = info;
-				}
-				else
-				{
-					lo.selectedHelpers[i] = null;
-				}
-			}
-		}
 		lo.SetHelperLevel("Farmer", Mathf.Max(1, p.GetHelperLevel("Farmer")));
 		if (HasEnemyMount)
 		{

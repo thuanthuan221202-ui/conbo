@@ -1111,6 +1111,7 @@ public class Hero : Character
 
 	public override void Destroy()
 	{
+		RemoveCustomMount();
 		if (mPlayerControls != null)
 		{
 			mPlayerControls.Dispose();
@@ -1252,7 +1253,7 @@ public class Hero : Character
 		float num3 = CalcDamageRemoved(attackType, damage, attacker, mCollectionArmorSchema, canReflect);
 		damage -= num2;
 		damage -= num3;
-		if (base.mountedHealth > 0f)
+		if (!HasCustomMount && base.mountedHealth > 0f)
 		{
 			base.mountedHealth -= damage;
 			if (!(base.mountedHealth <= 0f))
@@ -1292,6 +1293,10 @@ public class Hero : Character
 
 	public void UpdateMount()
 	{
+		if (base.ownerId == 1 && CustomWaveConfig.HasEnemyMount)
+		{
+			return;
+		}
 		Character mount = WeakGlobalInstance<CharactersManager>.Instance.GetMount(base.ownerId);
 		if (base.health <= 0f)
 		{

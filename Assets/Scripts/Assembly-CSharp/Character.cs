@@ -1061,7 +1061,7 @@ public class Character : Weakable
 	{
 		get
 		{
-			return mStats.bowAttackDamage * (1f + mDamageBuffPercent);
+			return mStats.bowAttackDamage * (1f + mDamageBuffPercent) * (customMount == null ? 1f : 1f + customMount.bowDamage * 0.01f);
 		}
 		set
 		{
@@ -1113,7 +1113,7 @@ public class Character : Weakable
 	{
 		get
 		{
-			return mStats.meleeAttackDamage * (1f + mDamageBuffPercent);
+			return mStats.meleeAttackDamage * (1f + mDamageBuffPercent) * (customMount == null ? 1f : 1f + customMount.meleeDamage * 0.01f);
 		}
 		set
 		{
@@ -1328,6 +1328,82 @@ public class Character : Weakable
 
 	public int ownerId { get; set; }
 
+	private Character customMount;
+	private Transform customRiderModel;
+	private Transform customRiderParent;
+	private Vector3 customRiderLocalPosition;
+	private Quaternion customRiderLocalRotation;
+	private Vector3 customRiderLocalScale;
+	private float customUnmountedSpeed;
+
+	public bool HasCustomMount
+	{
+		get { return customMount != null; }
+	}
+
+	public bool isCustomReinforcement { get; set; }
+
+	public bool TryRideCustomMount(Character horse)
+	{
+		Animation riderAnimation = controller.animPlayer.jointAnimation;
+		Animation horseAnimation = horse.controller.animPlayer.jointAnimation;
+		if (riderAnimation == null || horseAnimation == null || riderAnimation.transform == controlledObject.transform)
+		{
+			return false;
+		}
+		Transform saddle = ObjectUtils.FindTransformInChildren(horseAnimation.transform, "warriorhorse:horse_midsection_jnt");
+		if (saddle == null)
+		{
+			return false;
+		}
+
+		customMount = horse;
+		customRiderModel = riderAnimation.transform;
+		customRiderParent = customRiderModel.parent;
+		customRiderLocalPosition = customRiderModel.localPosition;
+		customRiderLocalRotation = customRiderModel.localRotation;
+		customRiderLocalScale = customRiderModel.localScale;
+		customUnmountedSpeed = controller.speed;
+
+		Transform horseRoot = horse.controlledObject.transform;
+		horseRoot.SetParent(customRiderParent, false);
+		horseRoot.localPosition = customRiderLocalPosition;
+		horseRoot.localRotation = customRiderLocalRotation;
+		horseRoot.localScale = customRiderLocalScale;
+		horse.controller.StopWalking();
+		horse.controller.enabled = false;
+		customRiderModel.SetParent(saddle, false);
+		customRiderModel.localPosition = Vector3.zero;
+		customRiderModel.localRotation = Quaternion.identity;
+		customRiderModel.localScale = Vector3.one;
+		controller.animPlayer.RegisterNewChildAnimationPlayer(horseAnimation);
+		controller.animNamePrefix = "horse";
+		controller.allowUnprefixedAnimations = true;
+		controller.speed *= 1f + horse.knockbackPower * 0.01f;
+		mountedHealth = mountedHealthMax = horse.health;
+		controller.Idle();
+		return true;
+	}
+
+	protected void RemoveCustomMount()
+	{
+		if (customMount == null)
+		{
+			return;
+		}
+		customRiderModel.SetParent(customRiderParent, false);
+		customRiderModel.localPosition = customRiderLocalPosition;
+		customRiderModel.localRotation = customRiderLocalRotation;
+		customRiderModel.localScale = customRiderLocalScale;
+		controller.animPlayer.UnregisterChildAnimationPlayer(customMount.controller.animPlayer.jointAnimation);
+		controller.animNamePrefix = string.Empty;
+		controller.allowUnprefixedAnimations = false;
+		controller.speed = customUnmountedSpeed;
+		customMount.Destroy();
+		customMount = null;
+		mountedHealth = mountedHealthMax = 0f;
+	}
+
 	public float mountedHealth { get; protected set; }
 
 	public float mountedHealthMax { get; protected set; }
@@ -1448,6 +1524,10 @@ public class Character : Weakable
 		{
 			UpdateBuffsAndAfflictions();
 			UpdateAutoRecovery();
+			if (customMount != null && isHealing)
+			{
+				mountedHealth = Mathf.Min(mountedHealthMax, mountedHealth + customMount.knockbackResistance * Time.deltaTime);
+			}
 			UpdateAttack();
 		}
 		else
@@ -1970,6 +2050,17 @@ public class Character : Weakable
 		{
 			return;
 		}
+		if (customMount != null && damage > 0f)
+		{
+			mountedHealth -= damage;
+			if (mountedHealth > 0f)
+			{
+				RecievedAttackFX(attackType, damage, attacker);
+				return;
+			}
+			damage = -mountedHealth;
+			RemoveCustomMount();
+		}
 		lastAttackTypeHitWith = attackType;
 		lastAttacker = attacker;
 		RecievedAttackFX(attackType, damage, attacker);
@@ -2152,6 +2243,7 @@ public class Character : Weakable
 
 	public void Die(string dieAnim)
 	{
+		RemoveCustomMount();
 		buffIcon.Clear();
 		if (dieAnim.Length >= 3 && controller != null && controller.currentAnimation != null && controller.currentAnimation.Length >= 3 && dieAnim.Substring(0, 3) == "die" && controller.currentAnimation.Substring(0, 3) == "die")
 		{

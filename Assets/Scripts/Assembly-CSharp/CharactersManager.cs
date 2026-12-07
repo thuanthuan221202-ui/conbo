@@ -65,7 +65,7 @@ public class CharactersManager : WeakGlobalInstance<CharactersManager>
 			int num = 0;
 			foreach (Character mCharacter in mCharacters)
 			{
-				if (mCharacter.ownerId == 1 && !mCharacter.dynamicSpawn)
+				if (mCharacter.ownerId == 1 && (!mCharacter.dynamicSpawn || mCharacter.isCustomReinforcement))
 				{
 					num++;
 				}

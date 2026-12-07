@@ -684,6 +684,16 @@ public class Leadership : WeakGlobalInstance<Leadership>
 		return mHelperDataCache[helperID];
 	}
 
+	public Character CreateCustomEnemyMount(Vector3 gatePosition)
+	{
+		HelperTypeData data = LoadHelperData(HelpersDatabase.HeroicMountHelperId);
+		Helper horse = new Helper(data.data, gatePosition.z, gatePosition, mOwnerId);
+		InitializeHelper(ref data, horse, false);
+		horse.controller.StopWalking();
+		horse.controller.ShowRoomWalk();
+		return horse;
+	}
+
 	public Character SpawnHelper(HelperTypeData data, float sizeOfSpawnArea, Vector3 spawnPos)
 	{
 		float num = Mathf.Max(data.data.swordAttackRange, data.data.bowAttackRange);
