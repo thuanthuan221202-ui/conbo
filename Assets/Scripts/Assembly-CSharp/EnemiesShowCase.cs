@@ -196,9 +196,13 @@ public class EnemiesShowCase : WeakGlobalInstance<EnemiesShowCase>
 		else
 		{
 			list = Prioritize(mWaveManager.allDifferentEnemies);
-			if (CustomWaveConfig.HasEnemyHero)
+			if (CustomWaveConfig.HasEnemyMount && Singleton<EnemiesDatabase>.Instance.Contains(CustomWaveConfig.EnemyMountId))
 			{
-				string customHeroKey = "EnemyHero_" + CustomWaveConfig.SelectedEnemyHeroId;
+				list.Add(CustomWaveConfig.EnemyMountId);
+			}
+			if (CustomWaveConfig.HasEnemyCombatHero)
+			{
+				string customHeroKey = "EnemyHero_" + CustomWaveConfig.EnemyCombatHeroId;
 				if (!list.Contains(customHeroKey) && Singleton<EnemiesDatabase>.Instance.Contains(customHeroKey))
 				{
 					list.Insert(0, customHeroKey);

@@ -167,6 +167,14 @@ public class TaggedAnimPlayerController : MonoBehaviour
 
 	public string animNamePrefix { get; set; }
 
+	public bool allowUnprefixedAnimations { get; set; }
+
+	private string ResolveAnimationName(string name)
+	{
+		string prefixed = animNamePrefix + name;
+		return allowUnprefixedAnimations && !HasAnim(prefixed) ? name : prefixed;
+	}
+
 	public virtual float speedModifier
 	{
 		get
@@ -289,14 +297,14 @@ public class TaggedAnimPlayerController : MonoBehaviour
 	protected void PlayAnimGroupRandom(string animName, WrapMode mode)
 	{
 		currAnim = animName;
-		string text = animNamePrefix + animName;
+		string text = ResolveAnimationName(animName);
 		PlayAnimRaw(GetRandomAnimRaw(text), GetDefaultBlendSpeedRaw(text), mode);
 	}
 
 	protected void PlayAnimGroup(string animName, WrapMode mode)
 	{
 		currAnim = animName;
-		string text = animNamePrefix + animName;
+		string text = ResolveAnimationName(animName);
 		PlayAnimRaw(text, GetDefaultBlendSpeedRaw(text), mode);
 	}
 
@@ -328,7 +336,7 @@ public class TaggedAnimPlayerController : MonoBehaviour
 
 	public void SetBaseAnim(string anim)
 	{
-		string anim2 = animNamePrefix + anim;
+		string anim2 = ResolveAnimationName(anim);
 		if (!(mAnimPlayer.baseAnim == LastRandomAnimRaw(anim2)))
 		{
 			mAnimPlayer.SetBaseAnim(GetRandomAnimRaw(anim2));

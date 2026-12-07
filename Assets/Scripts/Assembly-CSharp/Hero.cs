@@ -309,10 +309,13 @@ public class Hero : Character
 			}
 			if (CustomWaveConfig.IsCustomWaveActive)
 			{
-				result.health *= CustomWaveConfig.HealthMultiplier;
-				result.maxHealth *= CustomWaveConfig.HealthMultiplier;
-				result.meleeAttackDamage *= CustomWaveConfig.DamageMultiplier;
-				result.bowAttackDamage *= CustomWaveConfig.DamageMultiplier;
+				float strength = CustomWaveConfig.HasEnemyHero && mainData.id == CustomWaveConfig.SelectedEnemyHeroId
+					? CustomWaveConfig.EnemyCommanderStrengthMultiplier : 1f;
+				result.health *= strength;
+				result.maxHealth *= strength;
+				result.autoHealthRecovery *= strength;
+				result.meleeAttackDamage *= strength;
+				result.bowAttackDamage *= strength;
 			}
 		}
 		return result;
@@ -358,7 +361,7 @@ public class Hero : Character
 		}
 		else
 		{
-			if (!Singleton<Profile>.Instance.inMultiplayerWave && !CustomWaveConfig.HasEnemyHero)
+			if (!Singleton<Profile>.Instance.inMultiplayerWave && !CustomWaveConfig.HasEnemyCombatHero)
 			{
 				return;
 			}
@@ -1328,7 +1331,7 @@ public class Hero : Character
 		{
 			base.controller.constraintLeft = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkLeftEdge.position.z;
 			base.controller.constraintRight = WeakGlobalMonoBehavior<InGameImpl>.Instance.heroWalkRightConstraintZ;
-			if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyHero)
+			if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyCombatHero)
 			{
 				Hero hero = WeakGlobalMonoBehavior<InGameImpl>.Instance.GetHero(1 - base.ownerId);
 				if (hero != null && hero.health > 0f)
@@ -1372,6 +1375,7 @@ public class Hero : Character
 			heroModel.transform.localPosition = Vector3.zero;
 			base.controller.animPlayer.RegisterNewChildAnimationPlayer(horseModel.GetComponent<Animation>());
 			base.controller.animNamePrefix = "horse";
+			base.controller.allowUnprefixedAnimations = base.ownerId == 1 && CustomWaveConfig.HasEnemyMount;
 		}
 		else
 		{
@@ -1381,6 +1385,7 @@ public class Hero : Character
 			heroModel.transform.localRotation = Quaternion.identity;
 			heroModel.transform.localScale = Vector3.one;
 			heroObject.transform.position = vector;
+			base.controller.animPlayer.UnregisterChildAnimationPlayer(horseModel.GetComponent<Animation>());
 			horseModel.transform.parent = mountObject.transform;
 			horseModel.transform.localPosition = Vector3.zero;
 			mountObject.transform.position = vector;
@@ -1388,6 +1393,7 @@ public class Hero : Character
 			mountObject.SetActive(true);
 			mountObject = null;
 			base.controller.animNamePrefix = string.Empty;
+			base.controller.allowUnprefixedAnimations = false;
 		}
 		ResetController();
 	}
@@ -1411,12 +1417,17 @@ public class Hero : Character
 		rangedDamageModifier = 1f + newMount.bowDamage * 0.01f;
 		base.controller.speed = base.stats.speed * (1f + (float)newMount.knockbackPower * 0.01f);
 		WeakGlobalInstance<CharactersManager>.Instance.SetMountActive(false, base.ownerId);
-		base.controller.animPlayer.actionAnimFadeOutSpeed = 0f;
-		base.controller.PerformSpecialActionNoAttack("mount", () =>
+		if (base.ownerId == 0 || !CustomWaveConfig.HasEnemyMount || base.controller.HasAnim("mount"))
+		{
+			base.controller.animPlayer.actionAnimFadeOutSpeed = 0f;
+			base.controller.PerformSpecialActionNoAttack("mount", () => DoPostMount(newMount));
+			base.controller.SetBaseAnim("horseidle");
+		}
+		else
 		{
 			DoPostMount(newMount);
-		});
-		base.controller.SetBaseAnim("horseidle");
+			base.controller.SetBaseAnim("idle");
+		}
 		newMount.buffIcon.Clear();
 	}
 

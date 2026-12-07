@@ -311,22 +311,19 @@ public class Character : Weakable
 		set
 		{
 			DestroyMeleeWeaponPrefabs();
-			mPaperDollMeleeWeapon = value;
-			if (mPaperDollMeleeWeapon == null)
-			{
-				mPaperDollMeleeWeapon = new List<GameObject>();
-			}
 			mMeleeWeaponTrail = new List<MeleeWeaponTrail>();
-			for (int i = 0; i < Mathf.Min(kMeleeJointIDs.Length, mPaperDollMeleeWeapon.Count); i++)
+			int weaponCount = value == null ? 0 : Mathf.Min(kMeleeJointIDs.Length, value.Count);
+			for (int i = 0; i < weaponCount; i++)
 			{
-				GameObject gameObject = mPaperDollMeleeWeapon[i];
-				if (!(gameObject != null))
+				GameObject gameObject = value[i];
+				GameObject attachedWeapon = controller.InstantiateObjectOnJoint(gameObject, kMeleeJointIDs[i]);
+				mPaperDollMeleeWeapon.Add(attachedWeapon);
+				if (attachedWeapon == null)
 				{
 					continue;
 				}
-				mPaperDollMeleeWeapon[i] = controller.InstantiateObjectOnJoint(gameObject, kMeleeJointIDs[i]);
-				RestorePaperDollMaterialsFromPrefab(mPaperDollMeleeWeapon[i], gameObject);
-				mMeleeWeaponTrail.AddRange(mPaperDollMeleeWeapon[i].GetComponentsInChildren<MeleeWeaponTrail>());
+				RestorePaperDollMaterialsFromPrefab(attachedWeapon, gameObject);
+				mMeleeWeaponTrail.AddRange(attachedWeapon.GetComponentsInChildren<MeleeWeaponTrail>());
 				SetMeleeWeaponTrailVisible(false);
 				GameObject meleeUpgradeEffect = GetMeleeUpgradeEffect();
 				if (meleeUpgradeEffect != null)
@@ -349,15 +346,12 @@ public class Character : Weakable
 		}
 		set
 		{
-			if (mPaperDollRangedWeapon != null)
-			{
-				GameObjectPool.DefaultObjectPool.Release(mPaperDollRangedWeapon);
-			}
-			if (!(value != null))
+			DestroyRangedWeaponPrefab();
+			mPaperDollRangedWeapon = controller.InstantiateObjectOnJoint(value, "ranged_weapon");
+			if (mPaperDollRangedWeapon == null)
 			{
 				return;
 			}
-			mPaperDollRangedWeapon = controller.InstantiateObjectOnJoint(value, "ranged_weapon");
 			RestorePaperDollMaterialsFromPrefab(mPaperDollRangedWeapon, value);
 			ApplyCharacterSpecificRangedWeaponScale();
 			if (mPaperDollRangedWeapon != null && mPaperDollRangedWeapon.name.IndexOf("swordsmithrifle", StringComparison.OrdinalIgnoreCase) >= 0)

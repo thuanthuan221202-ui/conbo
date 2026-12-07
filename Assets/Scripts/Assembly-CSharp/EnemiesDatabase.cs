@@ -252,7 +252,7 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 				for (int i = 0; i < allHelperSources.Count; i++)
 				{
 					HelperSchema h = allHelperSources[i];
-					if (h == null || h.isMount || !string.IsNullOrEmpty(h.monsterEnemyId) ||
+					if (h == null || (h.isMount && h.id != HelpersDatabase.HeroicMountHelperId) || !string.IsNullOrEmpty(h.monsterEnemyId) ||
 						string.Equals(h.id, "CartOfDoom", System.StringComparison.OrdinalIgnoreCase) ||
 						string.Equals(h.id, "DragonDamageHelper", System.StringComparison.OrdinalIgnoreCase) ||
 						h.id.StartsWith("Charm", System.StringComparison.OrdinalIgnoreCase) ||
@@ -289,8 +289,9 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 						addedAny = true;
 					}
 					es.enemyAllyId = h.id;
+					es.enemyAllyFromRising = h.UsesZombieHelperTable();
 					es.displayName = h.displayName;
-					es.resources = h.resources;
+					es.resources = h.GetVisualResourcesForLevel(lvl);
 					es.boss = h.unique;
 					es.health = Mathf.Max(1, Mathf.RoundToInt(hl.health * hpScale));
 					es.speedMin = (hl.speedMin > 0f) ? hl.speedMin : 2.0f;
@@ -299,13 +300,20 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 					es.meleeDamage = Mathf.RoundToInt(hl.meleeDamage * dmgScale);
 					es.bowRange = hl.bowRange;
 					es.bowDamage = Mathf.RoundToInt(hl.bowDamage * dmgScale);
-					es.attackFrequency = (h.attackFrequency > 0.1f) ? h.attackFrequency : 1.2f;
+					es.attackFrequency = hl.attackFrequency > 0f ? hl.attackFrequency : ((h.attackFrequency > 0.1f) ? h.attackFrequency : 1.2f);
 					es.knockbackPower = hl.knockbackPower;
 					es.knockbackResistance = hl.knockbackResistance;
 					es.usesBladeWeapon = h.usesBladeWeapon;
 					es.exploseOnMelee = h.exploseOnMelee;
 					es.canMeleeFliers = h.canMeleeFliers;
 					es.blocksHeroMovement = h.blocksHeroMovement;
+					es.flying = h.flying;
+					es.canMeleeProjectiles = h.canMeleeProjectiles;
+					es.canBeEaten = h.canBeEaten;
+					es.eatCooldown = h.eatCooldown;
+					es.meleeFreeze = hl.meleeFreeze;
+					es.enemyIgnoresMe = h.enemyIgnoresMe;
+					es.customAutoHealthRecovery = h.autoHealthRecovery;
 					es.meleeWeaponPrefab = h.meleeWeaponPrefab;
 					es.rangedWeaponPrefab = h.rangedWeaponPrefab;
 					es.projectile = hl.projectile;
@@ -370,7 +378,7 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 			if (es == null) continue;
 			int[] baseStats;
 			if (!mBaseEnemyStats.TryGetValue(es.id, out baseStats) || baseStats == null || baseStats.Length < 3) continue;
-			HelperSchema mh = FindMatchingUpgradeableHelper(es.id);
+			HelperSchema mh = CustomWaveConfig.IsCustomWaveActive ? null : FindMatchingUpgradeableHelper(es.id);
 			if (mh == null)
 			{
 				es.health = baseStats[0];
@@ -446,10 +454,12 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 		else if (!string.IsNullOrEmpty(es.enemyAllyId) && Singleton<HelpersDatabase>.Exists)
 		{
 			Singleton<HelpersDatabase>.Instance.LoadInGameData(es.enemyAllyId);
-			HelperSchema helper = Singleton<HelpersDatabase>.Instance[es.enemyAllyId];
+			HelperSchema helper = Singleton<HelpersDatabase>.Instance.GetAnyMode(es.enemyAllyId);
 			if (helper != null)
 			{
-				es.meleeWeaponPrefab = helper.meleeWeaponPrefab;
+				int level = Singleton<Profile>.Exists ? Mathf.Max(1, Singleton<Profile>.Instance.GetHelperLevel(helper.id)) : 1;
+				HelperLevelSchema visualLevel = helper.ResolveVisualLevelData(level) ?? helper.GetLevel(level);
+				es.meleeWeaponPrefab = CharacterData.ResolveHelperMeleeWeapon(helper, visualLevel);
 				es.rangedWeaponPrefab = helper.rangedWeaponPrefab;
 			}
 			EnsureCustomCharLoaded(es, groupToLoad);

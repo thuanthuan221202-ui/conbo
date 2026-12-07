@@ -19,10 +19,12 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 	private float dragLastY;
 	private float dragTotalMoved;
 	private int activeSliderIndex = -1;
-	private readonly Rect[] sliderScreenRects = new Rect[6];
+	private readonly Rect[] sliderScreenRects = new Rect[7];
 
 	// Enemy data
 	private List<string> cachedEnemyIds;
+
+	private string[] cachedEnemySourceIds;
 	private Dictionary<string, string> cachedEnemyNames = new Dictionary<string, string>();
 	private Dictionary<string, bool> cachedEnemyBoss = new Dictionary<string, bool>();
 	private int thumbBuildCursor;
@@ -117,10 +119,11 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			return;
 		}
 		string[] ids = Singleton<EnemiesDatabase>.Instance.allIDs;
-		if (cachedEnemyIds != null && cachedEnemyIds.Count == ids.Length)
+		if (ReferenceEquals(cachedEnemySourceIds, ids))
 		{
 			return;
 		}
+		cachedEnemySourceIds = ids;
 		cachedEnemyIds = new List<string>();
 		cachedEnemyNames.Clear();
 		cachedEnemyBoss.Clear();
@@ -153,7 +156,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 				continue;
 			}
 			EnemySchema schema = Singleton<EnemiesDatabase>.Instance[id];
-			if (schema == null)
+			if (schema == null || schema.health <= 0 || DataBundleRecordKey.IsNullOrEmpty(schema.resources))
 			{
 				continue;
 			}
@@ -200,7 +203,26 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 				cachedEnemyNames[id] = cachedEnemyNames[id] + " (" + shortTag + ")";
 			}
 		}
-		cachedEnemyIds.Sort((string a, string b) => string.Compare(cachedEnemyNames[a], cachedEnemyNames[b], StringComparison.OrdinalIgnoreCase));
+		cachedEnemyIds.Sort((a, b) =>
+		{
+			int groupOrder = GetEnemyGroup(a).CompareTo(GetEnemyGroup(b));
+			if (groupOrder != 0)
+			{
+				return groupOrder;
+			}
+			int nameOrder = string.Compare(cachedEnemyNames[a], cachedEnemyNames[b], StringComparison.OrdinalIgnoreCase);
+			return nameOrder != 0 ? nameOrder : string.CompareOrdinal(a, b);
+		});
+	}
+
+	private static int GetEnemyGroup(string id)
+	{
+		EnemySchema schema = Singleton<EnemiesDatabase>.Instance[id];
+		if (!string.IsNullOrEmpty(schema.enemyAllyId))
+		{
+			return schema.enemyAllyFromRising ? 1 : 0;
+		}
+		return 2;
 	}
 
 	private void Update()
@@ -775,7 +797,8 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		float skinSectionH = (labelH + 2f + rowBtnH + 6f) * 2f;
 		float lsSectionH = labelH + 2f + rowBtnH + 6f;
 		float charmSectionH = (labelH + 2f) + (rowBtnH * 2f + smallGap) + (labelH + 8f);
-		float slidersStartY = 2f + heroSectionH + skinSectionH + lsSectionH + charmSectionH;
+		float commanderSliderY = 2f + heroSectionH;
+		float slidersStartY = commanderSliderY + rowStep + skinSectionH + lsSectionH + charmSectionH;
 		float contentH = slidersStartY + rowStep * 7f + 6f;
 		float innerW = sViewRect.width - scrollBarW - 8f;
 
@@ -783,7 +806,8 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		float trackW = innerW - defW - 6f;
 		for (int i = 0; i < sliderScreenRects.Length; i++)
 		{
-			float sy = sViewRect.y - settingsScrollPos.y + slidersStartY + rowStep * i + labelH + 2f;
+			float sliderY = i == 6 ? commanderSliderY : slidersStartY + rowStep * i;
+			float sy = sViewRect.y - settingsScrollPos.y + sliderY + labelH + 2f;
 			sliderScreenRects[i] = new Rect(sViewRect.x, sy, trackW, rowBtnH);
 		}
 
@@ -820,18 +844,22 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		string heroInfo;
 		if (string.IsNullOrEmpty(CustomWaveConfig.SelectedEnemyHeroId) || !Singleton<Profile>.Exists)
 		{
-			heroInfo = "Không có chủ tướng (chỉ quái wave" + (CustomWaveConfig.IsReverseMode ? " + triệu hồi + công trình)" : ")");
+			heroInfo = CustomWaveConfig.HasEnemyMount
+				? "Samurai cơ bản cưỡi Heroic Mount"
+				: "Không có chủ tướng (chỉ quái wave" + (CustomWaveConfig.IsReverseMode ? " + triệu hồi + công trình)" : ")");
 		}
 		else
 		{
 			Profile prof = Singleton<Profile>.Instance;
 			string eh = CustomWaveConfig.SelectedEnemyHeroId;
-			int abCnt = CustomWaveConfig.GetPlayerCombatAbilities().Count;
-			heroInfo = string.Format("Lv.{0} | Kiếm {1} | Cung {2} | {3} chiêu ngẫu nhiên (= bạn)",
+			int abCnt = Mathf.Min(prof.GetMaxSelectedAbilities(eh), MultiplayerProfileLoadout.kMaxAbilities);
+			heroInfo = string.Format("Lv.{0} | Kiếm {1} | Cung {2} | {3} ô kỹ năng ngẫu nhiên",
 				prof.GetHeroLevel(eh), prof.GetMeleeWeaponLevel(eh), prof.GetRangedWeaponLevel(eh), abCnt);
 		}
 		GUI.Label(new Rect(0f, cyRight, innerW, labelH), heroInfo, smallHintStyle);
 		cyRight += labelH + 6f;
+
+		DrawSliderRow(6, ref cyRight, innerW, labelH, rowBtnH, "Sức Mạnh Chủ Tướng Địch:", 5f, 0.1f, 1f, "1x", false, ref CustomWaveConfig.EnemyCommanderStrengthMultiplier, 0.1f);
 
 		// Player Hero Skin & Enemy Commander Skin selectors (3 buttons each)
 		string[] skinLabels = new string[3] { "Mặc Định", "Biến Thể / Zombie", "Vàng / Tím" };
@@ -935,7 +963,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 		}
 	}
 
-	private void DrawSliderRow(int sliderIndex, ref float cyRight, float innerW, float labelH, float rowBtnH, string label, float maxVal, float step, float resetVal, string resetLabel, bool isPercent, ref float target)
+	private void DrawSliderRow(int sliderIndex, ref float cyRight, float innerW, float labelH, float rowBtnH, string label, float maxVal, float step, float resetVal, string resetLabel, bool isPercent, ref float target, float minVal = 0f)
 	{
 		bool isDefault = isPercent && target < 0f;
 		string valText = isDefault ? "M.Định" : (isPercent ? (Mathf.RoundToInt(target * 100f) + "%") : (target.ToString("0.0") + "x"));
@@ -958,7 +986,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			float knobX = trackRect.x + Mathf.Clamp((trackRect.width - knobW) * fillRatio, 0f, trackRect.width - knobW);
 			GUI.Box(new Rect(knobX, trackRect.y, knobW, trackRect.height), GUIContent.none, activeBtnStyle);
 		}
-		string trackHint = isDefault ? "Kéo để chỉnh (0% - 100%)" : (isPercent ? valText : (valText + "  (0 - " + maxVal.ToString("0") + ")"));
+		string trackHint = isDefault ? "Kéo để chỉnh (0% - 100%)" : (isPercent ? valText : (valText + "  (" + minVal.ToString("0.#") + " - " + maxVal.ToString("0") + ")"));
 		GUI.Label(trackRect, trackHint, lightLabelStyle);
 
 		Event e = Event.current;
@@ -968,13 +996,13 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 			{
 				activeSliderIndex = sliderIndex;
 				float p = Mathf.Clamp01((e.mousePosition.x - trackRect.x) / Mathf.Max(1f, trackRect.width));
-				target = Mathf.Round((p * maxVal) / step) * step;
+				target = Mathf.Clamp(Mathf.Round((p * maxVal) / step) * step, minVal, maxVal);
 				e.Use();
 			}
 			else if (e.type == EventType.MouseDrag && activeSliderIndex == sliderIndex)
 			{
 				float p = Mathf.Clamp01((e.mousePosition.x - trackRect.x) / Mathf.Max(1f, trackRect.width));
-				target = Mathf.Round((p * maxVal) / step) * step;
+				target = Mathf.Clamp(Mathf.Round((p * maxVal) / step) * step, minVal, maxVal);
 				e.Use();
 			}
 			else if (e.type == EventType.MouseUp && activeSliderIndex == sliderIndex)
@@ -1052,7 +1080,8 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 				GUI.Box(new Rect(6f, ey + 4f, iconSz, iconSz), "...", darkCardStyle);
 			}
 
-			string prefix = id.StartsWith("EnemyHero_") ? "[HERO] " : (id.StartsWith("EnemyAlly_") ? "[PHE TA] " : (isBoss ? "[BOSS] " : ""));
+			int group = GetEnemyGroup(id);
+			string prefix = group == 0 ? "[LÍNH PHE TA] " : (group == 1 ? "[RISING PHE TA] " : (id.StartsWith("EnemyHero_") ? "[HERO] " : (isBoss ? "[BOSS] " : "")));
 			string display = prefix + name;
 			GUI.Label(new Rect(nameX, ey, nameW, rowH), display, darkLabelStyle);
 

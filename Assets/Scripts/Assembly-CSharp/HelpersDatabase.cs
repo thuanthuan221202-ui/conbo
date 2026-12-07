@@ -398,7 +398,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			value.gObj[0] = newCharacterObject;
 			value.recordHandles[0] = dataBundleRecordHandle;
 		}
-		bool flag6 = false;
+		bool flag6 = CustomWaveConfig.HasEnemyMount && id == HeroicMountHelperId;
 		if (Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null)
 		{
 			HelperSelectionInfo[] selectedHelpers = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.selectedHelpers;

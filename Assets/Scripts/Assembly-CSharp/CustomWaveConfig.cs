@@ -15,6 +15,25 @@ public static class CustomWaveConfig
 
 	public static float AllyStrengthMultiplier = 1f;
 
+	public static float EnemyCommanderStrengthMultiplier = 1f;
+
+	public const string EnemyMountId = "EnemyAlly_" + HelpersDatabase.HeroicMountHelperId;
+
+	public static bool HasEnemyMount
+	{
+		get { return IsCustomWaveActive && GetCount(EnemyMountId) > 0; }
+	}
+
+	public static string EnemyCombatHeroId
+	{
+		get { return HasEnemyHero ? SelectedEnemyHeroId : "HeroBalanced"; }
+	}
+
+	public static bool HasEnemyCombatHero
+	{
+		get { return HasEnemyHero || HasEnemyMount; }
+	}
+
 	public static float BossGemDropRate = -1f;
 
 	public static float BossPresentDropRate = -1f;
@@ -60,7 +79,7 @@ public static class CustomWaveConfig
 
 	public static bool HasEnemyLeadershipAI
 	{
-		get { return IsCustomWaveActive && (IsReverseMode || !string.IsNullOrEmpty(SelectedEnemyHeroId)); }
+		get { return IsCustomWaveActive && (IsReverseMode || HasEnemyCombatHero); }
 	}
 
 	public static bool HasCustomOpponent
@@ -198,7 +217,7 @@ public static class CustomWaveConfig
 		return custom;
 	}
 
-	public static List<string> GetPlayerCombatAbilities()
+	private static List<string> GetPlayerCombatAbilities()
 	{
 		List<string> result = new List<string>();
 		if (!Singleton<Profile>.Exists)
@@ -263,7 +282,7 @@ public static class CustomWaveConfig
 		}
 
 		Profile p = Singleton<Profile>.Instance;
-		string heroId = !string.IsNullOrEmpty(SelectedEnemyHeroId) ? SelectedEnemyHeroId : p.heroID;
+		string heroId = HasEnemyCombatHero ? EnemyCombatHeroId : p.heroID;
 		if (string.IsNullOrEmpty(heroId))
 		{
 			heroId = "HeroBalanced";
@@ -293,13 +312,12 @@ public static class CustomWaveConfig
 		lo.pitLevel = Mathf.Max(1, p.pitLevel);
 		lo.archerLevel = Mathf.Max(1, p.archerLevel);
 
-		// Randomize Enemy Commander abilities: both hero-specific & global abilities,
-		// matching player's equipped ability count and synced to player/Zombie Rising upgraded levels
+		// Fill the selected commander's ability slots from their eligible abilities.
 		lo.abilityIdList.Clear();
 		if (HasEnemyHero && Singleton<HeroesDatabase>.Exists)
 		{
 			List<string> playerAbilities = GetPlayerCombatAbilities();
-			int targetCount = Mathf.Min(playerAbilities.Count, MultiplayerProfileLoadout.kMaxAbilities);
+			int targetCount = Mathf.Min(p.GetMaxSelectedAbilities(heroId), MultiplayerProfileLoadout.kMaxAbilities);
 			if (targetCount > 0)
 			{
 				List<string> pool = new List<string>();
@@ -335,7 +353,7 @@ public static class CustomWaveConfig
 					string pickedAb = pool[i];
 					lo.abilityIdList.Add(pickedAb);
 					int ownUpgradedLvl = p.GetAbilityLevel(pickedAb);
-					int playerSlotLvl = p.GetAbilityLevel(playerAbilities[i]);
+					int playerSlotLvl = i < playerAbilities.Count ? p.GetAbilityLevel(playerAbilities[i]) : 0;
 					lo.abilityLevel[i] = Mathf.Max(1, Mathf.Max(ownUpgradedLvl, playerSlotLvl));
 				}
 			}
@@ -417,6 +435,10 @@ public static class CustomWaveConfig
 			}
 		}
 		lo.SetHelperLevel("Farmer", Mathf.Max(1, p.GetHelperLevel("Farmer")));
+		if (HasEnemyMount)
+		{
+			lo.SetHelperLevel(HelpersDatabase.HeroicMountHelperId, Mathf.Max(1, p.GetHelperLevel(HelpersDatabase.HeroicMountHelperId)));
+		}
 
 		// Prepare Enemy Active Charm if selected
 		if (!string.IsNullOrEmpty(EnemyCharm) && Singleton<CharmsDatabase>.Exists)

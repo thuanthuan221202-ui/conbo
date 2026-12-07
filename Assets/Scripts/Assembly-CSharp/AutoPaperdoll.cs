@@ -94,6 +94,11 @@ public class AutoPaperdoll : MonoBehaviour
 		ApplyJointOffset(theObject, theJointData.transformOffset);
 	}
 
+	private static bool IsWeaponJoint(string label)
+	{
+		return label == "melee_weapon" || label == "melee_weapon_2" || label == "ranged_weapon";
+	}
+
 	public bool HasJoint(string theJointLabel)
 	{
 		return mJointsDict != null && mJointsDict.ContainsKey(theJointLabel);
@@ -139,7 +144,7 @@ public class AutoPaperdoll : MonoBehaviour
 
 	public GameObject InstantiateObjectOnJoint(GameObject thePrefab, Material material, string theJointLabel, bool keepAttachedToJoint, bool applyJointScale)
 	{
-		if (thePrefab == null)
+		if (thePrefab == null || (IsWeaponJoint(theJointLabel) && GetJointData(theJointLabel) == null))
 		{
 			return null;
 		}
@@ -314,6 +319,10 @@ public class AutoPaperdoll : MonoBehaviour
 			}
 			if (labeledJoint.joint == null)
 			{
+				if (IsWeaponJoint(labeledJoint.label))
+				{
+					continue;
+				}
 				labeledJoint.joint = base.transform;
 			}
 			if (!string.IsNullOrEmpty(labeledJoint.label))

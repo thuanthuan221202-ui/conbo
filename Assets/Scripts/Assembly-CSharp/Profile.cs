@@ -1646,20 +1646,18 @@ public class Profile : Singleton<Profile>
 
 	public int maxSelectedAbilities
 	{
-		get
+		get { return GetMaxSelectedAbilities(heroID); }
+	}
+
+	public int GetMaxSelectedAbilities(string heroId)
+	{
+		HeroSchema heroSchema = Singleton<HeroesDatabase>.Instance.ResolveSchemaForLoadout(heroId);
+		int slots = heroSchema != null ? heroSchema.abilitySlots : 0;
+		if (GetUpgradeLevel("AbilitySlot") > 0 || (bonusWaveChoiceUnlocked && (readyToStartBonusWave || inBonusWave)))
 		{
-			HeroSchema heroSchema = Singleton<HeroesDatabase>.Instance.ResolveSchemaForLoadout(heroID);
-			int num = ((heroSchema != null) ? heroSchema.abilitySlots : 0);
-			if (GetUpgradeLevel("AbilitySlot") > 0)
-			{
-				num++;
-			}
-			else if (bonusWaveChoiceUnlocked && (readyToStartBonusWave || inBonusWave))
-			{
-				num++;
-			}
-			return num;
+			slots++;
 		}
+		return slots;
 	}
 
 	public int maxSelectedCharms

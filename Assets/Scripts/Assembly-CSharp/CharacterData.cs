@@ -350,6 +350,30 @@ public class CharacterData
 	{
 	}
 
+	internal static GameObject ResolveHelperMeleeWeapon(HelperSchema data, HelperLevelSchema helperLevelSchema)
+	{
+		GameObject gameObject = helperLevelSchema.meleeWeaponPrefab;
+		string text = helperLevelSchema.MeleeWeaponPrefabPath;
+		if (string.IsNullOrEmpty(text) && !DataBundleRecordTable.IsNullOrEmpty(data.levels))
+		{
+			text = DataBundleRuntime.Instance.GetValue<string>(typeof(HelperLevelSchema), data.levels.RecordTable, helperLevelSchema.id, "meleeWeaponPrefab", true);
+		}
+		if (gameObject == null && !string.IsNullOrEmpty(text))
+		{
+			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource(text, 1);
+			if (cachedResource == null && text.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
+			{
+				string path = text.Substring(0, text.Length - 4) + ".prefab";
+				cachedResource = ResourceCache.GetCachedResource(path, 1);
+			}
+			if (cachedResource != null)
+			{
+				gameObject = cachedResource.Resource as GameObject;
+			}
+		}
+		return gameObject != null ? gameObject : data.meleeWeaponPrefab;
+	}
+
 	private void Load(HelperSchema data, int level)
 	{
 		if (!string.IsNullOrEmpty(data.monsterEnemyId) && Singleton<EnemiesDatabase>.Exists && Singleton<EnemiesDatabase>.Instance[data.monsterEnemyId] != null)
@@ -372,25 +396,7 @@ public class CharacterData
 			helperLevelSchema = level2;
 		}
 		DataBundleRecordKey resourceKey = (DataBundleRecordKey.IsNullOrEmpty(helperLevelSchema.resources) ? data.resources : helperLevelSchema.resources);
-		GameObject gameObject = helperLevelSchema.meleeWeaponPrefab;
-		string text = helperLevelSchema.MeleeWeaponPrefabPath;
-		if (string.IsNullOrEmpty(text) && !DataBundleRecordTable.IsNullOrEmpty(data.levels))
-		{
-			text = DataBundleRuntime.Instance.GetValue<string>(typeof(HelperLevelSchema), data.levels.RecordTable, helperLevelSchema.id, "meleeWeaponPrefab", true);
-		}
-		if (gameObject == null && !string.IsNullOrEmpty(text))
-		{
-			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource(text, 1);
-			if (cachedResource == null && text.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
-			{
-				string path = text.Substring(0, text.Length - 4) + ".prefab";
-				cachedResource = ResourceCache.GetCachedResource(path, 1);
-			}
-			if (cachedResource != null)
-			{
-				gameObject = cachedResource.Resource as GameObject;
-			}
-		}
+
 		id = data.id;
 		displayName = (DataBundleRecordKey.IsNullOrEmpty(helperLevelSchema.displayName) ? data.displayName : helperLevelSchema.displayName);
 		record = resourceKey;
@@ -423,7 +429,7 @@ public class CharacterData
 			canBuffFunc = buffSchema.CanBuff;
 			canBuffFuncData = buffSchema.CanBuff;
 		}
-		meleeWeaponPrefab = ((!(gameObject != null)) ? data.meleeWeaponPrefab : gameObject);
+		meleeWeaponPrefab = ResolveHelperMeleeWeapon(data, helperLevelSchema);
 		rangedWeaponPrefab = data.rangedWeaponPrefab;
 		bladedWeapon = data.usesBladeWeapon;
 		attackFrequency = (baseAttackFrequency = data.attackFrequency);

@@ -1123,6 +1123,10 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 			}
 			AddDivineInterventionFallbackHelpersToLoad(helpersToLoad, Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.abilityIdList, selectedHelperIDs);
 		}
+		if (CustomWaveConfig.HasEnemyMount && !helpersToLoad.Contains(HelpersDatabase.HeroicMountHelperId))
+		{
+			helpersToLoad.Add(HelpersDatabase.HeroicMountHelperId);
+		}
 		if (!string.IsNullOrEmpty(CustomWaveConfig.ActiveEnemyFriendshipHelperId) && !helpersToLoad.Contains(CustomWaveConfig.ActiveEnemyFriendshipHelperId))
 		{
 			helpersToLoad.Add(CustomWaveConfig.ActiveEnemyFriendshipHelperId);
@@ -1466,7 +1470,7 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		}
 		LoadingScreen.LogStep("InGame load misc");
 		CreateHero(0, heroSpawnPoint);
-		if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyHero)
+		if (Singleton<Profile>.Instance.inVSMultiplayerWave || CustomWaveConfig.HasEnemyCombatHero)
 		{
 			try
 			{

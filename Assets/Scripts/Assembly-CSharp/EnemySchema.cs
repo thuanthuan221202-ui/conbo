@@ -83,6 +83,8 @@ public class EnemySchema
 
 	public string enemyAllyId { get; set; }
 
+	public bool enemyAllyFromRising { get; set; }
+
 	public float customAutoHealthRecovery { get; set; }
 
 	public float customCriticalChance { get; set; }

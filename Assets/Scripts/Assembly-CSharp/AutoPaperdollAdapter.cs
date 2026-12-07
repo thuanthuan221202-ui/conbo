@@ -101,6 +101,10 @@ public static class AutoPaperdollAdapter
 			num++;
 		}
 		ApplyCharacterSpecificJointOverrides(paperdoll, transform, characterRecordId);
+		if (characterRecordId == "NobunagaZombie" || characterRecordId == "Corrupt_Nobunaga")
+		{
+			UpsertJoint(paperdoll, "melee_weapon", FindFirstJoint(transform, "nobunaga:prop1"), Vector3.zero);
+		}
 	}
 
 	private static void ApplyCharacterSpecificJointOverrides(AutoPaperdoll paperdoll, Transform modelRoot, string characterRecordId)

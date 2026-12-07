@@ -240,6 +240,8 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 
 	private int mEnemiesKilledSoFar;
 
+	private int mPendingEnemyMounts;
+
 	private List<string> mAllDifferentEnemies = new List<string>();
 
 	private List<int> mLegionMarkers = new List<int>();
@@ -255,7 +257,7 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 	{
 		get
 		{
-			return mNextCommandToRun >= waveRootData.Commands.Length && specialBossName == string.Empty;
+			return mNextCommandToRun >= waveRootData.Commands.Length && specialBossName == string.Empty && mPendingEnemyMounts == 0;
 		}
 	}
 
@@ -499,6 +501,30 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 	public void Update()
 	{
 		UpdateDelayTimer();
+		if (mPendingEnemyMounts > 0)
+		{
+			UpdateEnemyMounts();
+		}
+	}
+
+	private void UpdateEnemyMounts()
+	{
+		InGameImpl game = WeakGlobalMonoBehavior<InGameImpl>.Instance;
+		Hero rider = game.GetHero(1);
+		if (rider == null || rider.health <= 0f)
+		{
+			mPendingEnemyMounts = 0;
+			return;
+		}
+		Character mount = WeakGlobalInstance<CharactersManager>.Instance.GetMount(1);
+		if (rider.mountedHealthMax > 0f || (mount != null && mount.health > 0f))
+		{
+			return;
+		}
+		Leadership leadership = game.GetLeadership(1);
+		leadership.SpawnForFree(HelpersDatabase.HeroicMountHelperId, leadership.helperSpawnArea.size.x, rider.position);
+		rider.UpdateMount();
+		mPendingEnemyMounts--;
 	}
 
 	public void registerEnemyKilled(string enemyID)
@@ -1624,6 +1650,11 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 		}
 		case CommandType.Spawn:
 		{
+			if (CustomWaveConfig.HasEnemyMount && command == CustomWaveConfig.EnemyMountId)
+			{
+				mPendingEnemyMounts++;
+				break;
+			}
 			bool flag = false;
 			foreach (string mAllDifferentEnemy in mAllDifferentEnemies)
 			{
@@ -1859,6 +1890,10 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 			switch (GetCommandType(data))
 			{
 			case CommandType.Spawn:
+				if (CustomWaveConfig.HasEnemyMount && data == CustomWaveConfig.EnemyMountId)
+				{
+					break;
+				}
 				mTotalNumEnemies++;
 				if (Singleton<EnemiesDatabase>.Instance.Contains(data) && !mAllDifferentEnemies.Exists((string element) => element == data))
 				{
