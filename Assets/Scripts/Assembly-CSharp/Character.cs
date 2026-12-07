@@ -1523,6 +1523,7 @@ public class Character : Weakable
 		if (health > 0f)
 		{
 			UpdateBuffsAndAfflictions();
+			UpdateEnemyRiflesmith();
 			UpdateAutoRecovery();
 			if (customMount != null && isHealing)
 			{
@@ -1724,6 +1725,59 @@ public class Character : Weakable
 			GameObjectPool.DefaultObjectPool.Release(mBuffReceievedInfo.effect);
 		}
 		mBuffReceievedInfos.Clear();
+	}
+
+	private float nextEnemyRifleUpgrade;
+
+	private void UpdateEnemyRiflesmith()
+	{
+		if (ownerId != 1 || !ModeAvailabilityRules.IsZombieSinglePlayerContext() ||
+			(uniqueID != "Rifleman" && uniqueID != "Rifleman_2" && uniqueID != "taiko_drummer_2") ||
+			controller == null || !isActive || Time.time < nextEnemyRifleUpgrade)
+		{
+			return;
+		}
+		WaveManager wave = WeakGlobalInstance<WaveManager>.Instance;
+		if (wave == null)
+		{
+			return;
+		}
+		nextEnemyRifleUpgrade = Time.time + Mathf.Max(0.25f, bowAttackFrequency);
+		CharactersManager characters = WeakGlobalInstance<CharactersManager>.Instance;
+		foreach (Character ally in characters.GetCharactersInRange(buffEffectGameRange, ownerId))
+		{
+			Enemy archer = ally as Enemy;
+			if (archer == null || archer.health <= 0f || !archer.isActive)
+			{
+				continue;
+			}
+			string rifleman = GetEnemyRifleUpgrade(archer.uniqueID);
+			if (rifleman != null)
+			{
+				characters.postUpdateFunc += () => wave.ReplaceEnemyArcherWithRifleman(archer, rifleman);
+			}
+		}
+	}
+
+	private static string GetEnemyRifleUpgrade(string archer)
+	{
+		switch (archer)
+		{
+		case "SamuraiArcher":
+			return "SamuraiRifleman";
+		case "SamuraiArcher_2":
+			return "SamuraiRifleman_2";
+		case "SamuraiArcher_3":
+			return "SamuraiRifleman_3";
+		case "l_zombie_bow":
+		case "h_zombie_bow":
+		case "h_zombie_bow_2":
+		case "h_zombie_bow_3":
+		case "evil_zombie_bow":
+			return "evil_zombie_gun";
+		default:
+			return null;
+		}
 	}
 
 	private void UpdateBuffsAndAfflictions()

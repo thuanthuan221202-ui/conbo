@@ -78,6 +78,11 @@ public class CollectableManager : WeakGlobalInstance<CollectableManager>
 			return;
 		}
 		string text = ((!string.IsNullOrEmpty(Singleton<Profile>.Instance.playModeSubSection)) ? Singleton<Profile>.Instance.playModeSubSection : "classic");
+		if (text == "zombie")
+		{
+			text = "zombies";
+		}
+		int risingWave = Singleton<Profile>.Instance.GetZombieModeStoreHighestUnlockedWave();
 		mResourceTemplates = new ResourceTemplate[9];
 		string[] names = Enum.GetNames(typeof(ECollectableType));
 		Array values = Enum.GetValues(typeof(ECollectableType));
@@ -107,48 +112,61 @@ public class CollectableManager : WeakGlobalInstance<CollectableManager>
 			resourceTemplate.postDeathContents = null;
 			if (eCollectableType >= ECollectableType.presentA && eCollectableType <= ECollectableType.presentD)
 			{
-				string text3 = TextDBSchema.ChildKey(text2, "normal", text);
-				string text4 = TextDBSchema.ChildKey(text2, "death", text);
-				TextDBSchema[] array2 = array;
-				foreach (TextDBSchema textDBSchema in array2)
-				{
-					if (textDBSchema.key.StartsWith(text3))
-					{
-						string text5 = textDBSchema.key.Substring(text3.Length + 1);
-						if (IsValidPresentContent(text5) && !AlreadyHasPermenantItem(text5) && !ItemRestrictedByLevel(text5))
-						{
-							if (resourceTemplate.contents == null)
-							{
-								resourceTemplate.contents = new Dictionary<string, float>();
-							}
-							float num = float.Parse(textDBSchema.value);
-							resourceTemplate.contents.Add(text5, num);
-							resourceTemplate.contentsTotalWeight += num;
-						}
-					}
-					else
-					{
-						if (!textDBSchema.key.StartsWith(text4))
-						{
-							continue;
-						}
-						string text6 = textDBSchema.key.Substring(text4.Length + 1);
-						if (IsValidPresentContent(text6) && !AlreadyHasPermenantItem(text6) && !ItemRestrictedByLevel(text6))
-						{
-							if (resourceTemplate.postDeathContents == null)
-							{
-								resourceTemplate.postDeathContents = new Dictionary<string, float>();
-							}
-							float num2 = float.Parse(textDBSchema.value);
-							resourceTemplate.postDeathContents.Add(text6, num2);
-							resourceTemplate.postDeathContentsTotalWeight += num2;
-						}
-					}
-				}
+				resourceTemplate.contents = LoadPresentContents(array, text2, "normal", text, risingWave, out resourceTemplate.contentsTotalWeight);
+				resourceTemplate.postDeathContents = LoadPresentContents(array, text2, "death", text, risingWave, out resourceTemplate.postDeathContentsTotalWeight);
 			}
 			mResourceTemplates[(int)eCollectableType] = resourceTemplate;
 			mTotalDropWeight += resourceTemplate.weight;
 		}
+	}
+
+	private Dictionary<string, float> LoadPresentContents(TextDBSchema[] rows, string present, string outcome, string mode, int risingWave, out float totalWeight)
+	{
+		string activePrefix = TextDBSchema.ChildKey(present, outcome, mode) + TextDBSchema.kChildSeperator;
+		string risingPrefix = TextDBSchema.ChildKey(present, outcome, "zombies") + TextDBSchema.kChildSeperator;
+		Dictionary<string, float> contents = null;
+		totalWeight = 0f;
+		foreach (TextDBSchema row in rows)
+		{
+			bool activeEntry = row.key.StartsWith(activePrefix, StringComparison.Ordinal);
+			bool risingEntry = row.key.StartsWith(risingPrefix, StringComparison.Ordinal);
+			if (!activeEntry && !risingEntry)
+			{
+				continue;
+			}
+			string itemId = row.key.Substring(activeEntry ? activePrefix.Length : risingPrefix.Length);
+			bool risingReward = HelpersDatabase.IsRisingPresentReward(itemId);
+			if ((!activeEntry && !risingReward) || !IsValidPresentContent(itemId) || AlreadyHasPermenantItem(itemId))
+			{
+				continue;
+			}
+			if (risingReward)
+			{
+				HelperSchema helper = Singleton<HelpersDatabase>.Instance.GetAnyMode(itemId);
+				if (helper == null || risingWave < helper.availableAtWave)
+				{
+					continue;
+				}
+				itemId = helper.id;
+			}
+			else if (ItemRestrictedByLevel(itemId))
+			{
+				continue;
+			}
+			if (contents == null)
+			{
+				contents = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+			}
+			float previousWeight;
+			if (contents.TryGetValue(itemId, out previousWeight) && !activeEntry)
+			{
+				continue;
+			}
+			float weight = float.Parse(row.value);
+			contents[itemId] = weight;
+			totalWeight += weight - previousWeight;
+		}
+		return contents;
 	}
 
 	public void Update()

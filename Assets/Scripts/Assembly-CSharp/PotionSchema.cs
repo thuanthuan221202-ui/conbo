@@ -145,7 +145,7 @@ public class PotionSchema
 
 	public static string GetInventoryID(string id, bool useZombieTheme)
 	{
-		if (useZombieTheme && SupportsZombieInventory(id))
+		if (useZombieTheme && id != "revivePotion" && SupportsZombieInventory(id))
 		{
 			return id + "_ZM";
 		}

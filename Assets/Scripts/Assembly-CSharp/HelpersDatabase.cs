@@ -20,6 +20,14 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 	public const string HeroicMountHelperId = "Mount_Balanced";
 
+	internal static bool IsRisingPresentReward(string helperId)
+	{
+		return string.Equals(helperId, "jurogumo", StringComparison.OrdinalIgnoreCase)
+			|| string.Equals(helperId, "komusou", StringComparison.OrdinalIgnoreCase)
+			|| string.Equals(helperId, "shogun", StringComparison.OrdinalIgnoreCase)
+			|| string.Equals(helperId, "ShutenDoji_Kin", StringComparison.OrdinalIgnoreCase);
+	}
+
 	public const string HeroBalancedId = "HeroBalanced";
 
 	private DataBundleTableHandle<HelperSchema> mData;
@@ -159,16 +167,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 		{
 			return false;
 		}
-		return IsHelperAllowedForHero(helperID, heroID);
-	}
-
-	public bool IsHelperAllowedForHero(string helperID, string heroID)
-	{
-		if (!string.Equals(helperID, "Mount_Balanced", StringComparison.OrdinalIgnoreCase))
-		{
-			return true;
-		}
-		return string.Equals(heroID, "HeroBalanced", StringComparison.OrdinalIgnoreCase);
+		return true;
 	}
 
 	public HelperSchema GetMultiplayerHelper(string helperID)

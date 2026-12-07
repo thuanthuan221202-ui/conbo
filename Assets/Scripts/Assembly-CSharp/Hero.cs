@@ -1380,7 +1380,7 @@ public class Hero : Character
 			heroModel.transform.localPosition = Vector3.zero;
 			base.controller.animPlayer.RegisterNewChildAnimationPlayer(horseModel.GetComponent<Animation>());
 			base.controller.animNamePrefix = "horse";
-			base.controller.allowUnprefixedAnimations = base.ownerId == 1 && CustomWaveConfig.HasEnemyMount;
+			base.controller.allowUnprefixedAnimations = true;
 		}
 		else
 		{
@@ -1406,6 +1406,7 @@ public class Hero : Character
 	private void DoPostMount(Character newMount)
 	{
 		SetAttachedToCharacter(newMount, "warriorhorse:horse_midsection_jnt");
+		base.controller.SetBaseAnim("idle");
 		mPerformingSpecialAttack = false;
 		base.controller.animPlayer.actionAnimFadeOutSpeed = base.controller.animPlayer.defaultBlendSpeed;
 		ResetInvulnToDefault();
@@ -1422,16 +1423,14 @@ public class Hero : Character
 		rangedDamageModifier = 1f + newMount.bowDamage * 0.01f;
 		base.controller.speed = base.stats.speed * (1f + (float)newMount.knockbackPower * 0.01f);
 		WeakGlobalInstance<CharactersManager>.Instance.SetMountActive(false, base.ownerId);
-		if (base.ownerId == 0 || !CustomWaveConfig.HasEnemyMount || base.controller.HasAnim("mount"))
+		if (base.controller.HasAnim("mount"))
 		{
 			base.controller.animPlayer.actionAnimFadeOutSpeed = 0f;
 			base.controller.PerformSpecialActionNoAttack("mount", () => DoPostMount(newMount));
-			base.controller.SetBaseAnim("horseidle");
 		}
 		else
 		{
 			DoPostMount(newMount);
-			base.controller.SetBaseAnim("idle");
 		}
 		newMount.buffIcon.Clear();
 	}

@@ -91,6 +91,8 @@ public class StoreData
 
 		public Texture2D icon { get; set; }
 
+		public Texture2D alternateIcon { get; set; }
+
 		public Texture2D secondIcon { get; set; }
 
 		public bool keepUnlockedSortPosition { get; set; }
@@ -216,6 +218,7 @@ public class StoreData
 				{
 				}
 				icon = null;
+				alternateIcon = null;
 				alreadyDisposed = true;
 			}
 		}

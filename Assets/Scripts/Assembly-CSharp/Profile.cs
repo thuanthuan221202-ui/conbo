@@ -2337,7 +2337,7 @@ public class Profile : Singleton<Profile>
 			return progressionSubSection;
 		}
 		HelperSchema anyMode = Singleton<HelpersDatabase>.Instance.GetAnyMode(helperId);
-		if (ShouldUseZombieModeStoreProgressionForHelper(anyMode))
+		if (HelpersDatabase.IsRisingPresentReward(helperId) || ShouldUseZombieModeStoreProgressionForHelper(anyMode))
 		{
 			return GetZombieModeStoreSubSection();
 		}
@@ -4536,6 +4536,11 @@ public class Profile : Singleton<Profile>
 		{
 			return souls;
 		}
+		if (potionID == "revivePotion" || potionID == "revivePotion_ZM")
+		{
+			return mSavedData.GetDictionaryValue<int>("numPotions", "revivePotion")
+				+ mSavedData.GetDictionaryValue<int>("numPotions", "revivePotion_ZM");
+		}
 		return mSavedData.GetDictionaryValue<int>("numPotions", potionID);
 	}
 
@@ -4546,11 +4551,18 @@ public class Profile : Singleton<Profile>
 			souls = val;
 			return;
 		}
-		mSavedData.SetDictionaryValue("numPotions", potionID, val);
-		if (SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Exists && (potionID.Equals("revivePotion") || potionID.Equals("revivePotion_ZM")))
+		if (potionID == "revivePotion" || potionID == "revivePotion_ZM")
 		{
-			SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save(potionID, val);
+			mSavedData.SetDictionaryValue("numPotions", "revivePotion", val);
+			mSavedData.SetDictionaryValue("numPotions", "revivePotion_ZM", 0);
+			if (SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Exists)
+			{
+				SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("revivePotion", val);
+				SingletonSpawningMonoBehaviour<GluiPersistentDataCache>.Instance.Save("revivePotion_ZM", val);
+			}
+			return;
 		}
+		mSavedData.SetDictionaryValue("numPotions", potionID, val);
 	}
 
 	public bool IsChapterAvailable(string chapterID)
@@ -5207,8 +5219,7 @@ public class Profile : Singleton<Profile>
 		{
 			return helpers;
 		}
-		string activeHeroID = ((!Singleton<Profile>.Exists) ? string.Empty : Singleton<Profile>.Instance.heroID);
-		helpers.RemoveAll((string helperID) => !Singleton<HelpersDatabase>.Instance.IsHelperAvailableForCurrentMode(helperID) || !Singleton<HelpersDatabase>.Instance.IsHelperAllowedForHero(helperID, activeHeroID));
+		helpers.RemoveAll((string helperID) => !Singleton<HelpersDatabase>.Instance.IsHelperAvailableForCurrentMode(helperID));
 		return helpers;
 	}
 

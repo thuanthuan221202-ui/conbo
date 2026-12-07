@@ -826,9 +826,18 @@ public class StoreAvailability
 		{
 			switch (item)
 			{
+			case "revivePotion":
+			{
+				bool zombieTheme = ModeAvailabilityRules.IsZombiePotionThemeContext();
+				StoreData.Item revive = GetPotion(item, zombieTheme, true);
+				PotionSchema potion = Singleton<PotionsDatabase>.Instance[item];
+				SharedResourceLoader.SharedResource alternate = ResourceCache.GetCachedResource(potion.GetIconPath(!zombieTheme), 1);
+				revive.alternateIcon = alternate != null ? alternate.Resource as Texture2D : null;
+				items.Add(revive);
+				break;
+			}
 			case "healthPotion":
 			case "leadershipPotion":
-			case "revivePotion":
 				items.Add(GetPotion(item, false, false));
 				items.Add(GetPotion(item, true, false));
 				break;

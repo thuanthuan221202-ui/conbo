@@ -30,6 +30,20 @@ public class DataAdaptor_StoreItem : DataAdaptorBase
 
 	private GameObject mMysteryBoxEffect;
 
+	private float nextIconChange;
+	private bool showingAlternateIcon;
+
+	private void Update()
+	{
+		if (item == null || item.alternateIcon == null || Time.unscaledTime < nextIconChange)
+		{
+			return;
+		}
+		showingAlternateIcon = !showingAlternateIcon;
+		SetGluiSpriteInChild(sprite_icon, showingAlternateIcon ? item.alternateIcon : item.icon);
+		nextIconChange = Time.unscaledTime + 3f;
+	}
+
 	public override void SetData(object data)
 	{
 		if (!(data is StoreData.Item))
@@ -66,6 +80,8 @@ public class DataAdaptor_StoreItem : DataAdaptorBase
 			priceHandler.cost = default(Cost);
 		}
 		text_Name.transform.localPosition = new Vector3(originalTextYOffset.x, originalTextYOffset.y - priceHandler.height, originalTextYOffset.z);
+		showingAlternateIcon = false;
+		nextIconChange = Time.unscaledTime + 3f;
 		SetGluiSpriteInChild(sprite_icon, item.icon);
 		if (sprite_goldStar != null)
 		{
