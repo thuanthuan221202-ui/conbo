@@ -2052,7 +2052,7 @@ ParticleSystemRenderer:
   m_LightProbeUsage: 0
   m_ReflectionProbeUsage: 0
   m_Materials:
-  - {fileID: 2100000, guid: 4246c9651ccc01f4ca7ce864e01927f3, type: 2}
+  - {fileID: 2100000, guid: 5b384cf0c11d2454493136c818746cab, type: 2}
   - {fileID: 0}
   m_StaticBatchInfo:
     firstSubMesh: 0

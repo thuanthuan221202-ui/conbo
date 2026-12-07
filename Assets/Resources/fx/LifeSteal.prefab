@@ -246,7 +246,7 @@ ParticleRenderer:
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_Materials:
-  - {fileID: 2100000, guid: 3ce5d35dfb17bec4c9415a6954658663, type: 2}
+  - {fileID: 2100000, guid: 8baad4fa750ad3e40b2e86bc9a37a7e4, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -490,7 +490,7 @@ ParticleRenderer:
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_Materials:
-  - {fileID: 2100000, guid: d1d31cc857c23f843b0b6788e2fe3d11, type: 2}
+  - {fileID: 2100000, guid: 2f5d63a07e879734495f5a473374401b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

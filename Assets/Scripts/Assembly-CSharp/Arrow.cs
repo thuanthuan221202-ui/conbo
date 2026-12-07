@@ -637,8 +637,11 @@ public class Arrow : Projectile
 	private void ApplyMagicExplosion(Character target, bool bigVersion)
 	{
 		Vector3 jointPosition = target.controller.autoPaperdoll.GetJointPosition("impact_target");
-		GameObject gameObject = null;
-		gameObject = ((!bigVersion) ? target.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/SorceressExplosiveCloud.prefab", 1).Resource as GameObject, "impact_target", false) : target.controller.SpawnEffectAtJoint(ResourceCache.GetCachedResource("Assets/Game/Resources/FX/SorceressExplosiveCloudBig.prefab", 1).Resource as GameObject, "impact_target", false));
+		string effectPath = bigVersion ? "Assets/Game/Resources/FX/SorceressExplosiveCloudBig.prefab" : "Assets/Game/Resources/FX/SorceressExplosiveCloud.prefab";
+		SharedResourceLoader.SharedResource effect = ResourceCache.GetCachedResource(effectPath, 1);
+		GameObject gameObject = effect != null
+			? target.controller.SpawnEffectAtJoint(effect.Resource as GameObject, "impact_target", false)
+			: null;
 		if (gameObject != null)
 		{
 			Vector3 position = gameObject.transform.position;

@@ -1133,7 +1133,7 @@ SkinnedMeshRenderer:
   m_LightProbeUsage: 0
   m_ReflectionProbeUsage: 1
   m_Materials:
-  - {fileID: 2100000, guid: d812ecc95bccd984a890f4111b83ce63, type: 2}
+  - {fileID: 2100000, guid: 1d0397340d64069408110c0e2edc94c0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1156,7 +1156,7 @@ SkinnedMeshRenderer:
   m_Quality: 0
   m_UpdateWhenOffscreen: 0
   m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: 4300000, guid: 182b755f3b15b03429a4fcbb85e4968a, type: 2}
+  m_Mesh: {fileID: 4300000, guid: aa00a02e0de5f744ab7ad0ede8f78981, type: 2}
   m_Bones:
   - {fileID: 4743393880019028}
   - {fileID: 4572839542275309}
@@ -1496,7 +1496,7 @@ SkinnedMeshRenderer:
   m_Quality: 0
   m_UpdateWhenOffscreen: 0
   m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: 4300000, guid: 27c87e46b99463742ba61f58bfbf0444, type: 2}
+  m_Mesh: {fileID: 4300000, guid: f642d7cbd7c36c44c8ebfd967b7718ed, type: 2}
   m_Bones:
   - {fileID: 4534704304255049}
   - {fileID: 4703931505913403}

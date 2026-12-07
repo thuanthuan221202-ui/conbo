@@ -384,7 +384,7 @@ ParticleRenderer:
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
   m_Materials:
-  - {fileID: 2100000, guid: 36a66030893971a42a186e9f09304909, type: 2}
+  - {fileID: 2100000, guid: f2d0bb38b0f0df64eb3daac4f9f6154d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
