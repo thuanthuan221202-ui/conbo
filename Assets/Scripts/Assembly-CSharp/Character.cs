@@ -1523,7 +1523,6 @@ public class Character : Weakable
 		if (health > 0f)
 		{
 			UpdateBuffsAndAfflictions();
-			UpdateEnemyRiflesmith();
 			UpdateAutoRecovery();
 			if (customMount != null && isHealing)
 			{
@@ -1727,57 +1726,171 @@ public class Character : Weakable
 		mBuffReceievedInfos.Clear();
 	}
 
-	private float nextEnemyRifleUpgrade;
+	private float nextRifleUpgrade;
+	private float originalIceArrowDuration;
 
-	private void UpdateEnemyRiflesmith()
+	internal RifleUpgrade? AppliedRifleUpgrade { get; private set; }
+
+	internal bool HasRifleUpgrade
 	{
-		if (ownerId != 1 || !ModeAvailabilityRules.IsZombieSinglePlayerContext() ||
-			(uniqueID != "Rifleman" && uniqueID != "Rifleman_2" && uniqueID != "taiko_drummer_2") ||
-			controller == null || !isActive || Time.time < nextEnemyRifleUpgrade)
+		get { return AppliedRifleUpgrade.HasValue; }
+	}
+
+	internal struct RifleUpgrade
+	{
+		public readonly float healthMultiplier;
+		public readonly float damageMultiplier;
+		public readonly float attackIntervalMultiplier;
+		public readonly float speedMultiplier;
+		public readonly float range;
+		public readonly int knockbackResistance;
+
+		public RifleUpgrade(float healthMultiplier, float damageMultiplier, float attackIntervalMultiplier, float speedMultiplier, float range, int knockbackResistance)
+		{
+			this.healthMultiplier = Mathf.Max(1f, healthMultiplier);
+			this.damageMultiplier = Mathf.Max(1f, damageMultiplier);
+			this.attackIntervalMultiplier = Mathf.Min(1f, attackIntervalMultiplier);
+			this.speedMultiplier = Mathf.Max(1f, speedMultiplier);
+			this.range = range;
+			this.knockbackResistance = knockbackResistance;
+		}
+	}
+
+	internal float IceArrowDuration
+	{
+		get { return HasRifleUpgrade ? originalIceArrowDuration : bowAttackFrequency; }
+	}
+
+	private bool IsRiflesmith()
+	{
+		if (uniqueID == "Rifleman" || uniqueID == "Rifleman_2" || uniqueID == "taiko_drummer_2")
+		{
+			return true;
+		}
+		if (charData == null || DataBundleRecordKey.IsNullOrEmpty(charData.record))
+		{
+			return false;
+		}
+		string model = charData.record.Key;
+		return model == "Riflesmith" || model == "Riflesmith_Zombie" || model == "Corrupt_Riflesmith";
+	}
+
+	private void UpgradeNearbyArchers()
+	{
+		if (Time.time < nextRifleUpgrade || !isActive)
 		{
 			return;
 		}
-		WaveManager wave = WeakGlobalInstance<WaveManager>.Instance;
-		if (wave == null)
+		nextRifleUpgrade = Time.time + Mathf.Max(0.25f, bowAttackFrequency);
+		RifleUpgrade? upgrade = GetRifleUpgrade();
+		if (!upgrade.HasValue)
 		{
 			return;
 		}
-		nextEnemyRifleUpgrade = Time.time + Mathf.Max(0.25f, bowAttackFrequency);
-		CharactersManager characters = WeakGlobalInstance<CharactersManager>.Instance;
-		foreach (Character ally in characters.GetCharactersInRange(buffEffectGameRange, ownerId))
+		foreach (Character ally in WeakGlobalInstance<CharactersManager>.Instance.GetAlliesInRange(buffEffectGameRange, ownerId))
 		{
-			Enemy archer = ally as Enemy;
-			if (archer == null || archer.health <= 0f || !archer.isActive)
+			if (ally != this && ally.TryEquipRifle(upgrade.Value) && ownerId == 0)
 			{
-				continue;
-			}
-			string rifleman = GetEnemyRifleUpgrade(archer.uniqueID);
-			if (rifleman != null)
-			{
-				characters.postUpdateFunc += () => wave.ReplaceEnemyArcherWithRifleman(archer, rifleman);
+				Singleton<Achievements>.Instance.IncrementAchievement("RiflesmithSwap", 1);
 			}
 		}
 	}
 
-	private static string GetEnemyRifleUpgrade(string archer)
+	private RifleUpgrade? GetRifleUpgrade()
 	{
-		switch (archer)
+		if (charData == null || DataBundleRecordKey.IsNullOrEmpty(charData.record))
 		{
-		case "SamuraiArcher":
-			return "SamuraiRifleman";
-		case "SamuraiArcher_2":
-			return "SamuraiRifleman_2";
-		case "SamuraiArcher_3":
-			return "SamuraiRifleman_3";
-		case "l_zombie_bow":
-		case "h_zombie_bow":
-		case "h_zombie_bow_2":
-		case "h_zombie_bow_3":
-		case "evil_zombie_bow":
-			return "evil_zombie_gun";
-		default:
 			return null;
 		}
+		string model = charData.record.Key;
+		bool enemyCopyOfHelper = !string.IsNullOrEmpty(charData.enemyAllyId);
+		HelpersDatabase helpers = Singleton<HelpersDatabase>.Instance;
+		HelperSchema smith = enemyCopyOfHelper ? helpers.GetAnyMode(charData.enemyAllyId)
+			: (this is Helper ? helpers.GetAnyMode(charData.id) : null);
+		if (smith != null && smith.Levels != null && smith.Levels.Length > 0)
+		{
+			HelperLevelSchema smithLevel = smith.GetLevel(charData.helperLevel);
+			string archerId = DataBundleRecordKey.IsNullOrEmpty(smithLevel.upgradeAlliesFrom)
+				? "SamuraiArcher_Corrupt" : smithLevel.upgradeAlliesFrom.Key;
+			string riflemanId = DataBundleRecordKey.IsNullOrEmpty(smithLevel.upgradeAlliesTo)
+				? "SamuraiRifleman_Corrupt" : smithLevel.upgradeAlliesTo.Key;
+			HelperSchema archer = helpers.GetAnyMode(archerId);
+			HelperSchema rifleman = helpers.GetAnyMode(riflemanId);
+			if (archer != null && archer.Levels != null && archer.Levels.Length > 0 &&
+				rifleman != null && rifleman.Levels != null && rifleman.Levels.Length > 0)
+			{
+				HelperLevelSchema from = archer.GetLevel(1);
+				HelperLevelSchema to = rifleman.GetLevel(charData.helperLevel);
+				float fromInterval = from.attackFrequency > 0f ? from.attackFrequency : archer.attackFrequency;
+				float toInterval = to.attackFrequency > 0f ? to.attackFrequency : rifleman.attackFrequency;
+				return new RifleUpgrade(
+					RifleStatRatio(to.health, from.health),
+					RifleStatRatio(to.bowDamage, from.bowDamage),
+					RifleStatRatio(toInterval, fromInterval),
+					RifleStatRatio(to.speedMin + to.speedMax, from.speedMin + from.speedMax),
+					to.bowRange, to.knockbackResistance);
+			}
+		}
+
+		EnemiesDatabase enemies = Singleton<EnemiesDatabase>.Instance;
+		bool zombieSmith = model == "Riflesmith_Zombie";
+		EnemySchema enemyArcher = enemies[zombieSmith ? "evil_zombie_bow" : "SamuraiArcher"];
+		string enemyRiflemanId = zombieSmith ? "evil_zombie_gun" : (uniqueID == "Rifleman_2" ? "SamuraiRifleman_2" : "SamuraiRifleman");
+		EnemySchema enemyRifleman = enemies[enemyRiflemanId];
+		if (enemyArcher == null || enemyRifleman == null)
+		{
+			return null;
+		}
+		return new RifleUpgrade(
+			RifleStatRatio(enemyRifleman.health, enemyArcher.health),
+			RifleStatRatio(enemyRifleman.bowDamage, enemyArcher.bowDamage),
+			RifleStatRatio(enemyRifleman.attackFrequency, enemyArcher.attackFrequency),
+			RifleStatRatio(enemyRifleman.speedMin + enemyRifleman.speedMax, enemyArcher.speedMin + enemyArcher.speedMax),
+			enemyRifleman.bowRange, enemyRifleman.knockbackResistance);
+	}
+
+	private static float RifleStatRatio(float upgraded, float original)
+	{
+		return upgraded > 0f && original > 0f ? upgraded / original : 1f;
+	}
+
+	internal bool TryEquipRifle(RifleUpgrade upgrade)
+	{
+		string projectile = bowProjectile;
+		if (HasRifleUpgrade || !isActive || health <= 0f || bowAttackRange <= 0f ||
+			string.IsNullOrEmpty(projectile) ||
+			(!projectile.EndsWith("Arrow", StringComparison.Ordinal) && projectile != "BoneArrowUpgraded" && projectile != "ZombieHeroBoneArrowUpgraded") ||
+			controller.autoPaperdoll == null || controller.autoPaperdoll.GetJointData("ranged_weapon") == null)
+		{
+			return false;
+		}
+
+		SharedResourceLoader.SharedResource weapon = ResourceCache.GetCachedResource("Assets/Resources/props/weapons/swordsmithrifle.prefab", 1);
+		GameObject riflePrefab = weapon != null ? weapon.Resource as GameObject : null;
+		if (riflePrefab == null)
+		{
+			return false;
+		}
+		rangedWeaponPrefab = riflePrefab;
+		if (rangedWeaponPrefab == null)
+		{
+			return false;
+		}
+
+		AppliedRifleUpgrade = upgrade;
+		controller.ClearAimingProjectile();
+		originalIceArrowDuration = bowAttackFrequency;
+		float healthFraction = health / maxHealth;
+		maxHealth *= upgrade.healthMultiplier;
+		health = maxHealth * healthFraction;
+		mStats.bowAttackDamage *= upgrade.damageMultiplier;
+		bowAttackFrequency *= upgrade.attackIntervalMultiplier;
+		bowAttackRange = Mathf.Max(bowAttackRange, upgrade.range);
+		knockbackResistance = Mathf.Max(knockbackResistance, upgrade.knockbackResistance);
+		mStats.speed *= upgrade.speedMultiplier;
+		controller.speed *= upgrade.speedMultiplier;
+		customUnmountedSpeed *= upgrade.speedMultiplier;
+		return true;
 	}
 
 	private void UpdateBuffsAndAfflictions()
@@ -1915,6 +2028,11 @@ public class Character : Weakable
 		{
 			buffIcon.Hide("Assets/Game/Resources/FX/BuffNightOfDeadIcon.prefab");
 		}
+		if (IsRiflesmith())
+		{
+			UpgradeNearbyArchers();
+			return;
+		}
 		if (string.IsNullOrEmpty(upgradeAlliesFrom) || !(mRangedAttackDelay <= 0f) || string.IsNullOrEmpty(upgradeAlliesTo))
 		{
 			return;
@@ -1930,10 +2048,6 @@ public class Character : Weakable
 				{
 					Singleton<Achievements>.Instance.IncrementAchievement("SwordsmithSwap", 1);
 					WeakGlobalMonoBehavior<InGameImpl>.Instance.CanDoRevolutionAchievement = true;
-				}
-				else if (uniqueID == "Rifleman")
-				{
-					Singleton<Achievements>.Instance.IncrementAchievement("RiflesmithSwap", 1);
 				}
 				else if (uniqueID == "Horse_Master")
 				{
@@ -2840,7 +2954,10 @@ public class Character : Weakable
 		{
 			mRangedAttackDelivered = true;
 			controller.SetArrowVisible(false);
-			WeakGlobalInstance<ProjectileManager>.Instance.SpawnProjectile(bowProjectile, bowDamage, this, singleAttackTarget, controller.autoPaperdoll.GetJointPosition("projectile_spawn"));
+			Vector3 shotPosition = HasRifleUpgrade && rangedWeaponPrefab != null
+				? rangedWeaponPrefab.transform.position
+				: controller.autoPaperdoll.GetJointPosition("projectile_spawn");
+			WeakGlobalInstance<ProjectileManager>.Instance.SpawnProjectile(bowProjectile, bowDamage, this, singleAttackTarget, shotPosition, HasRifleUpgrade);
 		}
 		else
 		{
@@ -2970,7 +3087,7 @@ public class Character : Weakable
 					}
 				}
 			}
-			if (WeakGlobalInstance<ProjectileManager>.Instance.ProjectileShownWhileAiming(bowProjectile))
+			if (!HasRifleUpgrade && WeakGlobalInstance<ProjectileManager>.Instance.ProjectileShownWhileAiming(bowProjectile))
 			{
 				controller.SetArrowVisible(inRangeAttack, bowProjectile);
 			}
@@ -3002,7 +3119,7 @@ public class Character : Weakable
 			controller.FaceTowards(jointPosition);
 			if (controller.autoPaperdoll.HasJoint("aim_angle"))
 			{
-				controller.AimTowards(bowProjectile, jointPosition);
+				controller.AimTowards(HasRifleUpgrade ? ProjectileManager.RifleProjectileVisual : bowProjectile, jointPosition);
 			}
 		}
 		else if (hasRangedAttack && controller.currentAnimation != "rangedattack")
@@ -3023,5 +3140,6 @@ public class Character : Weakable
 	public void AssignCharData(CharacterData newData)
 	{
 		charData = newData;
+		AppliedRifleUpgrade = null;
 	}
 }

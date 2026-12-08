@@ -1501,24 +1501,6 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 		}
 	}
 
-	public void ReplaceEnemyArcherWithRifleman(Enemy archer, string riflemanId)
-	{
-		EnemiesDatabase enemies = Singleton<EnemiesDatabase>.Instance;
-		if (archer.controller == null || archer.health <= 0f || !archer.isActive || !enemies.Contains(riflemanId))
-		{
-			return;
-		}
-		enemies.LoadInGameData(riflemanId);
-		Enemy rifleman = ConstructEnemyWithEffect(riflemanId, 0f, archer.position, true, null);
-		rifleman.position = archer.position;
-		rifleman.health = rifleman.maxHealth * (archer.health / archer.maxHealth);
-		rifleman.dynamicSpawn = archer.dynamicSpawn;
-		rifleman.isCustomReinforcement = archer.isCustomReinforcement;
-		CharactersManager characters = WeakGlobalInstance<CharactersManager>.Instance;
-		characters.AddCharacter(rifleman);
-		characters.DestroyCharacter(archer);
-	}
-
 	public void ReplaceEnemyWithHelper(Enemy e, int ownerId)
 	{
 		if (e == null || e.health <= 0f || !ModeAvailabilityRules.IsZombieSinglePlayerContext() || !WeakGlobalMonoBehavior<InGameImpl>.Exists)

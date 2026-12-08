@@ -154,12 +154,11 @@ public class EquipPageAllies : EquipPage, UIHandlerComponent
 	private bool CheckIfAvailable(int index)
 	{
 		HelperSchema helperSchema = (HelperSchema)mDataSet[index];
-		string text = ((!(helperSchema.requiredHero == null)) ? helperSchema.requiredHero.Key.ToString() : string.Empty);
 		if (Singleton<Profile>.Instance.readyToStartBonusWave)
 		{
 			return true;
 		}
-		return !helperSchema.Locked && (ModeAvailabilityRules.IsMultiplayerContext() || string.IsNullOrEmpty(text) || string.Equals(text, Singleton<Profile>.Instance.heroID, StringComparison.OrdinalIgnoreCase));
+		return !helperSchema.Locked && (ModeAvailabilityRules.IsMultiplayerContext() || helperSchema.MeetsHeroRequirement(Singleton<Profile>.Instance.heroID));
 	}
 
 	private bool TryToggleSelectedHelperForm(int index)

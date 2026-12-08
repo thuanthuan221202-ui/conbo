@@ -1721,6 +1721,12 @@ public class CharacterModelController : TaggedAnimPlayerController
 		SetArrowVisible(false);
 	}
 
+	internal void ClearAimingProjectile()
+	{
+		SetArrowVisible(false);
+		ProjectileType = string.Empty;
+	}
+
 	public void SetArrowVisible(bool v, string type)
 	{
 		if (WeakGlobalInstance<ProjectileManager>.Instance.ProjectileShownWhileAiming(type))

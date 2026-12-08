@@ -73,12 +73,11 @@ public class EquipListController : GluiSimpleCollectionController
 			{
 				continue;
 			}
-			string text = ((!(helperSchema2.requiredHero == null)) ? helperSchema2.requiredHero.Key.ToString() : string.Empty);
 			string heroID = Singleton<Profile>.Instance.heroID;
 			bool flag = ModeAvailabilityRules.IsMultiplayerContext();
 			bool readyToStartBonusWave = Singleton<Profile>.Instance.readyToStartBonusWave;
 			bool flag2 = readyToStartBonusWave && string.Equals(helperSchema2.id, "Mount_Balanced", StringComparison.OrdinalIgnoreCase);
-			bool canEquipForHero = helperSchema2.id == HelpersDatabase.HeroicMountHelperId || string.IsNullOrEmpty(text) || string.Equals(text, heroID, StringComparison.OrdinalIgnoreCase);
+			bool canEquipForHero = helperSchema2.MeetsHeroRequirement(heroID);
 			if (!flag2 && !helperSchema2.hideInEquip && Singleton<HelpersDatabase>.Instance.IsHelperAvailableForCurrentMode(helperSchema2) && ((flag && Singleton<HelpersDatabase>.Instance.IsHelperAllowedForMultiplayerHero(helperSchema2.id, heroID)) || (!flag && (readyToStartBonusWave || canEquipForHero))))
 			{
 				list2.Add(helperSchema2);

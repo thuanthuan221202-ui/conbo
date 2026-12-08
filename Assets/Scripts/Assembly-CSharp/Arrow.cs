@@ -38,6 +38,8 @@ public class Arrow : Projectile
 
 	private float mDamage;
 
+	private readonly bool mFiredFromRifle;
+
 	private bool mUsingArcShot;
 
 	private float mOriginalDistance;
@@ -72,13 +74,16 @@ public class Arrow : Projectile
 		}
 	}
 
-	public Arrow(string type, Character shooter, Character target, float damage, Vector3 spawnPos)
+	public Arrow(string type, Character shooter, Character target, float damage, Vector3 spawnPos, bool firedFromRifle = false)
 	{
 		base.type = type;
 		base.shooter = shooter;
 		mTargetRef = new WeakPtr<Character>(target);
 		mDamage = damage;
-		ProjectileSchema projectileSchema = WeakGlobalInstance<ProjectileManager>.Instance[type];
+		ProjectileManager projectiles = WeakGlobalInstance<ProjectileManager>.Instance;
+		ProjectileSchema bullet = firedFromRifle ? projectiles[ProjectileManager.RifleProjectileVisual] : null;
+		mFiredFromRifle = bullet != null && bullet.prefab != null;
+		ProjectileSchema projectileSchema = mFiredFromRifle ? bullet : projectiles[type];
 		base.gameObject = sObjectPool.Acquire(projectileSchema.prefab);
 		Restore();
 		if (projectileSchema.material != null)
@@ -113,7 +118,7 @@ public class Arrow : Projectile
 		}
 		mOriginalDistance = Vector3.Distance(spawnPos, targetPosition) - 0.2f;
 		mOriginalHeight = Mathf.Abs(spawnPos.y - targetPosition.y);
-		mUsingArcShot = WeakGlobalInstance<ProjectileManager>.Instance.ProjectileArcs(type) && (Mathf.Abs(spawnPos.z - targetPosition.z) > 3f || Mathf.Abs(spawnPos.y - targetPosition.y) > 0.5f);
+		mUsingArcShot = !mFiredFromRifle && projectiles.ProjectileArcs(type) && (Mathf.Abs(spawnPos.z - targetPosition.z) > 3f || Mathf.Abs(spawnPos.y - targetPosition.y) > 0.5f);
 		mVelocityModifier = projectileSchema.velocityModifier;
 		MoveArrow();
 		base.transform.position = spawnPos;
@@ -246,7 +251,7 @@ public class Arrow : Projectile
 					DestroyArrow();
 					return;
 				}
-				EAttackType attackType = EAttackType.Arrow;
+				EAttackType attackType = mFiredFromRifle ? EAttackType.Bullet : EAttackType.Arrow;
 				if (type == "HealBolt")
 				{
 					if (shooter != null)
@@ -453,6 +458,11 @@ public class Arrow : Projectile
 					return;
 				}
 				mTargetRef.ptr.RecievedAttack(attackType, mDamage, shooter);
+				if (mFiredFromRifle)
+				{
+					DestroyBullet();
+					return;
+				}
 				mTargetRef.ptr.controller.autoPaperdoll.AttachObjectToJoint(base.gameObject, "impact_target", false);
 				ProjectileAttachmentMarker.Mark(base.gameObject);
 				DestroyArrowTimed(2.5f);
@@ -600,7 +610,7 @@ public class Arrow : Projectile
 
 	private void ApplyIceEffect(Character shooter, Character target)
 	{
-		target.ApplyIceEffect(shooter.bowAttackFrequency, shooter, true);
+		target.ApplyIceEffect(shooter.IceArrowDuration, shooter, true);
 	}
 
 	private void ApplyPoisonDOT(Character target, float damage, Character shooter, float dotRadius, bool destroyArrow)

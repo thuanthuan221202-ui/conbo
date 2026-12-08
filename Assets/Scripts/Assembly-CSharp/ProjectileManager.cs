@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class ProjectileManager : WeakGlobalInstance<ProjectileManager>
 {
+	internal const string RifleProjectileVisual = "Daimyo_Bullet";
+
 	private List<Projectile> mProjectiles = new List<Projectile>();
 
 	private Dictionary<string, DataBundleRecordHandle<ProjectileSchema>> data = new Dictionary<string, DataBundleRecordHandle<ProjectileSchema>>();
@@ -77,11 +79,11 @@ public class ProjectileManager : WeakGlobalInstance<ProjectileManager>
 		}
 	}
 
-	public void SpawnProjectile(string type, float damage, Character shooter, Character target, Vector3 spawnPos)
+	public void SpawnProjectile(string type, float damage, Character shooter, Character target, Vector3 spawnPos, bool firedFromRifle = false)
 	{
 		if (!(type == "None") && !(type == "SpawnFriend"))
 		{
-			mProjectiles.Add(new Arrow(type, shooter, target, damage, spawnPos));
+			mProjectiles.Add(new Arrow(type, shooter, target, damage, spawnPos, firedFromRifle));
 		}
 	}
 

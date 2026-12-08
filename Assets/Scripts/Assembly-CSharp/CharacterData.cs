@@ -142,6 +142,8 @@ public class CharacterData
 
 	public string enemyAllyId;
 
+	internal int helperLevel = 1;
+
 	public bool isMount;
 
 	public bool isMounted;
@@ -376,6 +378,7 @@ public class CharacterData
 
 	private void Load(HelperSchema data, int level)
 	{
+		helperLevel = Mathf.Max(1, level);
 		if (!string.IsNullOrEmpty(data.monsterEnemyId) && Singleton<EnemiesDatabase>.Exists && Singleton<EnemiesDatabase>.Instance[data.monsterEnemyId] != null)
 		{
 			Load(Singleton<EnemiesDatabase>.Instance[data.monsterEnemyId]);
@@ -532,6 +535,7 @@ public class CharacterData
 		else if (!string.IsNullOrEmpty(data.enemyAllyId))
 		{
 			enemyAllyId = data.enemyAllyId;
+			helperLevel = Mathf.Max(1, Singleton<Profile>.Instance.GetHelperLevel(enemyAllyId));
 			usesHeroModelFacing = true;
 		}
 		health = data.health;

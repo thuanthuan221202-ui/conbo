@@ -1836,6 +1836,10 @@ public class Hero : Character
 
 	private void RestoreRangedWeapon()
 	{
+		if (HasRifleUpgrade)
+		{
+			return;
+		}
 		DestroyRangedWeaponPrefab();
 		if (!IsBonusGhostHero())
 		{

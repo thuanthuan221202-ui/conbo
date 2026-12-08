@@ -568,9 +568,14 @@ public class Leadership : WeakGlobalInstance<Leadership>
 			{
 				Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.SetHelperLevel(helperID, Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.GetHelperLevel(h.uniqueID));
 			}
+			Character.RifleUpgrade? rifleUpgrade = h.AppliedRifleUpgrade;
 			HelperTypeData data = LoadHelperData(helperID);
 			h.ReinitializeModel(data.data);
 			InitializeHelper(ref data, h, true);
+			if (rifleUpgrade.HasValue)
+			{
+				h.TryEquipRifle(rifleUpgrade.Value);
+			}
 			if (mOwnerId == 0)
 			{
 				Singleton<Profile>.Instance.SetHelperLevel(helperID, val, false);

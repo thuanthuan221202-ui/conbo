@@ -151,6 +151,13 @@ public class HelperSchema
 		}
 	}
 
+	public bool MeetsHeroRequirement(string heroId)
+	{
+		return string.Equals(id, HelpersDatabase.HeroicMountHelperId, StringComparison.OrdinalIgnoreCase)
+			|| DataBundleRecordKey.IsNullOrEmpty(requiredHero)
+			|| string.Equals(requiredHero.Key, heroId, StringComparison.OrdinalIgnoreCase);
+	}
+
 	public bool Locked
 	{
 		get
