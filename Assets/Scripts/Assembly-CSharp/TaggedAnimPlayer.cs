@@ -84,7 +84,7 @@ public class TaggedAnimPlayer : MonoBehaviour
 	{
 		if (mTaggedAnimation[clip.name] == null)
 		{
-			mTaggedAnimation.AddClip(clip);
+			mTaggedAnimation.AddClip(clip, clip.name);
 		}
 	}
 

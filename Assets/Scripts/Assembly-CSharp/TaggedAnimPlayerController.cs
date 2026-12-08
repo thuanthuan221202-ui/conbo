@@ -151,7 +151,7 @@ public class TaggedAnimPlayerController : MonoBehaviour
 		{
 			return mCurrentAnimGroup;
 		}
-		private set
+		set
 		{
 			mCurrentAnimGroup = value;
 		}
