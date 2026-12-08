@@ -1874,6 +1874,7 @@ public class Character : Weakable
 		}
 
 		AppliedRifleUpgrade = upgrade;
+		rangedWeaponPrefab.SetActive(true);
 		controller.SetRiflePose(rangedWeaponPrefab);
 		controller.ClearAimingProjectile();
 		originalIceArrowDuration = bowAttackFrequency;
@@ -3073,8 +3074,8 @@ public class Character : Weakable
 	{
 		if (rangedWeaponPrefab != null)
 		{
-			bool flag = rangedWeaponPrefab.name.IndexOf("swordsmithrifle", StringComparison.OrdinalIgnoreCase) >= 0;
-			rangedWeaponPrefab.SetActive(flag || inRangeAttack);
+			bool keepRifleVisible = HasRifleUpgrade || rangedWeaponPrefab.name.IndexOf("swordsmithrifle", StringComparison.OrdinalIgnoreCase) >= 0;
+			rangedWeaponPrefab.SetActive(keepRifleVisible || inRangeAttack);
 		}
 		if (bowProjectile != null && WeakGlobalInstance<ProjectileManager>.Instance != null)
 		{

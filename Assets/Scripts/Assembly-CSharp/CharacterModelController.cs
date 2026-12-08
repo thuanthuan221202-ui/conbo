@@ -1203,14 +1203,16 @@ public class CharacterModelController : TaggedAnimPlayerController
 
 	private void UpdateEquipmentPoses()
 	{
-		if (saddlePose != null && animPlayer.baseAnimState != null && !HasAnim("horse" + currentAnimation))
+		if (saddlePose != null && animPlayer.baseAnimState != null &&
+			(currentAnimation == "backpedal" || !HasAnim("horse" + currentAnimation)))
 		{
 			bool turning = currentAnimation == "backpedalturn" && animPlayer.actionAnimState != null;
 			string movement = turning ? "backpedalturn" : base.baseAnim;
 			AnimationState timing = turning ? animPlayer.actionAnimState : animPlayer.baseAnimState;
-			string ride = IsBackpedalAnimName(movement) || movement == "walk" ? "horse" + movement : "horseidle";
+			// The stock horsebackpedal rig clip only animates horse joints.
+			string ride = turning || movement == "runback" || movement == "walk" ? "horse" + movement : "horseidle";
 			float phase = turning ? Mathf.Clamp01(timing.normalizedTime) : Mathf.Repeat(timing.normalizedTime, 1f);
-			saddlePose.Apply(ride, phase);
+			saddlePose.Apply(ride, phase, alignMountedTorso: IsBackpedalAnimName(currentAnimation));
 		}
 		if (riflePose == null || startedDieAnim || isInHurtState)
 		{
@@ -1221,7 +1223,11 @@ public class CharacterModelController : TaggedAnimPlayerController
 		{
 			riflePose.Apply("rangedattack", shot.normalizedTime);
 		}
-		else if (currentAnimation == "idle" || currentAnimation == "rangedattackidle" || currentAnimation == "walk" || IsBackpedalAnimName(currentAnimation))
+		else if (isMoving && animPlayer.baseAnimState != null)
+		{
+			riflePose.Apply("walk", Mathf.Repeat(animPlayer.baseAnimState.normalizedTime, 1f));
+		}
+		else if (currentAnimation == "idle" || currentAnimation == "rangedattackidle")
 		{
 			riflePose.Apply("idle", 0f);
 		}

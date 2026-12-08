@@ -92,13 +92,13 @@ internal sealed class CombatRigPose
 			source.joints.TryGetValue(joints[i], out sourceJoints[i]);
 			targetJoints.TryGetValue(joints[i], out riderJoints[i]);
 		}
+		source.joints.TryGetValue("spine_low", out sourceChest);
+		targetJoints.TryGetValue("spine_low", out riderChest);
 		if (weapon != null && riderJoints[2] != null && sourceJoints[2] != null &&
 			source.joints.TryGetValue("prop", out rifleGrip) && source.joints.TryGetValue("Skeleton_grp", out Transform muzzleAnchor))
 		{
 			rifle = weapon;
 			rifle.SetParent(riderJoints[2], false);
-			source.joints.TryGetValue("spine_low", out sourceChest);
-			targetJoints.TryGetValue("spine_low", out riderChest);
 			source.Sample("rangedattack", RifleFirePhase);
 			// Match the muzzle anchor used by the stock Rifleman's animation event.
 			muzzleOffset = rifleGrip.InverseTransformPoint(muzzleAnchor.TransformPoint(new Vector3(0f, 1f, 1f)));
@@ -127,13 +127,19 @@ internal sealed class CombatRigPose
 		return mountedSamurai != null ? new CombatRigPose(mountedSamurai, model, SaddleJoints, null) : null;
 	}
 
-	public void Apply(string clip, float phase)
+	public void Apply(string clip, float phase, bool alignMountedTorso = false)
 	{
 		if (source.root == null || !source.Sample(clip, phase))
 		{
 			return;
 		}
-		bool retargetArms = sourceChest != null && riderChest != null;
+		bool hasChest = sourceChest != null && riderChest != null;
+		if (alignMountedTorso && hasChest)
+		{
+			// The on-foot retreat already turns the spine. The saddle supplies that turn when mounted.
+			riderChest.localRotation = sourceChest.localRotation;
+		}
+		bool retargetArms = rifle != null && hasChest;
 		Quaternion chestAlignment = retargetArms ? riderChest.rotation * Quaternion.Inverse(sourceChest.rotation) : Quaternion.identity;
 		for (int i = 0; i < sourceJoints.Length; i++)
 		{
