@@ -1378,9 +1378,7 @@ public class Hero : Character
 				}
 			}
 			heroModel.transform.localPosition = Vector3.zero;
-			base.controller.animPlayer.RegisterNewChildAnimationPlayer(horseModel.GetComponent<Animation>());
-			base.controller.animNamePrefix = "horse";
-			base.controller.allowUnprefixedAnimations = true;
+			base.controller.SetMountedAnimation(horseModel.GetComponent<Animation>());
 		}
 		else
 		{
@@ -1390,15 +1388,13 @@ public class Hero : Character
 			heroModel.transform.localRotation = Quaternion.identity;
 			heroModel.transform.localScale = Vector3.one;
 			heroObject.transform.position = vector;
-			base.controller.animPlayer.UnregisterChildAnimationPlayer(horseModel.GetComponent<Animation>());
+			base.controller.SetMountedAnimation(null);
 			horseModel.transform.parent = mountObject.transform;
 			horseModel.transform.localPosition = Vector3.zero;
 			mountObject.transform.position = vector;
 			mountObject.transform.parent = null;
 			mountObject.SetActive(true);
 			mountObject = null;
-			base.controller.animNamePrefix = string.Empty;
-			base.controller.allowUnprefixedAnimations = false;
 		}
 		ResetController();
 	}
@@ -2035,7 +2031,7 @@ public class Hero : Character
 			{
 				base.controller.StartWalkLeft();
 			}
-			if (base.controller.animPlayer.baseAnim == "runback")
+			if (base.controller.IsRunningBack)
 			{
 				SetRangeAttackMode(false);
 			}
@@ -2054,7 +2050,7 @@ public class Hero : Character
 			{
 				base.controller.StartWalkRight();
 			}
-			if (base.controller.animPlayer.baseAnim == "runback")
+			if (base.controller.IsRunningBack)
 			{
 				SetRangeAttackMode(false);
 			}

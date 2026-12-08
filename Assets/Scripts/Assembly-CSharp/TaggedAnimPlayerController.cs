@@ -169,6 +169,11 @@ public class TaggedAnimPlayerController : MonoBehaviour
 
 	public bool allowUnprefixedAnimations { get; set; }
 
+	protected bool HasResolvedAnimation(string name)
+	{
+		return HasAnim(ResolveAnimationName(name));
+	}
+
 	private string ResolveAnimationName(string name)
 	{
 		string prefixed = animNamePrefix + name;

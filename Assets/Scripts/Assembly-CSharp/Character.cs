@@ -1376,9 +1376,7 @@ public class Character : Weakable
 		customRiderModel.localPosition = Vector3.zero;
 		customRiderModel.localRotation = Quaternion.identity;
 		customRiderModel.localScale = Vector3.one;
-		controller.animPlayer.RegisterNewChildAnimationPlayer(horseAnimation);
-		controller.animNamePrefix = "horse";
-		controller.allowUnprefixedAnimations = true;
+		controller.SetMountedAnimation(horseAnimation);
 		controller.speed *= 1f + horse.knockbackPower * 0.01f;
 		mountedHealth = mountedHealthMax = horse.health;
 		controller.Idle();
@@ -1395,9 +1393,7 @@ public class Character : Weakable
 		customRiderModel.localPosition = customRiderLocalPosition;
 		customRiderModel.localRotation = customRiderLocalRotation;
 		customRiderModel.localScale = customRiderLocalScale;
-		controller.animPlayer.UnregisterChildAnimationPlayer(customMount.controller.animPlayer.jointAnimation);
-		controller.animNamePrefix = string.Empty;
-		controller.allowUnprefixedAnimations = false;
+		controller.SetMountedAnimation(null);
 		controller.speed = customUnmountedSpeed;
 		customMount.Destroy();
 		customMount = null;
@@ -1878,6 +1874,7 @@ public class Character : Weakable
 		}
 
 		AppliedRifleUpgrade = upgrade;
+		controller.SetRiflePose(rangedWeaponPrefab);
 		controller.ClearAimingProjectile();
 		originalIceArrowDuration = bowAttackFrequency;
 		float healthFraction = health / maxHealth;
@@ -2511,6 +2508,10 @@ public class Character : Weakable
 	{
 		if (mPaperDollRangedWeapon != null)
 		{
+			if (controller != null)
+			{
+				controller.SetRiflePose(null);
+			}
 			GameObjectPool.DefaultObjectPool.Release(mPaperDollRangedWeapon);
 			mPaperDollRangedWeapon = null;
 		}
@@ -2955,7 +2956,7 @@ public class Character : Weakable
 			mRangedAttackDelivered = true;
 			controller.SetArrowVisible(false);
 			Vector3 shotPosition = HasRifleUpgrade && rangedWeaponPrefab != null
-				? rangedWeaponPrefab.transform.position
+				? controller.FireRifle(rangedWeaponPrefab.transform.position)
 				: controller.autoPaperdoll.GetJointPosition("projectile_spawn");
 			WeakGlobalInstance<ProjectileManager>.Instance.SpawnProjectile(bowProjectile, bowDamage, this, singleAttackTarget, shotPosition, HasRifleUpgrade);
 		}

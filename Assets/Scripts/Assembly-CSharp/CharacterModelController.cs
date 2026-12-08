@@ -871,6 +871,8 @@ public class CharacterModelController : TaggedAnimPlayerController
 		mStunAnimName = "stun";
 		mKnockbackTime = 0f;
 		mProjectileInstance = null;
+		riflePose = null;
+		saddlePose = null;
 		ProjectileType = string.Empty;
 		mOnAttackDelivery = null;
 		mPostDeathAction = EPostDeathAction.vanish;
@@ -1041,9 +1043,9 @@ public class CharacterModelController : TaggedAnimPlayerController
 	private void StartWalkAnim()
 	{
 		mPlayingVictoryAnim = false;
-		if (mWalkDirection != facing && HasAnim("backpedal"))
+		if (mWalkDirection != facing && HasResolvedAnimation("backpedal"))
 		{
-			if (base.baseAnim == "backpedal" && HasAnim("runback") && base.currAnimTime >= MaxBackPedalTime)
+			if (base.baseAnim == "backpedal" && HasResolvedAnimation("runback") && base.currAnimTime >= MaxBackPedalTime)
 			{
 				if (base.baseAnim != "runback")
 				{
@@ -1128,16 +1130,116 @@ public class CharacterModelController : TaggedAnimPlayerController
 		}
 	}
 
+	private static AnimationClip rifleAttackTag;
+	private CombatRigPose riflePose;
+	private CombatRigPose saddlePose;
+
+	internal bool IsRunningBack
+	{
+		get { return base.baseAnim == "runback"; }
+	}
+
+	internal void SetRiflePose(GameObject weapon)
+	{
+		Animation model = animPlayer != null ? animPlayer.jointAnimation : null;
+		riflePose = weapon != null && model != null ? CombatRigPose.ForRifle(model.transform, weapon.transform) : null;
+		if (riflePose != null)
+		{
+			riflePose.Apply("idle", 0f);
+		}
+	}
+
+	internal void SetMountedAnimation(Animation horse)
+	{
+		animPlayer.SetMountedAnimation(horse);
+		animNamePrefix = horse != null ? "horse" : string.Empty;
+		allowUnprefixedAnimations = horse != null;
+		saddlePose = horse != null && animPlayer.jointAnimation != null ? CombatRigPose.ForSaddle(animPlayer.jointAnimation.transform) : null;
+	}
+
+	internal Vector3 FireRifle(Vector3 fallback)
+	{
+		Vector3 position = fallback;
+		if (riflePose != null)
+		{
+			riflePose.Apply("rangedattack", CombatRigPose.RifleFirePhase);
+			position = riflePose.GetMuzzlePosition(fallback);
+		}
+		GameObject prefab = Resources.Load<GameObject>("fx/GunFire");
+		if (prefab != null)
+		{
+			GameObject effect = GameObjectPool.DefaultObjectPool.Acquire(prefab);
+			effect.transform.SetPositionAndRotation(position, transform.rotation);
+			EffectKiller.AddKiller(effect, GameObjectPool.DefaultObjectPool);
+		}
+		return position;
+	}
+
+	private bool PlayRifleAttack(float inMaxTime)
+	{
+		if (riflePose == null)
+		{
+			return false;
+		}
+		if (rifleAttackTag == null)
+		{
+			AnimationClip original = Resources.Load<AnimationClip>("characters/samurairifleman/samurairifleman_anim_tags/rangedattack");
+			if (original == null)
+			{
+				return false;
+			}
+			rifleAttackTag = Instantiate(original);
+			rifleAttackTag.name = "riflefire";
+			// FireRifle spawns the same effect at the retargeted muzzle.
+			rifleAttackTag.events = Array.FindAll(original.events, entry => entry.functionName != "SpawnEffectPrefab");
+		}
+		animPlayer.AddTaggedClip(rifleAttackTag);
+		mPlayingVictoryAnim = false;
+		base.currAnim = "rangedattack";
+		float playbackSpeed = Mathf.Max(speedModifier, rifleAttackTag.length / Mathf.Max(0.01f, inMaxTime));
+		animPlayer.PlayAnim(rifleAttackTag.name, animPlayer.defaultBlendSpeed, WrapMode.Once, playbackSpeed);
+		return true;
+	}
+
+	private void UpdateEquipmentPoses()
+	{
+		if (saddlePose != null && animPlayer.baseAnimState != null && !HasAnim("horse" + currentAnimation))
+		{
+			bool turning = currentAnimation == "backpedalturn" && animPlayer.actionAnimState != null;
+			string movement = turning ? "backpedalturn" : base.baseAnim;
+			AnimationState timing = turning ? animPlayer.actionAnimState : animPlayer.baseAnimState;
+			string ride = IsBackpedalAnimName(movement) || movement == "walk" ? "horse" + movement : "horseidle";
+			float phase = turning ? Mathf.Clamp01(timing.normalizedTime) : Mathf.Repeat(timing.normalizedTime, 1f);
+			saddlePose.Apply(ride, phase);
+		}
+		if (riflePose == null || startedDieAnim || isInHurtState)
+		{
+			return;
+		}
+		AnimationState shot = animPlayer.actionAnimState;
+		if (shot != null && shot.clip == rifleAttackTag)
+		{
+			riflePose.Apply("rangedattack", shot.normalizedTime);
+		}
+		else if (currentAnimation == "idle" || currentAnimation == "rangedattackidle" || currentAnimation == "walk" || IsBackpedalAnimName(currentAnimation))
+		{
+			riflePose.Apply("idle", 0f);
+		}
+	}
+
 	public void RangeAttack(float inMaxTime)
 	{
-		SetArrowVisible(true);
-		if (HasAnim("rangedattack"))
+		if (!PlayRifleAttack(inMaxTime))
 		{
-			PlayAnimation("rangedattack", inMaxTime);
-		}
-		else if (HasAnim("cast"))
-		{
-			PlayAnimation("cast", inMaxTime);
+			SetArrowVisible(true);
+			if (HasAnim("rangedattack"))
+			{
+				PlayAnimation("rangedattack", inMaxTime);
+			}
+			else if (HasAnim("cast"))
+			{
+				PlayAnimation("cast", inMaxTime);
+			}
 		}
 		StopWalking();
 		SetBaseAnim("rangedattackidle");
@@ -2148,6 +2250,10 @@ public class CharacterModelController : TaggedAnimPlayerController
 
 	private void LateUpdate()
 	{
+		if (!base.paused)
+		{
+			UpdateEquipmentPoses();
+		}
 		if (mAimAngle.HasValue && !base.paused)
 		{
 			AutoPaperdoll.LabeledJoint jointData = autoPaperdoll.GetJointData("aim_angle");

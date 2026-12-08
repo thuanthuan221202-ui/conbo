@@ -78,6 +78,36 @@ public class TaggedAnimPlayer : MonoBehaviour
 	public List<TaggedAnimPlayer> extraTaggedAnimPlayers = new List<TaggedAnimPlayer>();
 
 	private Animation mTaggedAnimation;
+	private Animation mMountedAnimation;
+
+	internal void AddTaggedClip(AnimationClip clip)
+	{
+		if (mTaggedAnimation[clip.name] == null)
+		{
+			mTaggedAnimation.AddClip(clip);
+		}
+	}
+
+	internal void SetMountedAnimation(Animation mount)
+	{
+		if (mMountedAnimation != null)
+		{
+			UnregisterChildAnimationPlayer(mMountedAnimation);
+		}
+		mMountedAnimation = mount;
+		RegisterNewChildAnimationPlayer(mount);
+		ClearBaseAnim();
+	}
+
+	private string ResolveChildAnimation(Animation child, string animationName)
+	{
+		if (child == mMountedAnimation && !animationName.StartsWith("horse", StringComparison.Ordinal)
+			&& child["horse" + animationName] != null)
+		{
+			return "horse" + animationName;
+		}
+		return animationName;
+	}
 
 	private AnimationState mBaseAnim;
 
@@ -467,6 +497,7 @@ public class TaggedAnimPlayer : MonoBehaviour
 		animFrame = 0f;
 		actionAnimFadeOutSpeed = 0f;
 		extraAnimPlayers.Clear();
+		mMountedAnimation = null;
 		extraTaggedAnimPlayers.Clear();
 		mTaggedAnimation = base.GetComponent<Animation>();
 		if (mTaggedAnimation != null)
@@ -759,15 +790,19 @@ public class TaggedAnimPlayer : MonoBehaviour
 					FlagNullChildPlayer();
 					continue;
 				}
-				AnimationState animationState3 = extraAnimPlayer[theAnimName];
-				if (animationState3 != null && animationState3.clip != extraAnimPlayer.clip)
+				AnimationState animationState3 = extraAnimPlayer[ResolveChildAnimation(extraAnimPlayer, theAnimName)];
+				if (animationState3 != null && (extraAnimPlayer == mMountedAnimation || animationState3.clip != extraAnimPlayer.clip))
 				{
 					extraAnimPlayer.clip = animationState3.clip;
 					if (!IsLoopingAnim(animationState3))
 					{
 						animationState3.clip.wrapMode = WrapMode.Loop;
 					}
-					PlayAnimOnPlayer(extraAnimPlayer, animationState3.clip.name, theBlendSpeed, animationState3.clip.wrapMode, thePlaybackSpeed, -10);
+					AnimationState childBase = PlayAnimOnPlayer(extraAnimPlayer, animationState3.name, theBlendSpeed, animationState3.clip.wrapMode, thePlaybackSpeed, -10);
+					if (extraAnimPlayer == mMountedAnimation)
+					{
+						mActiveBaseAnims.Add(childBase);
+					}
 				}
 			}
 		}
@@ -846,9 +881,9 @@ public class TaggedAnimPlayer : MonoBehaviour
 				{
 					FlagNullChildPlayer();
 				}
-				else if (extraAnimPlayer.IsPlaying(text))
+				else if (extraAnimPlayer.IsPlaying(ResolveChildAnimation(extraAnimPlayer, text)))
 				{
-					BlendOutActionAnim(extraAnimPlayer, extraAnimPlayer[text], theFadeOutTime);
+					BlendOutActionAnim(extraAnimPlayer, extraAnimPlayer[ResolveChildAnimation(extraAnimPlayer, text)], theFadeOutTime);
 				}
 			}
 		}
@@ -1109,7 +1144,7 @@ public class TaggedAnimPlayer : MonoBehaviour
 				}
 				else
 				{
-					mActiveActionAnims.Add(PlayAnimOnPlayer(extraAnimPlayer, theAnimName, theBlendSpeed, theWrapMode, thePlaybackSpeed, 0));
+					mActiveActionAnims.Add(PlayAnimOnPlayer(extraAnimPlayer, ResolveChildAnimation(extraAnimPlayer, theAnimName), theBlendSpeed, theWrapMode, thePlaybackSpeed, 0));
 				}
 			}
 		}
