@@ -11,6 +11,7 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 	private const string SceneName = "ZenGarden_day";
 	private const string EnemyId = "oni";
 
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	internal static void Boot()
 	{
 		if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("KAYKIT_PREVIEW_CAPTURE_DIR")))
