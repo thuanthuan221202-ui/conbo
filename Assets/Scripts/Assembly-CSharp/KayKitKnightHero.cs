@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,22 +6,14 @@ public sealed class KayKitKnightHero : MonoBehaviour
 {
 	public static bool Enabled;
 
-	private struct BonePair
-	{
-		public Transform source;
-		public Transform target;
-		public Quaternion offset;
-	}
-
 	private Hero mHero;
 	private Transform mHeroModel;
 	private GameObject mKnightRoot;
-	private Transform mKnightHips;
-	private Transform mHeroHips;
-	private Vector3 mHipsPosOffset;
+	private Animation mKnightAnim;
 	private float mHeightScale = 1f;
-	private readonly List<BonePair> mBonePairs = new List<BonePair>();
-	private readonly List<Renderer> mHiddenHeroRenderers = new List<Renderer>();
+	private string mLastHeroAnim = string.Empty;
+	private float mLastAnimTime = -1f;
+	private readonly List<string> mAvailableClips = new List<string>();
 
 	public static void Install(Hero hero, GameObject heroModel)
 	{
@@ -59,11 +52,7 @@ public sealed class KayKitKnightHero : MonoBehaviour
 				{
 					basisMat = r.sharedMaterial;
 				}
-				if (r.enabled)
-				{
-					r.enabled = false;
-					mHiddenHeroRenderers.Add(r);
-				}
+				r.enabled = false;
 			}
 		}
 
@@ -71,19 +60,6 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		mKnightRoot.name = "KayKit_Knight_Visual";
 		ObjectUtils.SetLayerRecursively(mKnightRoot, gameObject.layer);
 
-		// Disable any auto-generated Animator/Animation on Knight FBX so bone sync drives it cleanly
-		Animator[] knightAnimators = mKnightRoot.GetComponentsInChildren<Animator>(true);
-		foreach (Animator a in knightAnimators)
-		{
-			if (a != null) { a.enabled = false; Destroy(a); }
-		}
-		Animation[] knightAnims = mKnightRoot.GetComponentsInChildren<Animation>(true);
-		foreach (Animation a in knightAnims)
-		{
-			if (a != null) { a.Stop(); a.enabled = false; Destroy(a); }
-		}
-
-		// Compute scale factor to match HeroBalanced height (~1.8 units)
 		float targetHeight = 1.85f;
 		Bounds knightBounds = ComputeBounds(mKnightRoot);
 		if (knightBounds.size.y > 0.05f)
@@ -105,41 +81,32 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		}
 
 		// Attach 2-handed sword and shield to Knight's hand slots
-		AttachProp("characters/kaykit_knight/sword_2handed_color", "handslot.r", new Vector3(0f, 0f, 0f), new Vector3(90f, 0f, 0f), knightMat);
-		AttachProp("characters/kaykit_knight/shield_badge_color", "handslot.l", new Vector3(0f, 0f, 0f), new Vector3(0f, 90f, 0f), knightMat);
+		AttachProp("characters/kaykit_knight/sword_2handed_color", "handslot.r", Vector3.zero, new Vector3(90f, 0f, 0f), knightMat);
+		AttachProp("characters/kaykit_knight/shield_badge_color", "handslot.l", Vector3.zero, new Vector3(0f, 90f, 0f), knightMat);
 
-		// Map KayKit bones onto HeroBalanced skeleton bones with rest-pose rotation offset
-		mHeroHips = FindBone(mHeroModel, "Hero_hip_jnt");
-		mKnightHips = FindBone(mKnightRoot.transform, "hips");
-		if (mHeroHips != null && mKnightHips != null)
+		// Setup Legacy Animation component imported from Knight.fbx
+		mKnightAnim = mKnightRoot.GetComponentInChildren<Animation>();
+		if (mKnightAnim != null)
 		{
-			mHipsPosOffset = mKnightHips.position - mHeroHips.position;
+			mKnightAnim.enabled = true;
+			mKnightAnim.playAutomatically = false;
+			foreach (AnimationState st in mKnightAnim)
+			{
+				if (st != null && !string.IsNullOrEmpty(st.name))
+				{
+					mAvailableClips.Add(st.name);
+				}
+			}
+			PlayMappedClip("idle", true);
 		}
-
-		AddBonePair("Hero_hip_jnt", "hips");
-		AddBonePair("Hero_spine_low_jnt", "spine");
-		AddBonePair("Hero_spine_mid_jnt", "chest");
-		AddBonePair("Hero_head_a_jnt", "head");
-		AddBonePair("Hero_lf_upArm_jnt", "upperarm.l");
-		AddBonePair("Hero_lf_elbow_jnt", "lowerarm.l");
-		AddBonePair("Hero_lf_wrist_jnt", "hand.l");
-		AddBonePair("Hero_rt_upArm_jnt", "upperarm.r");
-		AddBonePair("Hero_rt_elbow_jnt", "lowerarm.r");
-		AddBonePair("Hero_rt_wrist_jnt", "hand.r");
-		AddBonePair("Hero_lf_upLeg_jnt", "upperleg.l");
-		AddBonePair("Hero_lf_knee_jnt", "lowerleg.l");
-		AddBonePair("Hero_lf_ankle_jnt", "foot.l");
-		AddBonePair("Hero_rt_upLeg_jnt", "upperleg.r");
-		AddBonePair("Hero_rt_knee_jnt", "lowerleg.r");
-		AddBonePair("Hero_rt_ankle_jnt", "foot.r");
 	}
 
 	private void LateUpdate()
 	{
 		// Keep original samurai weapon renderers hidden if RestoreMeleeWeapon re-enabled them
-		Renderer[] origRenderers = mHeroModel != null ? mHeroModel.GetComponentsInChildren<Renderer>(true) : null;
-		if (origRenderers != null)
+		if (mHeroModel != null)
 		{
+			Renderer[] origRenderers = mHeroModel.GetComponentsInChildren<Renderer>(true);
 			foreach (Renderer r in origRenderers)
 			{
 				if (r != null && r.enabled && (mKnightRoot == null || !r.transform.IsChildOf(mKnightRoot.transform)))
@@ -149,33 +116,122 @@ public sealed class KayKitKnightHero : MonoBehaviour
 			}
 		}
 
-		if (mKnightHips != null && mHeroHips != null)
+		if (mHero == null || mHero.controller == null || mKnightAnim == null)
 		{
-			mKnightHips.position = mHeroHips.position + mHipsPosOffset;
+			return;
 		}
-		for (int i = 0; i < mBonePairs.Count; i++)
+
+		string curAnim = mHero.controller.currentAnimName ?? string.Empty;
+		float curTime = mHero.controller.currentAnimTime;
+		bool restarted = curAnim != mLastHeroAnim || (curTime + 0.05f < mLastAnimTime);
+		if (restarted)
 		{
-			BonePair bp = mBonePairs[i];
-			if (bp.source != null && bp.target != null)
-			{
-				bp.target.rotation = bp.source.rotation * bp.offset;
-			}
+			mLastHeroAnim = curAnim;
+			PlayMappedClip(curAnim, false);
+		}
+		mLastAnimTime = curTime;
+	}
+
+	private void PlayMappedClip(string heroAnim, bool immediate)
+	{
+		if (mKnightAnim == null || mAvailableClips.Count == 0)
+		{
+			return;
+		}
+		string low = (heroAnim ?? string.Empty).ToLowerInvariant();
+		bool loop = false;
+		bool clampForever = false;
+		string[] candidates;
+
+		if (low.Contains("die"))
+		{
+			clampForever = true;
+			candidates = new string[] { "Death_A", "Death_B" };
+		}
+		else if (low.Contains("katanaslash") || low.Contains("cast") || low.Contains("summon"))
+		{
+			candidates = new string[] { "2H_Melee_Attack_Spin", "2H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal" };
+		}
+		else if (low.Contains("attack02"))
+		{
+			candidates = new string[] { "2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Horizontal", "Attack_Slice" };
+		}
+		else if (low.Contains("attack03"))
+		{
+			candidates = new string[] { "1H_Melee_Attack_Slice_Diagonal", "2H_Melee_Attack_Chop", "Attack_Chop" };
+		}
+		else if (low.Contains("attack"))
+		{
+			candidates = new string[] { "2H_Melee_Attack_Chop", "1H_Melee_Attack_Chop", "Attack_Chop" };
+		}
+		else if (low.Contains("backpedal") || low.Contains("runback"))
+		{
+			loop = true;
+			candidates = new string[] { "Walking_Backwards", "Running_A", "Walking_A" };
+		}
+		else if (low.Contains("walk"))
+		{
+			loop = true;
+			candidates = new string[] { "Running_A", "Running_B", "Walking_A" };
+		}
+		else if (low.Contains("knockback") || low.Contains("stun"))
+		{
+			candidates = new string[] { "Hit_A", "Hit_B" };
+		}
+		else if (low.Contains("victory"))
+		{
+			loop = true;
+			candidates = new string[] { "Cheer", "Idle" };
+		}
+		else
+		{
+			loop = true;
+			candidates = new string[] { "2H_Melee_Idle", "Idle" };
+		}
+
+		string chosen = FindClip(candidates);
+		if (string.IsNullOrEmpty(chosen))
+		{
+			return;
+		}
+		AnimationState state = mKnightAnim[chosen];
+		if (state == null)
+		{
+			return;
+		}
+		state.wrapMode = clampForever ? WrapMode.ClampForever : (loop ? WrapMode.Loop : WrapMode.Once);
+		state.speed = (low.Contains("attack") || low.Contains("katanaslash")) ? 1.35f : 1.0f;
+		if (immediate)
+		{
+			mKnightAnim.Play(chosen);
+		}
+		else
+		{
+			mKnightAnim.CrossFade(chosen, 0.1f, PlayMode.StopAll);
 		}
 	}
 
-	private void AddBonePair(string heroBoneSuffix, string knightBoneName)
+	private string FindClip(string[] candidates)
 	{
-		Transform src = FindBone(mHeroModel, heroBoneSuffix);
-		Transform dst = FindBone(mKnightRoot.transform, knightBoneName);
-		if (src != null && dst != null)
+		for (int i = 0; i < candidates.Length; i++)
 		{
-			mBonePairs.Add(new BonePair
+			string c = candidates[i];
+			for (int j = 0; j < mAvailableClips.Count; j++)
 			{
-				source = src,
-				target = dst,
-				offset = Quaternion.Inverse(src.rotation) * dst.rotation
-			});
+				if (string.Equals(mAvailableClips[j], c, StringComparison.OrdinalIgnoreCase))
+				{
+					return mAvailableClips[j];
+				}
+			}
+			for (int j = 0; j < mAvailableClips.Count; j++)
+			{
+				if (mAvailableClips[j].IndexOf(c, StringComparison.OrdinalIgnoreCase) >= 0)
+				{
+					return mAvailableClips[j];
+				}
+			}
 		}
+		return mAvailableClips.Count > 0 ? mAvailableClips[0] : null;
 	}
 
 	private void AttachProp(string resourcePath, string slotName, Vector3 localPos, Vector3 localEuler, Material mat)
@@ -236,9 +292,9 @@ public sealed class KayKitKnightHero : MonoBehaviour
 	private static Transform FindBone(Transform root, string exactOrSuffix)
 	{
 		if (root == null) return null;
-		Transform exact = ObjectUtils.FindTransformInChildren(root, (Transform t) => string.Equals(t.name, exactOrSuffix, System.StringComparison.OrdinalIgnoreCase));
+		Transform exact = ObjectUtils.FindTransformInChildren(root, (Transform t) => string.Equals(t.name, exactOrSuffix, StringComparison.OrdinalIgnoreCase));
 		if (exact != null) return exact;
-		return ObjectUtils.FindTransformInChildren(root, (Transform t) => t.name.EndsWith(exactOrSuffix, System.StringComparison.OrdinalIgnoreCase));
+		return ObjectUtils.FindTransformInChildren(root, (Transform t) => t.name.EndsWith(exactOrSuffix, StringComparison.OrdinalIgnoreCase));
 	}
 
 	private static Bounds ComputeBounds(GameObject go)

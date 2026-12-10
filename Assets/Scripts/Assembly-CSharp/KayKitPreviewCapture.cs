@@ -70,7 +70,7 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 		CustomWaveConfig.SelectedScene = SceneName;
 		CustomWaveConfig.EnemyCounts.Clear();
 		CustomWaveConfig.EnemyCounts.Add(EnemyId, 1);
-		CustomWaveConfig.HealthMultiplier = 0.6f;
+		CustomWaveConfig.HealthMultiplier = 0.35f;
 		CustomWaveConfig.DamageMultiplier = 0.5f;
 		CustomWaveConfig.SpawnDelayMin = 0.8f;
 		CustomWaveConfig.SpawnDelayMax = 0.8f;

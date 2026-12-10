@@ -157,6 +157,22 @@ public class TaggedAnimPlayerController : MonoBehaviour
 		}
 	}
 
+	public string currentAnimName
+	{
+		get
+		{
+			return mCurrentAnimGroup;
+		}
+	}
+
+	public float currentAnimTime
+	{
+		get
+		{
+			return (mAnimPlayer != null) ? mAnimPlayer.currAnimTime : 0f;
+		}
+	}
+
 	private AnimationState this[string name]
 	{
 		get
