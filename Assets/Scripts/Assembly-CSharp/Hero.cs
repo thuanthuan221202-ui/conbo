@@ -554,6 +554,10 @@ public class Hero : Character
 		SetDefaultFacing();
 		ApplyHeroSkeletonMirroring();
 		ApplyBonusGhostIdleAnimation();
+		if (heroID == WingedSamurai.HeroId)
+		{
+			WingedSamurai.Install(this, heroModel);
+		}
 		base.stats = GetHeroStats(mainData, base.ownerId);
 		ApplyBonusGhostNonAttackingStats();
 		ApplyBonusWaveEnemyIgnore();

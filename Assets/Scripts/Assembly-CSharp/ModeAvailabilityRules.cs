@@ -46,7 +46,7 @@ public static class ModeAvailabilityRules
 
 	public static string GetSharedHeroResourceId(string heroId)
 	{
-		if (IsBonusWaveHeroId(heroId))
+		if (IsBonusWaveHeroId(heroId) || heroId == WingedSamurai.HeroId)
 		{
 			return "HeroBalanced";
 		}
@@ -130,6 +130,10 @@ public static class ModeAvailabilityRules
 		if (string.IsNullOrEmpty(heroId))
 		{
 			return false;
+		}
+		if (heroId == WingedSamurai.HeroId)
+		{
+			return CustomWaveConfig.IsCustomWaveActive;
 		}
 		if (IsMultiplayerContext() && !IsHeroAllowedInMultiplayer(heroId))
 		{

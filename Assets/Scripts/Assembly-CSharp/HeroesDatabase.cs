@@ -250,6 +250,11 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 
 	private void BuildCustomHeroes()
 	{
+		HeroSchema balanced = FindBuiltInHero(kFallbackHeroId);
+		if (balanced != null)
+		{
+			mCustomHeroes.Add(balanced.CreateWingedVariant());
+		}
 		mCustomHeroesBuilt = true;
 	}
 
@@ -275,6 +280,13 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 		{
 			sharedHeroHandle.Load(groupToLoad, true, null);
 			CopySharedHeroFrontEndResources(sharedHeroHandle.Data, customHero);
+			if (customHero.id == WingedSamurai.HeroId)
+			{
+				Profile profile = Singleton<Profile>.Instance;
+				customHero.LoadCachedResources(profile.GetMeleeWeaponLevel(customHero.id),
+					profile.GetRangedWeaponLevel(customHero.id), profile.GetArmorLevel(customHero.id), false);
+				return;
+			}
 			CopyWeaponPrefabs(sharedHeroHandle.Data.MeleeWeapon, customHero.MeleeWeapon);
 			CopyWeaponPrefabs(sharedHeroHandle.Data.RangedWeapon, customHero.RangedWeapon);
 		}
@@ -325,6 +337,10 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 		{
 			customHero.icon = null;
 			customHero.storePortrait = null;
+			if (customHero.id == WingedSamurai.HeroId)
+			{
+				return; // The built-in Samurai owns these shared weapon resources.
+			}
 			ClearWeaponPrefabs(customHero.MeleeWeapon);
 			ClearWeaponPrefabs(customHero.RangedWeapon);
 		}

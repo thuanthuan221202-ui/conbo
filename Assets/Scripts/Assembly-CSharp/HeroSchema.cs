@@ -321,6 +321,22 @@ public class HeroSchema
 		HeroStarsSchema = DataBundleRuntime.Instance.InitializeRecord<HeroStarsSchema>("HeroStars", id);
 	}
 
+	internal HeroSchema CreateWingedVariant()
+	{
+		HeroSchema variant = (HeroSchema)MemberwiseClone();
+		variant.id = WingedSamurai.HeroId;
+		variant.waveToUnlock = 0;
+		variant.purchaseToUnlock = false;
+		variant.hideUntilUnlocked = false;
+		variant.overrideRequirements = true;
+		variant.unlockAchievement = new DataBundleRecordKey();
+		variant.upgradeAchievement = new DataBundleRecordKey();
+		variant.meleeAchievement = new DataBundleRecordKey();
+		variant.rangedAchievement = new DataBundleRecordKey();
+		variant.leadershipAchievement = new DataBundleRecordKey();
+		return variant;
+	}
+
 	public void LoadCachedResources(int meleeLevel, int rangedLevel, int armorLevel, bool frontEnd)
 	{
 		if (MeleeWeapon != null)

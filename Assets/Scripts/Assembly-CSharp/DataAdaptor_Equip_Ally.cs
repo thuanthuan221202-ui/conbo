@@ -59,7 +59,7 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 		if (data is HeroSchema)
 		{
 			HeroSchema heroSchema = (HeroSchema)data;
-			text = StringUtils.GetStringFromStringRef(heroSchema.displayName);
+			text = heroSchema.id == WingedSamurai.HeroId ? WingedSamurai.DisplayName : StringUtils.GetStringFromStringRef(heroSchema.displayName);
 			texture2D = heroSchema.GetDisplayIcon();
 			flag = heroSchema.Locked;
 			mWasLocked = heroSchema.Locked;
