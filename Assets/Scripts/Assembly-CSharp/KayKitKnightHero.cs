@@ -49,13 +49,21 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		}
 
 		// Hide original Samurai mesh & weapons so only KayKit Knight is visible
+		Material basisMat = null;
 		Renderer[] origRenderers = mHeroModel.GetComponentsInChildren<Renderer>(true);
 		foreach (Renderer r in origRenderers)
 		{
-			if (r != null && r.enabled)
+			if (r != null)
 			{
-				r.enabled = false;
-				mHiddenHeroRenderers.Add(r);
+				if (basisMat == null && r is SkinnedMeshRenderer && r.sharedMaterial != null)
+				{
+					basisMat = r.sharedMaterial;
+				}
+				if (r.enabled)
+				{
+					r.enabled = false;
+					mHiddenHeroRenderers.Add(r);
+				}
 			}
 		}
 
@@ -76,9 +84,9 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		mKnightRoot.transform.localRotation = Quaternion.identity;
 		mKnightRoot.transform.localScale = Vector3.one * mHeightScale;
 
-		// Apply knight_texture.png to all renderers
+		// Apply knight_texture.png to all renderers using safe basis material
 		Texture2D tex = Resources.Load<Texture2D>("characters/kaykit_knight/knight_texture");
-		Material knightMat = CreateKnightMaterial(tex);
+		Material knightMat = CreateKnightMaterial(tex, basisMat);
 		if (knightMat != null)
 		{
 			ApplyMaterialRecursive(mKnightRoot, knightMat);
@@ -170,13 +178,21 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		}
 	}
 
-	private static Material CreateKnightMaterial(Texture2D tex)
+	private static Material CreateKnightMaterial(Texture2D tex, Material basis)
 	{
-		Shader sh = Shader.Find("Mobile/Diffuse");
-		if (sh == null) sh = Shader.Find("Diffuse");
-		if (sh == null) sh = Shader.Find("Standard");
-		if (sh == null) return null;
-		Material m = new Material(sh);
+		Material m = null;
+		if (basis != null)
+		{
+			m = new Material(basis);
+		}
+		else
+		{
+			Shader sh = Shader.Find("Mobile/Diffuse");
+			if (sh == null) sh = Shader.Find("Diffuse");
+			if (sh == null) sh = Shader.Find("Standard");
+			if (sh != null) m = new Material(sh);
+		}
+		if (m == null) return null;
 		if (tex != null)
 		{
 			m.mainTexture = tex;

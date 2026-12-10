@@ -14,10 +14,12 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	internal static void Boot()
 	{
-		if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("KAYKIT_PREVIEW_CAPTURE_DIR")))
+		string dir = Environment.GetEnvironmentVariable("KAYKIT_PREVIEW_CAPTURE_DIR");
+		if (string.IsNullOrEmpty(dir))
 		{
 			return;
 		}
+		try { Directory.CreateDirectory(dir); File.AppendAllText(Path.Combine(dir, "trace.log"), "Boot entered\n"); } catch {}
 		Application.runInBackground = true;
 		QualitySettings.vSyncCount = 0;
 		GameObject capture = new GameObject("KayKit Knight preview capture");
@@ -25,11 +27,23 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 		capture.AddComponent<KayKitPreviewCapture>();
 	}
 
+	private static string sTracePath;
+
+	private static void Trace(string msg)
+	{
+		Debug.Log("[KayKitPreview] " + msg);
+		if (!string.IsNullOrEmpty(sTracePath))
+		{
+			try { File.AppendAllText(sTracePath, DateTime.UtcNow.ToString("HH:mm:ss.fff") + " " + msg + "\n"); } catch {}
+		}
+	}
+
 	private IEnumerator Start()
 	{
 		string output = Environment.GetEnvironmentVariable("KAYKIT_PREVIEW_CAPTURE_DIR");
 		Directory.CreateDirectory(output);
-		Debug.Log("[KayKitPreview] Starting capture harness on " + SceneManager.GetActiveScene().name);
+		sTracePath = Path.Combine(output, "trace.log");
+		Trace("Starting capture harness on " + SceneManager.GetActiveScene().name);
 		KayKitKnightHero.Enabled = true;
 
 		Profile profile = Singleton<Profile>.Instance;
@@ -47,6 +61,7 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 			Abort("Profile did not initialize");
 			yield break;
 		}
+		Trace("Profile initialized OK");
 
 		yield return new WaitForSecondsRealtime(2f);
 		SelectPreviewHero(profile);
@@ -61,8 +76,10 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 		CustomWaveConfig.SpawnDelayMax = 0.8f;
 
 		SceneManager.sceneLoaded += SelectPreviewHeroOnMapLoad;
+		Trace("Loading scene " + SceneName);
 		yield return SceneManager.LoadSceneAsync(SceneName);
 		SceneManager.sceneLoaded -= SelectPreviewHeroOnMapLoad;
+		Trace("Scene loaded: " + SceneManager.GetActiveScene().name);
 
 		Hero hero = null;
 		timeout = Time.realtimeSinceStartup + 100f;
@@ -76,9 +93,10 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 		}
 		if (hero == null || hero.controlledObject.GetComponent<KayKitKnightHero>() == null)
 		{
-			Abort("The real map did not spawn the KayKit Knight hero");
+			Abort("Hero null or missing KayKitKnightHero component (hero=" + (hero != null) + ")");
 			yield break;
 		}
+		Trace("Hero spawned with KayKitKnightHero OK");
 
 		FinishTutorials();
 		WeakGlobalMonoBehavior<InGameImpl>.Instance.gamePaused = false;
@@ -173,7 +191,7 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 
 	private static void Abort(string reason)
 	{
-		Debug.LogError("[KayKitPreview] " + reason);
+		Trace("ABORT: " + reason);
 		Application.Quit();
 	}
 }

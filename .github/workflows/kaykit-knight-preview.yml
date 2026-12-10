@@ -207,6 +207,7 @@ jobs:
           path: |
             capture/KayKit-Knight-Zen-Garden.mp4
             capture/verified.txt
+            capture/trace.log
             capture/player.log
           if-no-files-found: ignore
 
