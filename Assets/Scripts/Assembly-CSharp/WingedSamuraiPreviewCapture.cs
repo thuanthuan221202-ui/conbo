@@ -17,6 +17,8 @@ internal sealed class WingedSamuraiPreviewCapture : MonoBehaviour
 		{
 			return;
 		}
+		Application.runInBackground = true;
+		QualitySettings.vSyncCount = 0;
 		GameObject capture = new GameObject("Winged Samurai preview capture");
 		DontDestroyOnLoad(capture);
 		capture.AddComponent<WingedSamuraiPreviewCapture>();
@@ -51,7 +53,7 @@ internal sealed class WingedSamuraiPreviewCapture : MonoBehaviour
 		CustomWaveConfig.SpawnDelayMin = .9f;
 		CustomWaveConfig.SpawnDelayMax = .9f;
 		profile.heroID = WingedSamurai.HeroId;
-		LoadingScreen.LoadLevel(SceneName);
+		yield return SceneManager.LoadSceneAsync(SceneName);
 
 		Hero hero = null;
 		timeout = Time.realtimeSinceStartup + 100f;

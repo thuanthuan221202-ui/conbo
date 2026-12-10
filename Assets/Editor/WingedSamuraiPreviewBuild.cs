@@ -7,6 +7,7 @@ public static class WingedSamuraiPreviewBuild
 {
 	public static void Build()
 	{
+		PlayerSettings.runInBackground = true;
 		PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone, ScriptingImplementation.Mono2x);
 		PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false);
 		PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64,
