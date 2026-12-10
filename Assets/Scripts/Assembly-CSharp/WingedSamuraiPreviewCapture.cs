@@ -11,10 +11,9 @@ internal sealed class WingedSamuraiPreviewCapture : MonoBehaviour
 	private const string SceneName = "ZenGarden_day";
 	private const string EnemyId = "chochinobake";
 
-	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-	private static void Boot()
+	internal static void Boot()
 	{
-		if (Array.IndexOf(Environment.GetCommandLineArgs(), "-winged-preview") < 0)
+		if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WINGED_PREVIEW_CAPTURE_DIR")))
 		{
 			return;
 		}
@@ -25,9 +24,14 @@ internal sealed class WingedSamuraiPreviewCapture : MonoBehaviour
 
 	private IEnumerator Start()
 	{
-		string output = Path.GetFullPath("capture");
+		string output = Environment.GetEnvironmentVariable("WINGED_PREVIEW_CAPTURE_DIR");
 		Directory.CreateDirectory(output);
+		Debug.Log("[WingedPreview] Starting capture harness on " + SceneManager.GetActiveScene().name);
 		Profile profile = Singleton<Profile>.Instance;
+		if (!profile.Initialized && !profile.Loading)
+		{
+			StartCoroutine(profile.Init());
+		}
 		float timeout = Time.realtimeSinceStartup + 100f;
 		while (!profile.Initialized && Time.realtimeSinceStartup < timeout)
 		{

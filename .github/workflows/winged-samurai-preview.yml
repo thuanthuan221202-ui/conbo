@@ -232,7 +232,7 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y xvfb xauth ffmpeg
           fi
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 420s xvfb-run -a -s "-screen 0 1280x720x24" \
+          WINGED_PREVIEW_CAPTURE_DIR="$PWD/capture" LIBGL_ALWAYS_SOFTWARE=1 timeout 420s xvfb-run -a -s "-screen 0 1280x720x24" \
             build/WingedPreview/Game.x86_64 -winged-preview -screen-fullscreen 0 \
             -screen-width 1280 -screen-height 720 -logFile "$PWD/capture/player.log"
           test -s capture/verified.txt
