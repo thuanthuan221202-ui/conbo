@@ -97,7 +97,7 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 			yield break;
 		}
 		Trace("Hero spawned with KayKitKnightHero OK");
-
+		hero.UseCaptureMovement();
 		FinishTutorials();
 		WeakGlobalMonoBehavior<InGameImpl>.Instance.gamePaused = false;
 		Time.timeScale = 1f;
@@ -137,7 +137,7 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 				else
 				{
 					hero.onDontMove();
-					if (!cast && frame > 45 && opponent.health > 0f)
+					if (!cast && frame > 60 && opponent.health > 0f && (opponent.position.z - hero.position.z) <= 2.2f)
 					{
 						cast = hero.DoAbility("KatanaSlash", true);
 					}

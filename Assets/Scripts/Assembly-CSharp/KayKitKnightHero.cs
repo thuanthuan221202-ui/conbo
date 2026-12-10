@@ -71,6 +71,18 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		mKnightRoot.name = "KayKit_Knight_Visual";
 		ObjectUtils.SetLayerRecursively(mKnightRoot, gameObject.layer);
 
+		// Disable any auto-generated Animator/Animation on Knight FBX so bone sync drives it cleanly
+		Animator[] knightAnimators = mKnightRoot.GetComponentsInChildren<Animator>(true);
+		foreach (Animator a in knightAnimators)
+		{
+			if (a != null) { a.enabled = false; Destroy(a); }
+		}
+		Animation[] knightAnims = mKnightRoot.GetComponentsInChildren<Animation>(true);
+		foreach (Animation a in knightAnims)
+		{
+			if (a != null) { a.Stop(); a.enabled = false; Destroy(a); }
+		}
+
 		// Compute scale factor to match HeroBalanced height (~1.8 units)
 		float targetHeight = 1.85f;
 		Bounds knightBounds = ComputeBounds(mKnightRoot);
@@ -109,9 +121,17 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		AddBonePair("Hero_spine_mid_jnt", "chest");
 		AddBonePair("Hero_head_a_jnt", "head");
 		AddBonePair("Hero_lf_upArm_jnt", "upperarm.l");
+		AddBonePair("Hero_lf_elbow_jnt", "lowerarm.l");
 		AddBonePair("Hero_lf_wrist_jnt", "hand.l");
 		AddBonePair("Hero_rt_upArm_jnt", "upperarm.r");
+		AddBonePair("Hero_rt_elbow_jnt", "lowerarm.r");
 		AddBonePair("Hero_rt_wrist_jnt", "hand.r");
+		AddBonePair("Hero_lf_upLeg_jnt", "upperleg.l");
+		AddBonePair("Hero_lf_knee_jnt", "lowerleg.l");
+		AddBonePair("Hero_lf_ankle_jnt", "foot.l");
+		AddBonePair("Hero_rt_upLeg_jnt", "upperleg.r");
+		AddBonePair("Hero_rt_knee_jnt", "lowerleg.r");
+		AddBonePair("Hero_rt_ankle_jnt", "foot.r");
 	}
 
 	private void LateUpdate()
