@@ -770,6 +770,10 @@ public class Leadership : WeakGlobalInstance<Leadership>
 
 	private static string ResolveLeadershipHeroId(string heroID)
 	{
+		if (heroID == WingedSamurai.HeroId)
+		{
+			return ModeAvailabilityRules.GetSharedHeroResourceId(heroID);
+		}
 		return (!ModeAvailabilityRules.IsZombieExclusiveHeroId(heroID)) ? heroID : "HeroZombie";
 	}
 

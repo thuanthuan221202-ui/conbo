@@ -2023,6 +2023,17 @@ public class Hero : Character
 		return name.StartsWith("DiamyoSwordUpgrade2PF") || name.StartsWith("DiamyoSwordUpgrade3PF");
 	}
 
+#if UNITY_STANDALONE_LINUX
+	internal void UseCaptureMovement()
+	{
+		if (mPlayerControls != null)
+		{
+			mPlayerControls.Dispose();
+			mPlayerControls = null;
+		}
+	}
+#endif
+
 	public void onMoveLeft()
 	{
 		if (base.health > 0f && !mPerformingSpecialAttack)

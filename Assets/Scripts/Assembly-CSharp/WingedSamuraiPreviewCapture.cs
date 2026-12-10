@@ -1,6 +1,7 @@
 #if UNITY_STANDALONE_LINUX
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -9,7 +10,7 @@ using UnityEngine.SceneManagement;
 internal sealed class WingedSamuraiPreviewCapture : MonoBehaviour
 {
 	private const string SceneName = "ZenGarden_day";
-	private const string EnemyId = "chochinobake";
+	private const string EnemyId = "l_zombie_melee";
 
 	internal static void Boot()
 	{
@@ -45,15 +46,20 @@ internal sealed class WingedSamuraiPreviewCapture : MonoBehaviour
 			yield break;
 		}
 
-		profile.wave_SinglePlayerGame = 10;
+		// Let the offline profile callback complete before replacing the preview loadout.
+		yield return new WaitForSecondsRealtime(2f);
+		SelectPreviewHero(profile);
+		FinishTutorials();
 		CustomWaveConfig.IsCustomWaveActive = true;
 		CustomWaveConfig.SelectedScene = SceneName;
 		CustomWaveConfig.EnemyCounts.Clear();
 		CustomWaveConfig.EnemyCounts.Add(EnemyId, 1);
+		CustomWaveConfig.HealthMultiplier = 2f;
 		CustomWaveConfig.SpawnDelayMin = .9f;
 		CustomWaveConfig.SpawnDelayMax = .9f;
-		profile.heroID = WingedSamurai.HeroId;
+		SceneManager.sceneLoaded += SelectPreviewHeroOnMapLoad;
 		yield return SceneManager.LoadSceneAsync(SceneName);
+		SceneManager.sceneLoaded -= SelectPreviewHeroOnMapLoad;
 
 		Hero hero = null;
 		timeout = Time.realtimeSinceStartup + 100f;
@@ -70,11 +76,16 @@ internal sealed class WingedSamuraiPreviewCapture : MonoBehaviour
 			Abort("The real map did not spawn the winged hero");
 			yield break;
 		}
+		hero.UseCaptureMovement();
+		FinishTutorials();
+		WeakGlobalMonoBehavior<InGameImpl>.Instance.gamePaused = false;
+		Time.timeScale = 1f;
 		Debug.Log("[WingedPreview] Loaded real scene: " + SceneManager.GetActiveScene().name);
 		float startZ = hero.position.z;
 		Character opponent = null;
 		float initialHealth = 0f;
-		float finalHealth = 0f;
+		float finalHealth = float.PositiveInfinity;
+		bool cast = false;
 		Time.captureFramerate = 20;
 		for (int frame = 0; frame < 240; frame++)
 		{
@@ -89,6 +100,9 @@ internal sealed class WingedSamuraiPreviewCapture : MonoBehaviour
 							opponent = candidate;
 							initialHealth = candidate.health;
 							Debug.Log("[WingedPreview] Real wave spawned " + candidate.uniqueID + " at " + candidate.position.z);
+							Vector3 position = candidate.position;
+							position.z = Mathf.Min(position.z, hero.position.z + 5.5f);
+							candidate.controller.position = position;
 							break;
 						}
 					}
@@ -100,11 +114,15 @@ internal sealed class WingedSamuraiPreviewCapture : MonoBehaviour
 				else
 				{
 					hero.onDontMove();
+					if (!cast && frame > 28 && opponent.health > 0f)
+					{
+						cast = hero.DoAbility("KatanaSlash", true);
+					}
 				}
 			}
 			if (opponent != null)
 			{
-				finalHealth = opponent.health;
+				finalHealth = Mathf.Min(finalHealth, opponent.health);
 			}
 			yield return new WaitForEndOfFrame();
 			ScreenCapture.CaptureScreenshot(Path.Combine(output, string.Format("frame-{0:0000}.png", frame)));
@@ -123,6 +141,33 @@ internal sealed class WingedSamuraiPreviewCapture : MonoBehaviour
 		Debug.Log("[WingedPreview] PASS " + evidence);
 		File.WriteAllText(Path.Combine(output, "verified.txt"), evidence);
 		Application.Quit();
+	}
+
+	private static void SelectPreviewHeroOnMapLoad(Scene scene, LoadSceneMode mode)
+	{
+		if (scene.name == SceneName)
+		{
+			SelectPreviewHero(Singleton<Profile>.Instance);
+		}
+	}
+
+	private static void SelectPreviewHero(Profile profile)
+	{
+		profile.SetWaveLevel(1, 2);
+		profile.wave_SinglePlayerGame = 10;
+		profile.heroID = WingedSamurai.HeroId;
+		profile.SetSelectedAbilities(new List<string> { "KatanaSlash" });
+	}
+
+	private static void FinishTutorials()
+	{
+		if (SingletonMonoBehaviour<TutorialMain>.Exists)
+		{
+			TutorialMain tutorial = SingletonMonoBehaviour<TutorialMain>.Instance;
+			tutorial.SetAllTutorialDoneFlags(true);
+			tutorial.TutorialDone();
+			GluiActionSender.SendGluiAction("TUTORIAL_CLEAR", tutorial.gameObject, null);
+		}
 	}
 
 	private static void Abort(string reason)
