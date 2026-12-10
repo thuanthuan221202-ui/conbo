@@ -124,7 +124,7 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 							initialHealth = candidate.health;
 							Debug.Log("[KayKitPreview] Spawned enemy " + candidate.uniqueID + " at " + candidate.position.z);
 							Vector3 position = candidate.position;
-							position.z = Mathf.Min(position.z, hero.position.z + 5.5f);
+							position.z = Mathf.Min(position.z, hero.position.z + 8.5f);
 							candidate.controller.position = position;
 							break;
 						}
@@ -137,7 +137,7 @@ internal sealed class KayKitPreviewCapture : MonoBehaviour
 				else
 				{
 					hero.onDontMove();
-					if (!cast && frame > 60 && opponent.health > 0f && (opponent.position.z - hero.position.z) <= 2.2f)
+					if (!cast && frame > 110 && opponent.health > 0f && (opponent.position.z - hero.position.z) <= 2.2f)
 					{
 						cast = hero.DoAbility("KatanaSlash", true);
 					}

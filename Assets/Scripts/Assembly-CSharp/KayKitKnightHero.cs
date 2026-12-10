@@ -13,6 +13,10 @@ public sealed class KayKitKnightHero : MonoBehaviour
 	private float mHeightScale = 1f;
 	private string mLastHeroAnim = string.Empty;
 	private float mLastAnimTime = -1f;
+	private bool mLastAnimLooping;
+	private int mAttackComboIndex;
+	private Transform mSwordTip;
+	private TrailRenderer mSwordTrail;
 	private readonly List<string> mAvailableClips = new List<string>();
 
 	public static void Install(Hero hero, GameObject heroModel)
@@ -80,9 +84,14 @@ public sealed class KayKitKnightHero : MonoBehaviour
 			ApplyMaterialRecursive(mKnightRoot, knightMat);
 		}
 
-		// Attach 2-handed sword and shield to Knight's hand slots
-		AttachProp("characters/kaykit_knight/sword_2handed_color", "handslot.r", Vector3.zero, new Vector3(90f, 0f, 0f), knightMat);
-		AttachProp("characters/kaykit_knight/shield_badge_color", "handslot.l", Vector3.zero, new Vector3(0f, 90f, 0f), knightMat);
+		// Clear any pre-existing children in hand slots so weapons never duplicate/overlap
+		ClearSlotChildren("handslot.r");
+		ClearSlotChildren("handslot.l");
+
+		// Attach 1-handed sword in right hand and shield in left hand at KayKit's exact authored slot orientation
+		GameObject sword = AttachProp("characters/kaykit_knight/sword_1handed", "handslot.r", Vector3.zero, Vector3.zero, knightMat);
+		AttachProp("characters/kaykit_knight/shield_badge_color", "handslot.l", Vector3.zero, Vector3.zero, knightMat);
+		SetupSwordTrail(sword);
 
 		// Setup Legacy Animation component imported from Knight.fbx
 		mKnightAnim = mKnightRoot.GetComponentInChildren<Animation>();
@@ -121,15 +130,29 @@ public sealed class KayKitKnightHero : MonoBehaviour
 			return;
 		}
 
-		string curAnim = mHero.controller.currentAnimName ?? string.Empty;
+		string curAnim = mHero.controller.currentAnimation ?? mHero.controller.currentAnimName ?? string.Empty;
+		if (string.IsNullOrEmpty(curAnim) && mHero.controller.isMoving)
+		{
+			curAnim = "walk";
+		}
 		float curTime = mHero.controller.currentAnimTime;
-		bool restarted = curAnim != mLastHeroAnim || (curTime + 0.05f < mLastAnimTime);
-		if (restarted)
+		bool isLoopingState = IsLoopingAnim(curAnim);
+		bool animChanged = !string.Equals(curAnim, mLastHeroAnim, StringComparison.OrdinalIgnoreCase);
+		bool nonLoopRestarted = !isLoopingState && (curTime + 0.05f < mLastAnimTime);
+		bool stoppedPlaying = !mKnightAnim.isPlaying;
+		if (animChanged || nonLoopRestarted || stoppedPlaying)
 		{
 			mLastHeroAnim = curAnim;
+			mLastAnimLooping = isLoopingState;
 			PlayMappedClip(curAnim, false);
 		}
 		mLastAnimTime = curTime;
+	}
+
+	private static bool IsLoopingAnim(string heroAnim)
+	{
+		string low = (heroAnim ?? string.Empty).ToLowerInvariant();
+		return low.Contains("walk") || low.Contains("idle") || low.Contains("backpedal") || low.Contains("runback") || low.Contains("victory") || string.IsNullOrEmpty(low);
 	}
 
 	private void PlayMappedClip(string heroAnim, bool immediate)
@@ -150,24 +173,40 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		}
 		else if (low.Contains("katanaslash") || low.Contains("cast") || low.Contains("summon"))
 		{
-			candidates = new string[] { "2H_Melee_Attack_Spin", "2H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal" };
+			candidates = new string[] { "2H_Melee_Attack_Spin", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Chop" };
+		}
+		else if (low.Contains("rangedattack"))
+		{
+			candidates = new string[] { "Throw", "1H_Ranged_Shoot", "1H_Melee_Attack_Stab" };
 		}
 		else if (low.Contains("attack02"))
 		{
-			candidates = new string[] { "2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Horizontal", "Attack_Slice" };
+			candidates = new string[] { "1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Chop" };
 		}
 		else if (low.Contains("attack03"))
 		{
-			candidates = new string[] { "1H_Melee_Attack_Slice_Diagonal", "2H_Melee_Attack_Chop", "Attack_Chop" };
+			candidates = new string[] { "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Stab", "1H_Melee_Attack_Chop" };
 		}
 		else if (low.Contains("attack"))
 		{
-			candidates = new string[] { "2H_Melee_Attack_Chop", "1H_Melee_Attack_Chop", "Attack_Chop" };
+			int combo = mAttackComboIndex++ % 3;
+			if (combo == 0)
+			{
+				candidates = new string[] { "1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal" };
+			}
+			else if (combo == 1)
+			{
+				candidates = new string[] { "1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Slice_Horizontal" };
+			}
+			else
+			{
+				candidates = new string[] { "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Stab" };
+			}
 		}
 		else if (low.Contains("backpedal") || low.Contains("runback"))
 		{
 			loop = true;
-			candidates = new string[] { "Walking_Backwards", "Running_A", "Walking_A" };
+			candidates = new string[] { "Walking_Backwards", "Walking_A", "Running_A" };
 		}
 		else if (low.Contains("walk"))
 		{
@@ -181,12 +220,12 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		else if (low.Contains("victory"))
 		{
 			loop = true;
-			candidates = new string[] { "Cheer", "Idle" };
+			candidates = new string[] { "Cheer", "1H_Melee_Idle", "Idle" };
 		}
 		else
 		{
 			loop = true;
-			candidates = new string[] { "2H_Melee_Idle", "Idle" };
+			candidates = new string[] { "1H_Melee_Idle", "Idle", "2H_Melee_Idle" };
 		}
 
 		string chosen = FindClip(candidates);
@@ -199,15 +238,35 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		{
 			return;
 		}
+		bool isAttack = low.Contains("attack") || low.Contains("katanaslash") || low.Contains("cast");
+		if (mSwordTrail != null)
+		{
+			mSwordTrail.enabled = isAttack;
+		}
 		state.wrapMode = clampForever ? WrapMode.ClampForever : (loop ? WrapMode.Loop : WrapMode.Once);
-		state.speed = (low.Contains("attack") || low.Contains("katanaslash")) ? 1.35f : 1.0f;
+		if (low.Contains("katanaslash"))
+		{
+			state.speed = 1.45f;
+		}
+		else if (isAttack)
+		{
+			state.speed = 1.35f;
+		}
+		else if (low.Contains("walk"))
+		{
+			state.speed = 1.25f;
+		}
+		else
+		{
+			state.speed = 1.0f;
+		}
 		if (immediate)
 		{
 			mKnightAnim.Play(chosen);
 		}
 		else
 		{
-			mKnightAnim.CrossFade(chosen, 0.1f, PlayMode.StopAll);
+			mKnightAnim.CrossFade(chosen, 0.08f, PlayMode.StopAll);
 		}
 	}
 
@@ -234,13 +293,57 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		return mAvailableClips.Count > 0 ? mAvailableClips[0] : null;
 	}
 
-	private void AttachProp(string resourcePath, string slotName, Vector3 localPos, Vector3 localEuler, Material mat)
+	private void ClearSlotChildren(string slotName)
+	{
+		if (mKnightRoot == null) return;
+		Transform slot = FindBone(mKnightRoot.transform, slotName);
+		if (slot == null) return;
+		for (int i = slot.childCount - 1; i >= 0; i--)
+		{
+			Transform child = slot.GetChild(i);
+			if (child != null)
+			{
+				Destroy(child.gameObject);
+			}
+		}
+	}
+
+	private void SetupSwordTrail(GameObject sword)
+	{
+		if (sword == null) return;
+		GameObject tipGo = new GameObject("SwordTip");
+		ObjectUtils.SetLayerRecursively(tipGo, gameObject.layer);
+		tipGo.transform.SetParent(sword.transform, false);
+		tipGo.transform.localPosition = new Vector3(0f, 0.75f, 0f);
+		mSwordTip = tipGo.transform;
+
+		TrailRenderer tr = tipGo.AddComponent<TrailRenderer>();
+		tr.time = 0.22f;
+		tr.startWidth = 0.26f;
+		tr.endWidth = 0.02f;
+		tr.minVertexDistance = 0.05f;
+		tr.enabled = false;
+		Shader sh = Shader.Find("Particles/Additive");
+		if (sh == null) sh = Shader.Find("Mobile/Particles/Additive");
+		if (sh == null) sh = Shader.Find("Sprites/Default");
+		if (sh != null)
+		{
+			Material trailMat = new Material(sh);
+			trailMat.color = new Color(0.55f, 0.85f, 1f, 0.9f);
+			tr.sharedMaterial = trailMat;
+		}
+		tr.startColor = new Color(0.65f, 0.92f, 1f, 0.95f);
+		tr.endColor = new Color(0.2f, 0.5f, 1f, 0f);
+		mSwordTrail = tr;
+	}
+
+	private GameObject AttachProp(string resourcePath, string slotName, Vector3 localPos, Vector3 localEuler, Material mat)
 	{
 		GameObject prefab = Resources.Load<GameObject>(resourcePath);
 		Transform slot = FindBone(mKnightRoot.transform, slotName);
 		if (prefab == null || slot == null)
 		{
-			return;
+			return null;
 		}
 		GameObject prop = Instantiate(prefab);
 		ObjectUtils.SetLayerRecursively(prop, gameObject.layer);
@@ -252,6 +355,7 @@ public sealed class KayKitKnightHero : MonoBehaviour
 		{
 			ApplyMaterialRecursive(prop, mat);
 		}
+		return prop;
 	}
 
 	private static Material CreateKnightMaterial(Texture2D tex, Material basis)
