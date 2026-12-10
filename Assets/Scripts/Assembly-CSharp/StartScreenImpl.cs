@@ -29,6 +29,9 @@ public class StartScreenImpl : MonoBehaviour, IGluiActionHandler
 
 	private void Awake()
 	{
+#if UNITY_STANDALONE_LINUX
+		KayKitPreviewCapture.Boot();
+#endif
 		DebugMain instance = SingletonSpawningMonoBehaviour<DebugMain>.Instance;
 		
 		timeScaleBackup = Time.timeScale;

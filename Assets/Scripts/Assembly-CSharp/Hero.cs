@@ -555,6 +555,10 @@ public class Hero : Character
 		ApplyHeroSkeletonMirroring();
 		ApplyBonusGhostIdleAnimation();
 		base.stats = GetHeroStats(mainData, base.ownerId);
+		if (base.ownerId == 0 && KayKitKnightHero.Enabled)
+		{
+			KayKitKnightHero.Install(this, heroModel);
+		}
 		ApplyBonusGhostNonAttackingStats();
 		ApplyBonusWaveEnemyIgnore();
 		if (WeakGlobalMonoBehavior<InGameImpl>.Exists && playerId == 0 && isLocalPlayer)
