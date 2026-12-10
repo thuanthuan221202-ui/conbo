@@ -213,11 +213,22 @@ jobs:
           allowDirtyBuild: true
 
 
+      - name: Package the Linux preview for another run
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" build/WingedPreview
+          chmod +x build/WingedPreview/Game.x86_64
+          tar -C build -czf winged-linux-preview.tar.gz WingedPreview
+
+      - name: Upload Linux preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: winged-samurai-linux
+          path: winged-linux-preview.tar.gz
+
       - name: Run the game in a virtual display
         run: |
           mkdir -p capture
-          chmod +x build/WingedPreview/Game.x86_64
-          if ! command -v xvfb-run || ! command -v ffmpeg; then
+          if ! command -v xvfb-run || ! command -v xauth || ! command -v ffmpeg; then
             sudo apt-get update
             sudo apt-get install -y xvfb xauth ffmpeg
           fi
