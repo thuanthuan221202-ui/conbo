@@ -280,7 +280,7 @@ public sealed class BossRoomActor : MonoBehaviour
 		ring.loop = true;
 		ring.positionCount = 36;
 		point.y -= 0.15f;
-		for (float elapsed = 0; elapsed < 0.36f; elapsed += Time.deltaTime)
+		for (float elapsed = 0; elapsed < 0.36f && ring; elapsed += Time.deltaTime)
 		{
 			float fraction = elapsed / 0.36f;
 			float radius = Mathf.Lerp(0.16f, 0.92f, fraction);
@@ -293,7 +293,6 @@ public sealed class BossRoomActor : MonoBehaviour
 			}
 			yield return null;
 		}
-		Destroy(ring.gameObject);
 	}
 
 	private static Material sparkMaterial;
