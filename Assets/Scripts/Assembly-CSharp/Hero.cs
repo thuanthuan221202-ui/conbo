@@ -1181,6 +1181,7 @@ public class Hero : Character
 					{
 						NoAttack = false;
 						base.controller.RangeAttack(base.bowAttackFrequency);
+						if (mainData.id == BossRoomActor.HeroId) controlledObject.GetComponent<BossRoomActor>()?.BeginShot();
 					}
 				}
 			}

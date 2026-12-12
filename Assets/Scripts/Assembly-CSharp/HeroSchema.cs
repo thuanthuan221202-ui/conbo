@@ -138,6 +138,7 @@ public class HeroSchema
 
 	public Texture2D GetDisplayIcon()
 	{
+		if (id == BossRoomActor.HeroId) return BossRoomActor.Badge(false);
 		string displayIconPath = GetDisplayIconPath();
 		Texture2D texture2D = LoadIconTexture(displayIconPath);
 		if (texture2D != null)

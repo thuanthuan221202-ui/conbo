@@ -308,6 +308,7 @@ public class EnemiesShowCase : WeakGlobalInstance<EnemiesShowCase>
 				}
 				ApplyMultiplayerZombieHelperShowcaseMirror(character, flag5);
 			}
+			if (enemy == BossRoomActor.BossId) BossRoomActor.Attach(character, true);
 			character.controller.ShowRoomWalk();
 			ObjectUtils.SetLayerRecursively(character.rootObject, LayerMask.NameToLayer("GLUI"));
 			character.rootObject.transform.parent = mOrigin.transform;

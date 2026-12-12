@@ -7,6 +7,9 @@ public class EnemySchema
 	{
 		EnemySchema bossCopy = (EnemySchema)MemberwiseClone();
 		bossCopy.id = BossRoomActor.BossId;
+		// Both weapon swings reach about two lane units at the contact frame.
+		bossCopy.meleeRange = 1.85f;
+		bossCopy.eatCooldown = 0f;
 		return bossCopy;
 	}
 

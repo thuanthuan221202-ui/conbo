@@ -73,6 +73,23 @@ public sealed class BossRoomActor : MonoBehaviour
 	private float castUntil;
 	private string cast;
 	private bool alternate;
+	private bool preview;
+	private float contact;
+	private float shotUntil;
+	private static readonly Texture2D[] badges = new Texture2D[2];
+
+	public static Texture2D Badge(bool isBoss)
+	{
+		int slot = isBoss ? 1 : 0;
+		if (!badges[slot])
+		{
+			string name = isBoss ? "impBadge" : "mageBadge";
+			Texture2D icon = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+			icon.LoadImage(Resources.Load<TextAsset>(Folder + name).bytes);
+			badges[slot] = icon;
+		}
+		return badges[slot];
+	}
 
 	public static void Attach(Character character, bool isBoss)
 	{
@@ -81,10 +98,16 @@ public sealed class BossRoomActor : MonoBehaviour
 		if (!view) view = root.AddComponent<BossRoomActor>();
 		view.actor = character;
 		view.boss = isBoss;
+		view.preview = !WeakGlobalMonoBehavior<InGameImpl>.Exists;
+		view.contact = float.NegativeInfinity;
+		view.shotUntil = 0f;
 		view.state = null;
 		view.castUntil = 0;
 		view.alternate = false;
+		view.lastMelee = null;
+		view.lastRanged = null;
 		if (!view.visual) view.Build(isBoss ? "boss" : "mage");
+		view.visual.localScale = Vector3.one * (isBoss ? (view.preview ? 0.55f : 1.14f) : 0.72f);
 		view.HideOriginal();
 		view.LateUpdate();
 	}
@@ -109,7 +132,7 @@ public sealed class BossRoomActor : MonoBehaviour
 		if (!models.TryGetValue(key, out model)) models[key] = model = new Model(key);
 		visual = new GameObject(key).transform;
 		visual.SetParent(transform, false);
-		visual.localScale = Vector3.one * (boss ? 1.14f : 0.72f);
+
 		foreach (Part part in model.parts)
 		{
 			GameObject piece = new GameObject(part.texture);
@@ -144,12 +167,16 @@ public sealed class BossRoomActor : MonoBehaviour
 	{
 		cast = ability.IndexOf("freeze", StringComparison.OrdinalIgnoreCase) >= 0 ? "skill2 freeze" : "skill3 fireblast";
 		castUntil = Time.time + 1.25f;
+		Flash(visual.position + Vector3.up * 0.9f, cast == "skill2 freeze" ? Color.cyan : new Color(1f, 0.42f, 0.08f), 0.85f);
 	}
 
 	private string CurrentClip()
 	{
+		if (preview) return boss ? "run" : "idle";
 		if (actor.health <= 0) return boss ? "defeat start" : "hitreact minor";
-		if (actor.controller.isInHurtState) return boss ? "hitreact critical" : "hitreact minor";
+		if (Time.time - contact < 0.33f) return boss && alternate ? "leap attack" : "attack1";
+		if (Time.time < shotUntil) return "attack1";
+		if (actor.controller.isInHurtState && !actor.controller.isAttacking) return boss ? "hitreact critical" : "hitreact minor";
 		if (Time.time < castUntil) return cast;
 		if (actor.controller.isAttacking)
 		{
@@ -162,10 +189,20 @@ public sealed class BossRoomActor : MonoBehaviour
 	private void LateUpdate()
 	{
 		if (actor == null || actor.controller == null || !visual) return;
-		if (Time.frameCount % 15 == 0) HideOriginal();
+		// Only hide the original rig and its equipment. Later children include live spell effects.
+		HideWeapon(actor.meleeWeaponPrefab);
+		HideWeapon(actor.rangedWeaponPrefab);
 		foreach (Renderer r in original) if (r && r.enabled) r.enabled = false;
-		visual.rotation = Quaternion.Euler(0, actor.controller.facing == FacingType.Left ? 142f : 34f, 0);
-		visual.position = actor.position + Vector3.up * (actor.mountedHealth > 0 ? 0.65f : 0f);
+		if (preview)
+		{
+			visual.localPosition = Vector3.zero;
+			visual.rotation = Quaternion.Euler(0, boss ? 205f : 155f, 0);
+		}
+		else
+		{
+			visual.rotation = Quaternion.Euler(0, actor.controller.facing == FacingType.Left ? 142f : 34f, 0);
+			visual.position = actor.position + Vector3.up * (actor.mountedHealth > 0 ? 0.65f : 0f);
+		}
 		string next = CurrentClip();
 		if (next != state)
 		{
@@ -174,6 +211,9 @@ public sealed class BossRoomActor : MonoBehaviour
 		}
 		short[][] frames = model.clips[state];
 		float tick = (Time.time - started) * 15f;
+		// Frame 15 is where the hammers land. The underlying attack event sets contact.
+		if (boss && (state == "attack1" || state == "leap attack"))
+			tick = contact >= started ? 15f + (Time.time - contact) * 15f : Mathf.Min(14f, tick * 3.5f);
 		if (state == "run" || state == "idle") tick %= frames.Length - 1;
 		else tick = Mathf.Min(tick, frames.Length - 1);
 		int index = (int)tick;
@@ -192,6 +232,106 @@ public sealed class BossRoomActor : MonoBehaviour
 			meshes[i].vertices = vertices;
 			meshes[i].RecalculateBounds();
 		}
+	}
+
+	private GameObject lastMelee;
+	private GameObject lastRanged;
+
+	private void HideWeapon(GameObject weapon)
+	{
+		if (!weapon || weapon == lastMelee || weapon == lastRanged) return;
+		if (weapon == actor.meleeWeaponPrefab) lastMelee = weapon;
+		else lastRanged = weapon;
+		foreach (MeshRenderer renderer in weapon.GetComponentsInChildren<MeshRenderer>(true))
+			original.Add(renderer);
+	}
+
+	private Vector3 Forward
+	{
+		get { return actor.controller.facing == FacingType.Left ? Vector3.back : Vector3.forward; }
+	}
+
+	public void BeginShot()
+	{
+		shotUntil = Time.time + 0.85f;
+		started = Time.time;
+	}
+
+	public Vector3 Fire()
+	{
+		Vector3 origin = visual.position + Vector3.up * 0.94f + Forward * 0.55f;
+		Flash(origin, new Color(0.5f, 1f, 0.28f), 0.48f);
+		return origin;
+	}
+
+	public void Strike()
+	{
+		contact = Time.time;
+		Vector3 point = visual.position + Forward * (boss ? 1.52f : 0.7f) + Vector3.up * (boss ? 0.23f : 0.8f);
+		if (boss) StartCoroutine(Shockwave(point));
+		Flash(point, boss ? new Color(1f, 0.55f, 0.12f) : new Color(0.75f, 0.45f, 1f), boss ? 0.95f : 0.55f);
+	}
+
+	private System.Collections.IEnumerator Shockwave(Vector3 point)
+	{
+		LineRenderer ring = new GameObject("Imp impact").AddComponent<LineRenderer>();
+		Destroy(ring.gameObject, 0.4f);
+		ring.sharedMaterial = SparkMaterial;
+		ring.loop = true;
+		ring.positionCount = 36;
+		point.y -= 0.15f;
+		for (float elapsed = 0; elapsed < 0.36f; elapsed += Time.deltaTime)
+		{
+			float fraction = elapsed / 0.36f;
+			float radius = Mathf.Lerp(0.16f, 0.92f, fraction);
+			ring.startWidth = ring.endWidth = 0.085f * (1f - fraction);
+			ring.startColor = ring.endColor = new Color(1f, 0.65f, 0.18f, 1f - fraction);
+			for (int i = 0; i < ring.positionCount; i++)
+			{
+				float angle = i * 2f * Mathf.PI / ring.positionCount;
+				ring.SetPosition(i, point + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius);
+			}
+			yield return null;
+		}
+		Destroy(ring.gameObject);
+	}
+
+	private static Material sparkMaterial;
+	private static Material SparkMaterial
+	{
+		get
+		{
+			if (!sparkMaterial) sparkMaterial = new Material(Shader.Find("Sprites/Default"));
+			return sparkMaterial;
+		}
+	}
+
+	private static void Flash(Vector3 point, Color tint, float radius)
+	{
+		GameObject effect = new GameObject("Boss Room impact");
+		effect.transform.position = point;
+		ParticleSystem sparks = effect.AddComponent<ParticleSystem>();
+		sparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+		var main = sparks.main;
+		main.loop = false;
+		main.startLifetime = new ParticleSystem.MinMaxCurve(0.18f, 0.4f);
+		main.startSpeed = new ParticleSystem.MinMaxCurve(radius * 1.5f, radius * 3.6f);
+		main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.1f);
+		main.startColor = new ParticleSystem.MinMaxGradient(Color.white, tint);
+		main.gravityModifier = 0.35f;
+		var emission = sparks.emission;
+		emission.enabled = false;
+		var shape = sparks.shape;
+		shape.shapeType = ParticleSystemShapeType.Sphere;
+		shape.radius = 0.06f;
+		ParticleSystemRenderer renderer = sparks.GetComponent<ParticleSystemRenderer>();
+		renderer.sharedMaterial = SparkMaterial;
+		renderer.renderMode = ParticleSystemRenderMode.Stretch;
+		renderer.lengthScale = 1.8f;
+		renderer.velocityScale = 0.055f;
+		sparks.Play();
+		sparks.Emit(27);
+		Destroy(effect, 0.55f);
 	}
 
 	private void OnDestroy()

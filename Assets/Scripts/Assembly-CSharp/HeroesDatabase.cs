@@ -296,7 +296,7 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 		{
 			return;
 		}
-		targetHero.icon = sourceHero.icon;
+		targetHero.icon = targetHero.id == BossRoomActor.HeroId ? BossRoomActor.Badge(false) : sourceHero.icon;
 		targetHero.storePortrait = sourceHero.storePortrait;
 		if (targetHero.icon == null && !string.IsNullOrEmpty(targetHero.IconPath))
 		{

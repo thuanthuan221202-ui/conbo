@@ -921,6 +921,7 @@ public class Character : Weakable
 	{
 		get
 		{
+			if (id == BossRoomActor.BossId) return meleeAttackGameRange;
 			if (controller.facing == FacingType.Right)
 			{
 				return new GameRange(position.z, position.z + mStats.meleeAttackRange * 1.3f);
@@ -2908,6 +2909,10 @@ public class Character : Weakable
 	private void OnAttackDelivery()
 	{
 		mMeleeAttackDelivered = true;
+		if (id == BossRoomActor.BossId || this is Hero)
+		{
+			controlledObject.GetComponent<BossRoomActor>()?.Strike();
+		}
 		List<Character> charactersInRange = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(meleeAttackHitGameRange, 1 - ownerId);
 		int num = knockbackPower;
 		float num2 = meleeFreeze;
@@ -2959,6 +2964,11 @@ public class Character : Weakable
 			Vector3 shotPosition = HasRifleUpgrade && rangedWeaponPrefab != null
 				? controller.FireRifle(rangedWeaponPrefab.transform.position)
 				: controller.autoPaperdoll.GetJointPosition("projectile_spawn");
+			if (this is Hero)
+			{
+				BossRoomActor mage = controlledObject.GetComponent<BossRoomActor>();
+				if (mage) shotPosition = mage.Fire();
+			}
 			WeakGlobalInstance<ProjectileManager>.Instance.SpawnProjectile(bowProjectile, bowDamage, this, singleAttackTarget, shotPosition, HasRifleUpgrade);
 		}
 		else
