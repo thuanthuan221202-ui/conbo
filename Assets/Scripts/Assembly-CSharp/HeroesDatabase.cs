@@ -250,6 +250,11 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 
 	private void BuildCustomHeroes()
 	{
+		HeroSchema sorceress = FindBuiltInHero("HeroAbility");
+		if (sorceress != null)
+		{
+			mCustomHeroes.Add(sorceress.CreateMageVariant());
+		}
 		mCustomHeroesBuilt = true;
 	}
 
@@ -275,6 +280,11 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 		{
 			sharedHeroHandle.Load(groupToLoad, true, null);
 			CopySharedHeroFrontEndResources(sharedHeroHandle.Data, customHero);
+			if (customHero.id == BossRoomActor.HeroId)
+			{
+				customHero.LoadCachedResources(1, 1, 1, false);
+				return;
+			}
 			CopyWeaponPrefabs(sharedHeroHandle.Data.MeleeWeapon, customHero.MeleeWeapon);
 			CopyWeaponPrefabs(sharedHeroHandle.Data.RangedWeapon, customHero.RangedWeapon);
 		}
@@ -325,6 +335,10 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 		{
 			customHero.icon = null;
 			customHero.storePortrait = null;
+			if (customHero.id == BossRoomActor.HeroId)
+			{
+				return; // The built-in Sorceress owns these shared weapon resources.
+			}
 			ClearWeaponPrefabs(customHero.MeleeWeapon);
 			ClearWeaponPrefabs(customHero.RangedWeapon);
 		}

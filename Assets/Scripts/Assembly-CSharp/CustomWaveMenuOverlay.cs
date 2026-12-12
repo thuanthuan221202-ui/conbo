@@ -170,7 +170,7 @@ public class CustomWaveMenuOverlay : MonoBehaviour
 				}
 			}
 			cachedEnemyIds.Add(id);
-			cachedEnemyNames[id] = disp;
+			cachedEnemyNames[id] = id == BossRoomActor.BossId ? "Imp Boss" : disp;
 			cachedEnemyBoss[id] = schema.boss;
 		}
 		// Disambiguate duplicate display names so variants are clearly distinct

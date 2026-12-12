@@ -3,6 +3,13 @@ using UnityEngine;
 [DataBundleClass(Category = "Design")]
 public class EnemySchema
 {
+	internal EnemySchema CreateImpBoss()
+	{
+		EnemySchema bossCopy = (EnemySchema)MemberwiseClone();
+		bossCopy.id = BossRoomActor.BossId;
+		return bossCopy;
+	}
+
 	[DataBundleKey]
 	public string id;
 

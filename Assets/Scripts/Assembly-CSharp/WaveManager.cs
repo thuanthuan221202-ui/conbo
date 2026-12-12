@@ -1902,6 +1902,7 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 			enemy.bowDamage *= charmSchema.multiplier;
 		}
 		enemy.SetupFromCharacterData(data);
+		if (data.id == BossRoomActor.BossId) BossRoomActor.Attach(enemy, true);
 		enemy.ActivateHealthBar();
 		if (data.resourceDropAlways != string.Empty)
 		{

@@ -329,6 +329,17 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 		}
 
 		SyncUpgradeableZombieEnemyStats();
+		DataBundleRecordHandle<EnemySchema> shuten;
+		if (!mHeroEnemies.ContainsKey(BossRoomActor.BossId) && mData.TryGetValue("ShutenDoji", out shuten))
+		{
+			EnemySchema imp = shuten.Data.CreateImpBoss();
+			int[] original = mBaseEnemyStats["ShutenDoji"];
+			imp.health = original[0];
+			imp.meleeDamage = original[1];
+			imp.bowDamage = original[2];
+			mHeroEnemies.Add(imp.id, imp);
+			addedAny = true;
+		}
 
 		if (addedAny)
 		{
@@ -430,6 +441,11 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 	{
 		if (es == null)
 		{
+			return;
+		}
+		if (es.id == BossRoomActor.BossId)
+		{
+			EnsureCustomCharLoaded(es, groupToLoad);
 			return;
 		}
 		if (!string.IsNullOrEmpty(es.enemyHeroId) && Singleton<HeroesDatabase>.Exists)

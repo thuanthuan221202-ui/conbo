@@ -275,6 +275,10 @@ public class EquipPageHeroes : EquipPage, UIHandlerComponent
 			{
 				AddDisplayedHero(list, heroId);
 			}
+			if (CustomWaveConfig.IsCustomWaveActive)
+			{
+				AddDisplayedHero(list, BossRoomActor.HeroId);
+			}
 			return list;
 		}
 		foreach (HeroSchema allHeroSchema in Singleton<HeroesDatabase>.Instance.AllHeroSchemas)

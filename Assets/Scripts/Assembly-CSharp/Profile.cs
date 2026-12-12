@@ -1228,10 +1228,13 @@ public class Profile : Singleton<Profile>
 		}
 	}
 
+	private bool customMageSelected;
+
 	public string heroID
 	{
 		get
 		{
+			if (CustomWaveConfig.IsCustomWaveActive && customMageSelected) return BossRoomActor.HeroId;
 			if (ChangingDefenseLoadout)
 			{
 				return SelectedDefendHero;
@@ -1269,6 +1272,8 @@ public class Profile : Singleton<Profile>
 			{
 				value = ModeAvailabilityRules.GetMultiplayerSafeHeroId(value);
 			}
+			customMageSelected = CustomWaveConfig.IsCustomWaveActive && value == BossRoomActor.HeroId;
+			if (customMageSelected) return;
 			if (ModeAvailabilityRules.IsZombieSinglePlayerContext() && !ModeAvailabilityRules.IsHeroSelectableForCurrentMode(value))
 			{
 				value = ModeAvailabilityRules.GetPrimaryZombieHeroId();
