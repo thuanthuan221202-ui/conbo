@@ -1,0 +1,20 @@
+name: Publish Mage duel video
+on:
+  push:
+    branches: [preview/publish-mage-duel-video]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify and publish the video
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=thuanthuan221202-ui/conbo
+          file=Mage-vs-Imp-Boss-Zen-Garden.mp4
+          gh api "repos/$repo/git/blobs/34745e5da2a70a65f9aa4db58d1a174bae06bb75" --jq .content | base64 -d > "$file"
+          echo "4edb3ed4ba73fc35ddc54a0d1602fc7d4d59118e9e0b598df679522ad5bf9f89  $file" | sha256sum -c -
+          gh release create mage-imp-boss-zen-garden-demo --repo "$repo" --target main --latest=false --title 'Mage vs Imp Boss – Zen Garden' --notes 'Video trận thử trên Zen Garden với nhân vật từ Unity Boss Room.' "$file"
