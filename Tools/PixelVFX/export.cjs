@@ -7,7 +7,25 @@ require(src + '/engine/pxfx.js');
 require(src + '/engine/kit.js');
 fs.copyFileSync(src + '/LICENSE', path.join(dest, 'PixelVFX-LICENSE.txt'));
 for (const id of ['sword-rain','phantom-cavalry','thunder-strike']) {
-  require(src + '/fx/' + id + '.js');
+  // Change the source geometry before rasterizing. Keep the endpoints, rider
+  // trajectories and hit timings intact. Fail if upstream changes the layout.
+  let code = fs.readFileSync(path.join(src, 'fx', id + '.js'), 'utf8');
+  function adjust(from, to, count = 1) {
+    if (code.split(from).length !== count + 1) throw Error(id + ': expected ' + from);
+    code = code.split(from).join(to);
+  }
+  if (id === 'thunder-strike') {
+    adjust('VZ = 2.6', 'VZ = 4.15');
+    adjust('r: 2.1, h: 3.2', 'r: 2.1, h: 4.55');
+  } else if (id === 'sword-rain') {
+    adjust('[4.45, 4.0, 3.55]', '[5.45, 5.0, 4.55]', 2);
+    adjust('FR = 2.2', 'FR = 3.0');
+    adjust('RR[i] * 2.2 * g', 'RR[i] * 3.0 * g');
+    adjust('r: 4.8, h: 3.8', 'r: 4.8, h: 5.45');
+  } else {
+    adjust('G: [-4.35, .2, 1.55]', 'G: [-4.95, .2, 2.06]');
+  }
+  require('vm').runInThisContext(code, {filename: id + '.js'});
   const d = PXFX.get(id), timing = PXFX.timing(d, {}), v = new PXFX.View(null,240,150);
   v.night = v.transparent = v.noProps = true;
   // Keep the original layout for particles and impacts, skip painting the sample opponents.

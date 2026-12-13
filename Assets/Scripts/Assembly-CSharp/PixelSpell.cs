@@ -28,12 +28,16 @@ public sealed class PixelSpell : MonoBehaviour
 			atlas.filterMode = FilterMode.Point;
 			atlas.wrapMode = TextureWrapMode.Clamp;
 			sprites = new Sprite[times.Length];
-			Vector2 pivot = name == Thunder ? new Vector2(.5f, .28f) : new Vector2(.55f, .29f);
+			// Match each exported camera's ground projection on both depth layers.
+			bool rain = name == "sword-rain" || name == "sword-rain-sky";
+			Vector2 pivot = name == Thunder ? new Vector2(.5f, .208f) :
+				rain ? new Vector2(.55f, .235f) : new Vector2(.55f, .29f);
+			float pixelsPerUnit = name == Thunder ? 23.8f : rain ? 22.8f : 24f;
 			int w = atlas.width / 8, h = w * 5 / 8;
 			for (int i = 0; i < times.Length; i++)
 			{
 				Rect rect = new Rect(i % 8 * w, atlas.height - h * (1 + i / 8), w, h);
-				sprites[i] = Sprite.Create(atlas, rect, pivot, name == Thunder ? 31 : w / 10f, 0, SpriteMeshType.FullRect);
+				sprites[i] = Sprite.Create(atlas, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
 			}
 		}
 	}
@@ -81,10 +85,17 @@ public sealed class PixelSpell : MonoBehaviour
 
 	public static void Strike(Character source, Character victim, float rangedDamage)
 	{
-		var fx = Spawn(source, Thunder, victim.position);
+		var fx = Spawn(source, Thunder, GroundPoint(victim));
 		fx.target = victim;
 		fx.damage = rangedDamage;
-		if (victim.id == BossRoomActor.BossId) fx.anchor += Vector3.up * .9f;
+	}
+
+	private static Vector3 GroundPoint(Character victim)
+	{
+		Vector3 point = victim.position;
+		var rail = WeakGlobalInstance<RailManager>.Instance;
+		if (rail != null) point.y = rail.GetY(point.z);
+		return point;
 	}
 
 	public static void Execute(Character source, string id)
@@ -132,7 +143,7 @@ public sealed class PixelSpell : MonoBehaviour
 		{
 			if (target != null && target.controlledObject && target.health > 0)
 			{
-				if (t < .65f) anchor = target.position + Vector3.up * (target.id == BossRoomActor.BossId ? .9f : 0);
+				if (t < .65f) anchor = GroundPoint(target);
 				if (damage > 0 && t >= .22f && delivered == 0)
 				{
 					delivered++;
