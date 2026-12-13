@@ -125,8 +125,10 @@ public sealed class PixelSpell : MonoBehaviour
 	internal static void Bolt(Character source, Character victim, float power, bool arc)
 	{
 		float sign = source.controller.facing == FacingType.Left ? -1 : 1;
-		Vector3 start = (arc ? WaterWyvern.FlightPosition(source) : source.position) + Vector3.up * (arc ? 1.52f : source.mountedHealth > 0 ? 1.65f : 1f);
-		var fx = Spawn(source, arc ? Arc : Ice, start + Vector3.forward * sign * (arc ? .3f : .68f));
+		Vector3 start = arc ? WaterWyvern.FlightPosition(source) + Vector3.up * 1.52f + Vector3.forward * sign * .3f
+			: source.controlledObject.GetComponent<BossRoomActor>().BoltOrigin;
+		var fx = Spawn(source, arc ? Arc : Ice, start);
+		if (!arc) fx.level = Singleton<Profile>.Instance.GetRangedWeaponLevel(BossRoomActor.RogueId);
 		fx.target = victim;
 		fx.damage = power;
 		fx.endpoint = AimPoint(victim);
@@ -242,7 +244,8 @@ public sealed class PixelSpell : MonoBehaviour
 				if (t >= (kind == Ice ? 1.5f : .42f))
 				{
 					delivered++;
-					target.RecievedAttack(kind == Ice ? EAttackType.Arrow : EAttackType.Lightning, damage, caster);
+					if (kind == Ice) HitWithIce();
+					else target.RecievedAttack(EAttackType.Lightning, damage, caster);
 				}
 			}
 			return;
@@ -266,6 +269,32 @@ public sealed class PixelSpell : MonoBehaviour
 		}
 	}
 
+	private void HitWithIce()
+	{
+		const float blastRadius = 1.5f;
+		float centerZ = target.position.z;
+		bool hit = IceDamage(target, damage);
+		if (level >= 5)
+		{
+			BossRoomEffects.FrostBurst(endpoint, blastRadius);
+			foreach (var other in WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(
+				centerZ - blastRadius, centerZ + blastRadius, 1 - caster.ownerId))
+			{
+				if (other == target || other.isBase || !other.controlledObject) continue;
+				hit |= IceDamage(other, damage * .25f);
+			}
+		}
+		if (hit && caster.controlledObject)
+			caster.controlledObject.GetComponent<BossRoomActor>()?.RegisterBoltHit();
+	}
+
+	private bool IceDamage(Character victim, float amount)
+	{
+		float before = victim.health + victim.mountedHealth;
+		victim.RecievedAttack(EAttackType.Arrow, amount, caster);
+		return victim.health + victim.mountedHealth < before;
+	}
+
 	private void LateUpdate()
 	{
 		var game = WeakGlobalMonoBehavior<InGameImpl>.Instance;
@@ -285,7 +314,20 @@ public sealed class PixelSpell : MonoBehaviour
 			end.z = screen.z;
 			Vector3 span = cam.ScreenToWorldPoint(end) - transform.position;
 			Vector3 axis = new Vector3(84 * direction, kind == Arc ? -53 : -44, 0);
-			transform.localScale = Vector3.one * (span.magnitude / axis.magnitude);
+			if (kind == Ice)
+			{
+				// The original atlas moves the dart across 84 x 44 pixels. Cancel
+				// that baked displacement and move the fixed-size sprite instead.
+				float t = clip.times[Mathf.Min((int)(age * Fps), clip.times.Length - 1)];
+				float u = Mathf.InverseLerp(.3f, 1.5f, t);
+				float travel = .12f * (1f - Mathf.Pow(1f - Mathf.Clamp01(u / .16f), 3)) + .88f * Mathf.Pow(u, 2.5f);
+				float baked = Mathf.Lerp(-.06f, 1, travel);
+				float scale = .018f * (cam.orthographic ? 1 : screen.z / depth);
+				float headStart = Mathf.Min(.41f * screen.z / depth, span.magnitude * .45f);
+				transform.position += span.normalized * (Mathf.Lerp(headStart, span.magnitude, travel) - baked * axis.magnitude * scale);
+				transform.localScale = Vector3.one * scale;
+			}
+			else transform.localScale = Vector3.one * (span.magnitude / axis.magnitude);
 			if (span.sqrMagnitude > .0001f)
 				transform.rotation = Quaternion.FromToRotation(cam.transform.rotation * axis, span) * cam.transform.rotation;
 		}

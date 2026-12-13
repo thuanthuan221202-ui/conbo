@@ -333,7 +333,7 @@ public class StoreAvailability
 		{
 			bool mage = heroID == BossRoomActor.HeroId;
 			item.title = (mage ? "Thunder Strike Lv " : "Frostcrystal Dart Lv ") + num;
-			item.details.AddSmallDescription(mage ? "Increase lightning damage." : "Increase ice shard damage.");
+			item.details.AddSmallDescription(mage ? "Increase lightning damage." : "Lv 5+: ice burst deals 25% damage to nearby enemies.");
 		}
 		else
 		{

@@ -28,7 +28,18 @@ public sealed class BossRoomActor : MonoBehaviour
 
 	// Mesh slots and vertex indices in the packed CharacterSet clips.
 	private const int Staff = 7;
-	private const int StaffTip = 528;
+	private const int Crossbow = 7;
+	private const int CrossbowTip = 1042;
+
+	// The first 36 vertices are the turquoise crystal, not the wood above it.
+	private Vector3 CrystalCenter()
+	{
+		Vector3 sum = Vector3.zero;
+		for (int i = 0; i < 36; i++) sum += buffers[Staff][i];
+		return visual.TransformPoint(sum / 36f);
+	}
+
+	public Vector3 BoltOrigin => VisualPoint(Crossbow, CrossbowTip);
 	private const int LeftHammer = 9;
 	private const int RightHammer = 11;
 	private const int HammerTip = 371;
@@ -111,7 +122,33 @@ public sealed class BossRoomActor : MonoBehaviour
 	private float released = float.NegativeInfinity;
 	private BossRoomEffects swing;
 	private BossRoomEffects charge;
-	private static readonly Texture2D[] badges = new Texture2D[5];
+	private ParticleSystem comboFlame;
+	private int consecutiveHits;
+	private float lastHit;
+
+	internal void RegisterBoltHit()
+	{
+		if (!rogue || actor.health <= 0 || !isActiveAndEnabled) return;
+		if (Time.time - lastHit >= 2f) ResetCombo();
+		lastHit = Time.time;
+		if (++consecutiveHits != 10) return;
+		if (!comboFlame) comboFlame = BossRoomEffects.BackFlame(transform);
+		PositionFlame();
+		comboFlame.Play();
+	}
+
+	private void PositionFlame()
+	{
+		comboFlame.transform.position = visual.position - Forward * .55f + Vector3.up * .77f;
+	}
+
+	private void ResetCombo()
+	{
+		consecutiveHits = 0;
+		if (comboFlame) comboFlame.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+	}
+	private static readonly Texture2D[] badges = new Texture2D[6];
+	internal static Texture2D OnmorakiBadge() => LoadBadge(5, "onmorakiBadge");
 	public static Texture2D CrossbowBadge() => LoadBadge(4, "rogueCrossbow");
 
 	public static Texture2D Badge(bool isBoss)
@@ -125,6 +162,7 @@ public sealed class BossRoomActor : MonoBehaviour
 		{
 			Texture2D icon = new Texture2D(2, 2, TextureFormat.RGBA32, false);
 			icon.LoadImage(Resources.Load<TextAsset>(Folder + name).bytes);
+			icon.name = name;
 			badges[slot] = icon;
 		}
 		return badges[slot];
@@ -139,6 +177,7 @@ public sealed class BossRoomActor : MonoBehaviour
 		view.boss = isBoss;
 		view.rogue = isRogue;
 		view.preview = !WeakGlobalMonoBehavior<InGameImpl>.Exists;
+		view.ResetCombo();
 		view.contact = float.NegativeInfinity;
 		view.shotUntil = 0f;
 		view.state = null;
@@ -223,7 +262,7 @@ public sealed class BossRoomActor : MonoBehaviour
 		if (rogue)
 		{
 			if (Time.time < shotUntil && !actor.controller.isMoving && actor.controller.currentAnimation != "attack") return "throw";
-			if (Time.time - contact < .38f || actor.controller.isAttacking)
+			if (Time.time - contact < .19f || actor.controller.isAttacking)
 				return alternate ? "attack2" : "attack1";
 		}
 		if (boss && (actor.controller.isAttacking || bossClock - bossImpact < .33f))
@@ -273,7 +312,7 @@ public sealed class BossRoomActor : MonoBehaviour
 		if (rogue && state == "throw")
 			tick = released >= started ? 6f + (Time.time - released) * 72f : Mathf.Min(5f, tick * 4.8f);
 		if (rogue && (state == "attack1" || state == "attack2"))
-			tick = contact >= started ? 8f + (Time.time - contact) * 24f : Mathf.Min(7f, tick * 1.6f);
+			tick = contact >= started ? 8f + (Time.time - contact) * 48f : Mathf.Min(7f, tick * 3.2f);
 		tick = Mathf.Clamp(tick, 0, frames.Length - 1);
 		if (!boss && state == "attack1" && Time.time < shotUntil)
 		{
@@ -295,8 +334,18 @@ public sealed class BossRoomActor : MonoBehaviour
 		}
 		ApplyPose(frames, tick);
 		if (preview) return;
-		if (charge && Time.time < shotUntil && released < started)
-			charge.transform.position = VisualPoint(Staff, StaffTip);
+		if (consecutiveHits > 0)
+		{
+			if (Time.time - lastHit >= 2f || actor.health <= 0) ResetCombo();
+			else if (consecutiveHits >= 10) PositionFlame();
+		}
+		if (!boss && !rogue)
+		{
+			if (!charge) charge = BossRoomEffects.Glow(CrystalCenter());
+			charge.transform.position = CrystalCenter();
+			charge.gameObject.SetActive(actor.health > 0);
+			charge.transform.localScale = Vector3.one * (Time.time < shotUntil ? .85f : .5f);
+		}
 		if (boss && (state == "attack1" || state == "leap attack") && tick < 17f)
 		{
 			if (!swing) swing = BossRoomEffects.Swing(visual);
@@ -352,7 +401,6 @@ public sealed class BossRoomActor : MonoBehaviour
 		shotUntil = Time.time + (rogue ? .3f : .85f);
 		released = float.NegativeInfinity;
 		if (rogue) { started = Time.time; return; }
-		charge = BossRoomEffects.Glow(VisualPoint(Staff, StaffTip), 0.72f);
 		started = Time.time;
 	}
 
@@ -362,6 +410,7 @@ public sealed class BossRoomActor : MonoBehaviour
 		if (rogue)
 		{
 			state = "throw";
+			ApplyPose(model.clips[state], 6f);
 			started = released;
 			shotUntil = released + .24f;
 			return;
@@ -369,13 +418,15 @@ public sealed class BossRoomActor : MonoBehaviour
 		state = "attack1";
 		shotUntil = released + 0.52f;
 		ApplyPose(model.clips[state], 7f);
-		Vector3 origin = VisualPoint(Staff, StaffTip);
-		if (charge) Destroy(charge.gameObject);
+		Vector3 origin = CrystalCenter();
 		Flash(origin, new Color(0.4f, 0.75f, 1f), 0.48f);
 	}
 
 	public void Strike()
 	{
+		// The donor animation can deliver a pending attack during scene teardown.
+		if (!isActiveAndEnabled || !visual || !WeakGlobalMonoBehavior<InGameImpl>.Exists ||
+			!WeakGlobalMonoBehavior<InGameImpl>.Instance.gameCamera) return;
 		contact = Time.time;
 		if (rogue)
 		{
@@ -458,6 +509,7 @@ public sealed class BossRoomActor : MonoBehaviour
 
 	private void OnDisable()
 	{
+		ResetCombo();
 		if (charge) Destroy(charge.gameObject);
 		if (swing) Destroy(swing.gameObject);
 	}

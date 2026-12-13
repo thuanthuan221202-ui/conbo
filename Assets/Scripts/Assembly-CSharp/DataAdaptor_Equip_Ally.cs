@@ -234,6 +234,13 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 				SetGluiTextInChild(text_RightCounter, num2.ToString());
 			}
 		}
+		// Both the ally list and equipped slots reuse these cells. A champion
+		// overlay can otherwise cover the portrait with a generic texture.
+		if (data is HelperSchema ally && ally.IsOnmoraki)
+		{
+			texture2D = BossRoomActor.OnmorakiBadge();
+			texture2D2 = null;
+		}
 		if (icon != null)
 		{
 			if (texture2D != null)

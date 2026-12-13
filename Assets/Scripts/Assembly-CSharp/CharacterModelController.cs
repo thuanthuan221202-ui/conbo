@@ -1864,6 +1864,7 @@ public class CharacterModelController : TaggedAnimPlayerController
 
 	public void SetArrowVisible(bool v)
 	{
+		if (BossRoomActor.IsGuest(CollectionFxCharacterId)) v = false;
 		if (string.IsNullOrEmpty(ProjectileType))
 		{
 			return;

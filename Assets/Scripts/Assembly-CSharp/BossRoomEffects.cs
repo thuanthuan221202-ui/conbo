@@ -112,14 +112,98 @@ public sealed class BossRoomEffects : MonoBehaviour
 		Destroy(gameObject);
 	}
 
-	public static BossRoomEffects Glow(Vector3 point, float life)
+	private static Material flameMaterial;
+	private static Material FlameMaterial()
 	{
-		BossRoomEffects effect = Create("Mage focus", life);
+		if (flameMaterial) return flameMaterial;
+		const int size = 32;
+		var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+		tex.wrapMode = TextureWrapMode.Clamp;
+		for (int y = 0; y < size; y++)
+		for (int x = 0; x < size; x++)
+		{
+			float h = y / (size - 1f);
+			float width = Mathf.Max(.01f, (1 - h) * Mathf.Sqrt(h) * 1.22f);
+			float d = Mathf.Abs(x / (size - 1f) - .5f) / width;
+			tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.SmoothStep(0, 1, (1 - d) * 1.55f) * Mathf.Sin(h * Mathf.PI)));
+		}
+		tex.Apply(false, true);
+		flameMaterial = new Material(BossRoomActor.SparkMaterial);
+		flameMaterial.mainTexture = tex;
+		return flameMaterial;
+	}
+
+	internal static ParticleSystem BackFlame(Transform parent)
+	{
+		var flame = new GameObject("Rogue combo flame").AddComponent<ParticleSystem>();
+		flame.transform.SetParent(parent, false);
+		flame.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+		var main = flame.main;
+		main.playOnAwake = false;
+		main.startLifetime = new ParticleSystem.MinMaxCurve(.27f, .46f);
+		main.startSize = new ParticleSystem.MinMaxCurve(.15f, .36f);
+		main.startSpeed = 0;
+		main.simulationSpace = ParticleSystemSimulationSpace.Local;
+		var shape = flame.shape;
+		shape.shapeType = ParticleSystemShapeType.Sphere;
+		shape.radius = .12f;
+		var velocity = flame.velocityOverLifetime;
+		velocity.enabled = true;
+		velocity.space = ParticleSystemSimulationSpace.World;
+		velocity.y = 1.4f;
+		var emission = flame.emission;
+		emission.rateOverTime = 58;
+		var color = flame.colorOverLifetime;
+		var heat = new Gradient();
+		heat.SetKeys(new[] { new GradientColorKey(Color.yellow, 0),
+			new GradientColorKey(new Color(1,.26f,.02f), .45f), new GradientColorKey(Color.red, 1) },
+			new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(.85f,.52f), new GradientAlphaKey(0,1) });
+		color.enabled = true;
+		color.color = heat;
+		var shrink = flame.sizeOverLifetime;
+		shrink.enabled = true;
+		shrink.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0,1,1,0));
+		var renderer = flame.GetComponent<ParticleSystemRenderer>();
+		renderer.sharedMaterial = FlameMaterial();
+		renderer.renderMode = ParticleSystemRenderMode.VerticalBillboard;
+		return flame;
+	}
+
+	internal static void FrostBurst(Vector3 center, float radius)
+	{
+		var fx = Create("Ice blast", .38f);
+		fx.StartCoroutine(fx.ExpandFrost(center, radius));
+	}
+
+	private IEnumerator ExpandFrost(Vector3 center, float radius)
+	{
+		var ring = Line(Color.cyan, .08f, 32);
+		ring.loop = true;
+		for (float age = 0; age < .33f; age += Time.deltaTime)
+		{
+			float remaining = 1f - age / .33f;
+			ring.startColor = ring.endColor = new Color(.58f,.91f,1,remaining);
+			ring.startWidth = ring.endWidth = .105f * remaining;
+			for (int i = 0; i < ring.positionCount; i++)
+			{
+				float angle = i * Mathf.PI * 2 / ring.positionCount;
+				ring.SetPosition(i, center + new Vector3(0, .36f * Mathf.Sin(angle), Mathf.Cos(angle)) *
+					(radius * (1 - remaining * remaining)));
+			}
+			yield return null;
+		}
+		ring.enabled = false;
+	}
+
+	public static BossRoomEffects Glow(Vector3 point)
+	{
+		var effect = new GameObject("Mage focus").AddComponent<BossRoomEffects>();
 		effect.transform.position = point;
 		for (int i = 0; i < 3; i++)
 		{
 			LineRenderer glow = effect.Line(i == 0 ? Blue : i == 1 ? Mint : Color.white, 0.32f - i * 0.095f, 2);
 			glow.useWorldSpace = false;
+			glow.widthMultiplier *= .8f;
 			glow.sortingOrder = 2 + i;
 			glow.numCapVertices = 10;
 			glow.SetPosition(0, Vector3.zero);

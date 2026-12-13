@@ -740,14 +740,12 @@ public class HelperSchema
 		return TryGetHUDIcon(0);
 	}
 
+	internal bool IsOnmoraki => string.Equals(id, "onmoraki", StringComparison.OrdinalIgnoreCase) ||
+		string.Equals(monsterEnemyId, "Onmoraki", StringComparison.OrdinalIgnoreCase);
+
 	public Texture2D TryGetHUDIcon(int level)
 	{
-		if (string.Equals(id, "onmoraki", StringComparison.OrdinalIgnoreCase) ||
-			string.Equals(monsterEnemyId, "Onmoraki", StringComparison.OrdinalIgnoreCase))
-		{
-			var portrait = Resources.Load<Texture2D>("ui/textures/dynamicicons/allies/Ally_Onmoraki");
-			if (portrait) return HUDIcon = portrait;
-		}
+		if (IsOnmoraki) return HUDIcon = BossRoomActor.OnmorakiBadge();
 		if (!string.IsNullOrEmpty(monsterEnemyId))
 		{
 			if (HUDIcon == null)

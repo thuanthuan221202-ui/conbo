@@ -207,6 +207,7 @@ public class Hero : Character
 		result.meleeAttackRange = meleeWeapon.GetLevel(level).attackRange;
 		result.meleeAttackDamage += meleeWeapon.Damage(level);
 		result.meleeAttackFrequency = meleeWeapon.GetLevel(level).attackFrequency;
+		if (mainData.id == BossRoomActor.RogueId) result.meleeAttackFrequency *= .5f;
 		result.knockbackPower = meleeWeapon.GetLevel(level).knockbackPower;
 		switch ((ownerId == 0) ? Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Sword") : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.swordsCollected)
 		{
@@ -986,7 +987,7 @@ public class Hero : Character
 			if (mCollectionArmorSchema != null)
 			{
 				GameObject visualFX = mCollectionArmorSchema.visualFX;
-				if (visualFX != null)
+				if (visualFX != null && !BossRoomActor.IsGuest(heroID))
 				{
 					AdjustHeroDefenseArmorGlowForRightToLeft(base.controller.SpawnEffectAtJoint(visualFX, "body_effect", true), visualFX);
 				}
@@ -1001,7 +1002,7 @@ public class Hero : Character
 		if (mCharacterArmorSchema != null)
 		{
 			GameObject visualFX2 = mCharacterArmorSchema.visualFX;
-			if (visualFX2 != null)
+			if (visualFX2 != null && !BossRoomActor.IsGuest(heroID))
 			{
 				AdjustHeroDefenseArmorGlowForRightToLeft(base.controller.SpawnEffectAtJoint(visualFX2, "body_effect", true), visualFX2);
 			}
@@ -1169,7 +1170,7 @@ public class Hero : Character
 				if (base.canMeleeAttack)
 				{
 					StartMeleeAttackDelayTimer();
-					base.controller.Attack(base.meleeAttackFrequency);
+					base.controller.Attack(mainData.id == BossRoomActor.RogueId ? base.meleeAttackFrequency * .85f : base.meleeAttackFrequency);
 					NoAttack = false;
 				}
 			}
@@ -1724,6 +1725,7 @@ public class Hero : Character
 	private void RestoreMeleeWeapon()
 	{
 		DestroyMeleeWeaponPrefabs();
+		if (BossRoomActor.IsGuest(mainData.id)) return;
 		if (!IsBonusGhostHero())
 		{
 			WeaponSchema meleeWeapon = mainData.MeleeWeapon;
@@ -1846,6 +1848,7 @@ public class Hero : Character
 			return;
 		}
 		DestroyRangedWeaponPrefab();
+		if (BossRoomActor.IsGuest(mainData.id)) return;
 		if (!IsBonusGhostHero())
 		{
 			WeaponSchema rangedWeapon = mainData.RangedWeapon;
