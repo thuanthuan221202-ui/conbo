@@ -11,7 +11,28 @@ public sealed class WaterWyvern : MonoBehaviour
 	private Renderer[] hidden;
 	private bool preview;
 	private int row;
+	private AutoPaperdoll.LabeledJoint impact;
+	private AutoPaperdoll.Offset originalOffset;
+
+	private void OnDisable()
+	{
+		if (impact != null) impact.transformOffset = originalOffset;
+		impact = null;
+	}
 	private float time, fireUntil;
+
+	// Keep lane coordinates for targeting, with a shared visual pivot for the sprite and projectiles.
+	public static Vector3 FlightPosition(Character unit)
+	{
+		var point = unit.position;
+		var game = WeakGlobalMonoBehavior<InGameImpl>.Instance;
+		float platform = 2.35f;
+		if (game && game.villageArcher != null)
+			foreach (var slot in game.villageArcher)
+				if (slot) platform = Mathf.Max(platform, slot.position.y);
+		point.y = Mathf.Max(point.y, platform + .25f);
+		return point;
+	}
 
 	public static void Attach(Character unit, bool showcase)
 	{
@@ -69,7 +90,20 @@ public sealed class WaterWyvern : MonoBehaviour
 		{
 			var game = WeakGlobalMonoBehavior<InGameImpl>.Instance;
 			if (game && game.gameCamera) sprite.transform.rotation = game.gameCamera.transform.rotation;
-			sprite.transform.position = actor.position;
+			sprite.transform.position = FlightPosition(actor);
+			// Native arrows and hit effects both follow this joint on the hidden rig.
+			if (impact == null && control.autoPaperdoll)
+			{
+				impact = control.autoPaperdoll.GetJointData("impact_target");
+				if (impact != null)
+				{
+					originalOffset = impact.transformOffset;
+					impact.transformOffset = new AutoPaperdoll.Offset();
+				}
+			}
+			if (impact != null && impact.joint)
+				impact.transformOffset.position = Quaternion.Inverse(impact.joint.rotation) *
+					(sprite.transform.position + Vector3.up * 1.25f - impact.joint.position);
 		}
 	}
 }

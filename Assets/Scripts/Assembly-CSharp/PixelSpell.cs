@@ -116,17 +116,23 @@ public sealed class PixelSpell : MonoBehaviour
 		return fx;
 	}
 
+	private static Vector3 AimPoint(Character unit)
+	{
+		return unit.id == WaterWyvern.Id ? WaterWyvern.FlightPosition(unit) + Vector3.up * 1.25f :
+			unit.position + Vector3.up * .72f;
+	}
+
 	internal static void Bolt(Character source, Character victim, float power, bool arc)
 	{
 		float sign = source.controller.facing == FacingType.Left ? -1 : 1;
-		Vector3 start = source.position + Vector3.up * (arc ? 1.52f : source.mountedHealth > 0 ? 1.5f : .85f);
-		var fx = Spawn(source, arc ? Arc : Ice, start + Vector3.forward * sign * .3f);
+		Vector3 start = (arc ? WaterWyvern.FlightPosition(source) : source.position) + Vector3.up * (arc ? 1.52f : source.mountedHealth > 0 ? 1.65f : 1f);
+		var fx = Spawn(source, arc ? Arc : Ice, start + Vector3.forward * sign * (arc ? .3f : .68f));
 		fx.target = victim;
 		fx.damage = power;
-		fx.endpoint = victim.position + Vector3.up * .72f;
+		fx.endpoint = AimPoint(victim);
 		fx.direction = fx.endpoint.z < fx.anchor.z ? -1 : 1;
 		fx.display.flipX = fx.direction < 0;
-		fx.playback = arc ? 5f : 4.5f;
+		fx.playback = arc ? 5f : 8f;
 	}
 
 	internal static void Slash(Character source, bool vertical)
@@ -159,9 +165,14 @@ public sealed class PixelSpell : MonoBehaviour
 
 	public static void Strike(Character source, Character victim, float rangedDamage)
 	{
-		var fx = Spawn(source, Thunder, GroundPoint(victim));
+		var fx = Spawn(source, Thunder, StrikePoint(victim));
 		fx.target = victim;
 		fx.damage = rangedDamage;
+	}
+
+	private static Vector3 StrikePoint(Character victim)
+	{
+		return victim.id == WaterWyvern.Id ? WaterWyvern.FlightPosition(victim) : GroundPoint(victim);
 	}
 
 	private static Vector3 GroundPoint(Character victim)
@@ -227,7 +238,7 @@ public sealed class PixelSpell : MonoBehaviour
 		{
 			if (target.controlledObject && target.health > 0 && delivered == 0)
 			{
-				endpoint = target.position + Vector3.up * .72f;
+				endpoint = AimPoint(target);
 				if (t >= (kind == Ice ? 1.5f : .42f))
 				{
 					delivered++;
@@ -240,7 +251,7 @@ public sealed class PixelSpell : MonoBehaviour
 		{
 			if (target != null && target.controlledObject && target.health > 0)
 			{
-				if (t < .65f) anchor = GroundPoint(target);
+				if (t < .65f) anchor = StrikePoint(target);
 				if (damage > 0 && t >= .22f && delivered == 0)
 				{
 					delivered++;

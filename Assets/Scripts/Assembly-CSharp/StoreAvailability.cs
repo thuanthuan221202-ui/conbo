@@ -324,7 +324,11 @@ public class StoreAvailability
 		item.details.AddStat("strength_stats", Mathf.RoundToInt(mainData.Extrapolate(curLevel, (WeaponLevelSchema ls) => ls.damage, (WeaponSchema s) => s.infiniteUpgradeDamage)).ToString(), Mathf.RoundToInt(mainData.Extrapolate(num, (WeaponLevelSchema ls) => ls.damage, (WeaponSchema s) => s.infiniteUpgradeDamage)).ToString());
 		WeaponLevelSchema weaponLevelSchema = mainData.Levels[Mathf.Clamp(num - 1, 0, num2 - 1)];
 		string iconPath = weaponLevelSchema.IconPath;
-		item.LoadIcon(iconPath);
+		if (heroID == BossRoomActor.RogueId && isRanged)
+			item.icon = BossRoomActor.CrossbowBadge();
+		else if (BossRoomActor.IsGuest(heroID))
+			item.LoadIcon("UI/Textures/DynamicIcons/Upgrades/" + (isRanged ? "Sorceress_Staff_Electric" : "Kunoichi_Blades_Double"));
+		else item.LoadIcon(iconPath);
 		if (isRanged && BossRoomActor.IsGuest(heroID))
 		{
 			bool mage = heroID == BossRoomActor.HeroId;

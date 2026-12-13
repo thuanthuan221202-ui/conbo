@@ -315,7 +315,9 @@ public class HUDHealthBarMini
 		}
 		else
 		{
-			position += mJointOffset + kWorldOffset;
+			position = mObservedChar.id == WaterWyvern.Id
+				? WaterWyvern.FlightPosition(mObservedChar) + Vector3.up * .55f
+				: position + mJointOffset + kWorldOffset;
 		}
 		mHealthBarObjXForm.position = mOwnerCamera.WorldToScreenPoint(position) + kScreenOffset;
 		mHealthBarObjXForm.position = mHealthBarCamera.ScreenToWorldPoint(mHealthBarObjXForm.position);

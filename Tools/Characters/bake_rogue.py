@@ -13,8 +13,8 @@ bpy.ops.import_scene.gltf(filepath=str(source.resolve()))
 scene=bpy.context.scene
 rig=next(o for o in scene.objects if o.type=='ARMATURE')
 for t in rig.animation_data.nla_tracks:t.mute=True
-objects=[o for o in scene.objects if o.type=='MESH' and o.name.startswith(('Rogue_', 'Knife'))]
-clips={'idle':'Idle','run':'Running_A','attack1':'Dualwield_Melee_Attack_Slice','attack2':'Dualwield_Melee_Attack_Chop','throw':'1H_Ranged_Shoot','hitreact minor':'Hit_A','cast':'Spellcast_Shoot','death':'Death_A'}
+objects=[o for o in scene.objects if o.type=='MESH' and o.name.startswith(('Rogue_', 'Knife', '2H_Crossbow'))]
+clips={'idle':'Idle','run':'Running_A','attack1':'Dualwield_Melee_Attack_Slice','attack2':'Dualwield_Melee_Attack_Chop','throw':'2H_Ranged_Shoot','hitreact minor':'Hit_A','cast':'Spellcast_Shoot','death':'Death_A'}
 with (out/'rogue.bytes').open('wb') as f:
  def integer(x):f.write(struct.pack('<i',x))
  def string(s):f.write(bytes([len(s)])+s.encode())
@@ -41,4 +41,7 @@ with (out/'rogue.bytes').open('wb') as f:
     ev=ob.evaluated_get(deps);mesh=ev.data;mat=np.array(ev.matrix_world)
     xyz=np.empty(len(mesh.vertices)*3,dtype=np.float32);mesh.vertices.foreach_get('co',xyz)
     xyz=xyz.reshape(-1,3)[idx]@mat[:3,:3].T+mat[:3,3]
+    # Keep a single mesh layout. Collapse the inactive prop for each clip.
+    if (ob.name.startswith('Knife') and key=='throw') or (ob.name=='2H_Crossbow' and key!='throw'):
+     xyz.fill(0)
     f.write(np.rint(xyz[:,[0,2,1]]*[4096,4096,-4096]).astype('<i2').tobytes())

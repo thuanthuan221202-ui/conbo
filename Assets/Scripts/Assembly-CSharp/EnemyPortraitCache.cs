@@ -125,6 +125,9 @@ public static class EnemyPortraitCache
 			raw = raw.Substring("EnemyAlly_".Length);
 		}
 		string low = raw.ToLowerInvariant();
+		if (low == "onmoraki" || low == "onmoraki_boss" || low == "onmoraki_alt")
+			return Resources.Load<Texture2D>("ui/textures/dynamicicons/allies/" +
+				(low == "onmoraki_alt" ? "Ally_Onmoraki_ALT" : "Ally_Onmoraki"));
 		if (Singleton<HelpersDatabase>.Exists)
 		{
 			string[] candidates = new string[]

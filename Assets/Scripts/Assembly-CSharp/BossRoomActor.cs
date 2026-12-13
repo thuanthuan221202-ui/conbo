@@ -13,7 +13,7 @@ public sealed class BossRoomActor : MonoBehaviour
 	public static bool IsGuest(string id) => id == HeroId || id == RogueId;
 	public static string HeroName(string id) => id == RogueId ? "Rogue Hooded" : "Mage";
 	public static string HeroDescription(string id) => id == RogueId
-		? "ROGUE HOODED: Twin blades and ice shards. Uses shared skills."
+		? "ROGUE HOODED: Twin blades and a frost crossbow. Uses shared skills."
 		: "MAGE: Calls lightning down on enemies. Uses shared skills.";
 	public static Texture2D HeroBadge(string id) => id == RogueId ? LoadBadge(2, "rogueBadge") : Badge(false);
 	public static Texture2D WyvernBadge() => LoadBadge(3, "wyvernBadge");
@@ -111,7 +111,8 @@ public sealed class BossRoomActor : MonoBehaviour
 	private float released = float.NegativeInfinity;
 	private BossRoomEffects swing;
 	private BossRoomEffects charge;
-	private static readonly Texture2D[] badges = new Texture2D[4];
+	private static readonly Texture2D[] badges = new Texture2D[5];
+	public static Texture2D CrossbowBadge() => LoadBadge(4, "rogueCrossbow");
 
 	public static Texture2D Badge(bool isBoss)
 	{
@@ -221,7 +222,7 @@ public sealed class BossRoomActor : MonoBehaviour
 		if (actor.health <= 0) return boss ? "defeat start" : rogue ? "death" : "hitreact minor";
 		if (rogue)
 		{
-			if (Time.time < shotUntil) return "throw";
+			if (Time.time < shotUntil && !actor.controller.isMoving && actor.controller.currentAnimation != "attack") return "throw";
 			if (Time.time - contact < .38f || actor.controller.isAttacking)
 				return alternate ? "attack2" : "attack1";
 		}
@@ -270,7 +271,7 @@ public sealed class BossRoomActor : MonoBehaviour
 		if (state == "run" || state == "idle") tick %= frames.Length - 1;
 		else tick = Mathf.Min(tick, frames.Length - 1);
 		if (rogue && state == "throw")
-			tick = released >= started ? 6f + (Time.time - released) * 24f : Mathf.Min(5f, tick * 1.6f);
+			tick = released >= started ? 6f + (Time.time - released) * 72f : Mathf.Min(5f, tick * 4.8f);
 		if (rogue && (state == "attack1" || state == "attack2"))
 			tick = contact >= started ? 8f + (Time.time - contact) * 24f : Mathf.Min(7f, tick * 1.6f);
 		tick = Mathf.Clamp(tick, 0, frames.Length - 1);
@@ -348,7 +349,7 @@ public sealed class BossRoomActor : MonoBehaviour
 
 	public void BeginShot()
 	{
-		shotUntil = Time.time + 0.85f;
+		shotUntil = Time.time + (rogue ? .3f : .85f);
 		released = float.NegativeInfinity;
 		if (rogue) { started = Time.time; return; }
 		charge = BossRoomEffects.Glow(VisualPoint(Staff, StaffTip), 0.72f);
@@ -362,7 +363,7 @@ public sealed class BossRoomActor : MonoBehaviour
 		{
 			state = "throw";
 			started = released;
-			shotUntil = released + .38f;
+			shotUntil = released + .24f;
 			return;
 		}
 		state = "attack1";

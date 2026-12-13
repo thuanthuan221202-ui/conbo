@@ -2089,9 +2089,30 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 		LoadingScreen.LoadLevel("AllMenus");
 	}
 
+	private float wyvernFraming;
+	private float normalFieldOfView;
+
 	private void UpdateCamera()
 	{
-		gameCamera.transform.position = new Vector3(gameCamera.transform.position.x, mHero[0].position.y + mCameraYOffset, mHero[0].position.z);
+		var heroPos = mHero[0].position;
+		bool nearby = false;
+		if (CustomWaveConfig.IsCustomWaveActive && mCharactersManager != null)
+		{
+			foreach (var unit in mCharactersManager.GetPlayerCharacters(1))
+				if (unit.id == WaterWyvern.Id && unit.controlledObject && unit.health > 0 &&
+					Mathf.Abs(unit.position.z - heroPos.z) < 9f)
+				{
+					nearby = true;
+					break;
+				}
+		}
+		if (nearby || wyvernFraming > 0)
+		{
+			if (wyvernFraming == 0) normalFieldOfView = gameCamera.fieldOfView;
+			wyvernFraming = Mathf.MoveTowards(wyvernFraming, nearby ? 1 : 0, Time.deltaTime * 3f);
+			gameCamera.fieldOfView = normalFieldOfView * (1f + .43f * wyvernFraming);
+		}
+		gameCamera.transform.position = new Vector3(gameCamera.transform.position.x, heroPos.y + mCameraYOffset + .83f * wyvernFraming, heroPos.z);
 	}
 
 	private void CheckWinLoseConditions()

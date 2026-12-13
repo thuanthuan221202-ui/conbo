@@ -2894,6 +2894,8 @@ public class Character : Weakable
 		{
 			mInRangedAttackCycle = true;
 			mRangedAttackDelay = Mathf.Max(0f, mRangedAttackDelay - Time.deltaTime * controller.speedModifier);
+			if (mRangedAttackDelay < .00001f && controller.CollectionFxCharacterId == BossRoomActor.RogueId)
+				mRangedAttackDelay = 0f;
 		}
 		else
 		{

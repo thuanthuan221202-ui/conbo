@@ -235,6 +235,11 @@ public class Hero : Character
 			result.bowAttackRange = rangedWeapon.GetLevel(level2).attackRange;
 			result.bowAttackDamage = rangedWeapon.Damage(level2);
 			result.bowAttackFrequency = rangedWeapon.GetLevel(level2).attackFrequency;
+			if (mainData.id == BossRoomActor.RogueId)
+			{
+				result.bowAttackRange *= 1.5f;
+				result.bowAttackFrequency /= 3f;
+			}
 			result.projectile = rangedWeapon.GetLevel(level2).projectile.Key;
 			result.knockbackPowerRanged = rangedWeapon.GetLevel(level2).knockbackPower;
 			result.dotInfo = new DOTInfo
@@ -1178,7 +1183,8 @@ public class Hero : Character
 					if (base.singleAttackTarget != null)
 					{
 						NoAttack = false;
-						base.controller.RangeAttack(base.bowAttackFrequency);
+						// Let the hidden rig finish before the crossbow cooldown expires.
+						base.controller.RangeAttack(mainData.id == BossRoomActor.RogueId ? base.bowAttackFrequency * .6f : base.bowAttackFrequency);
 						if (BossRoomActor.IsGuest(mainData.id)) controlledObject.GetComponent<BossRoomActor>()?.BeginShot();
 					}
 				}
