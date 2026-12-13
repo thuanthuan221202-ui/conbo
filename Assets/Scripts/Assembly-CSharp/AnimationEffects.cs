@@ -216,7 +216,7 @@ public class AnimationEffects : MonoBehaviour
 	public void ShakeCamera(float theShakeIntensity)
 	{
 		BossRoomActor view = GetComponentInParent<BossRoomActor>();
-		if (view && view.SuppressStepShake) return;
+		if (view && view.SuppressAnimationShake) return;
 		CameraShaker.RequestShake(base.transform.position, theShakeIntensity * cameraShakeIntensityMult);
 	}
 

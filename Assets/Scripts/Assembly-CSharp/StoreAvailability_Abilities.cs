@@ -66,8 +66,9 @@ public class StoreAvailability_Abilities
 		});
 		item.cost = costForItem;
 		item.id = abilityID;
-		string iconPath = mainData.IconPath;
-		item.LoadIcon(iconPath);
+		bool sharedSpell = PixelSpell.IsShared(abilityID);
+		if (sharedSpell) item.icon = mainData.icon;
+		else item.LoadIcon(mainData.IconPath);
 		item.locked = flag;
 		item.unlockAtWave = (int)mainData.levelToUnlock;
 		item.isNew = !item.locked && (float)abilityUnlockProgressWave == mainData.levelToUnlock && (!SingletonMonoBehaviour<StoreMenuImpl>.Exists || !SingletonMonoBehaviour<StoreMenuImpl>.Instance.HasViewedNewItem(item.id));
@@ -75,7 +76,7 @@ public class StoreAvailability_Abilities
 		{
 			item.unlockCondition = string.Format(StringUtils.GetStringFromStringRef("LocalizedStrings", "store_unlockatwave"), item.unlockAtWave);
 		}
-		string stringFromStringRef = StringUtils.GetStringFromStringRef(mainData.displayName);
+		string stringFromStringRef = sharedSpell ? PixelSpell.Title(abilityID) : StringUtils.GetStringFromStringRef(mainData.displayName);
 		if (flag2)
 		{
 			item.maxlevel = true;
@@ -87,8 +88,8 @@ public class StoreAvailability_Abilities
 		}
 		item.unlockTitle = stringFromStringRef;
 		item.details.Name = stringFromStringRef;
-		string text = StringUtils.GetStringFromStringRef(mainData.description);
-		if (!DataBundleRecordKey.IsNullOrEmpty(dataBundleRecordKey))
+		string text = sharedSpell ? PixelSpell.Description(abilityID, num) : StringUtils.GetStringFromStringRef(mainData.description);
+		if (!sharedSpell && !DataBundleRecordKey.IsNullOrEmpty(dataBundleRecordKey))
 		{
 			text = string.Format("{0} {1}", text, StringUtils.GetStringFromStringRef(dataBundleRecordKey));
 		}

@@ -872,6 +872,7 @@ public class CharacterModelController : TaggedAnimPlayerController
 		mKnockbackTime = 0f;
 		mProjectileInstance = null;
 		riflePose = null;
+		horseArcherRoot = horseArcherHead = null;
 		saddlePose = null;
 		ProjectileType = string.Empty;
 		mOnAttackDelivery = null;
@@ -1132,11 +1133,22 @@ public class CharacterModelController : TaggedAnimPlayerController
 
 	private static AnimationClip rifleAttackTag;
 	private CombatRigPose riflePose;
+	private Transform horseArcherRoot, horseArcherHead;
 	private CombatRigPose saddlePose;
 
 	internal bool IsRunningBack
 	{
 		get { return base.baseAnim == "runback"; }
+	}
+
+	internal void BindHorseArcher()
+	{
+		Animation model = animPlayer != null ? animPlayer.jointAnimation : null;
+		Transform root = model ? model.transform.Find("horsearcherhorse:skeleton_root_joint") : null;
+		if (!root || root == horseArcherRoot) return;
+		horseArcherRoot = root;
+		foreach (Transform joint in root.GetComponentsInChildren<Transform>(true))
+			if (joint.name == "horsearcher:Sam_head_a_jnt") horseArcherHead = joint;
 	}
 
 	internal void SetRiflePose(GameObject weapon)
@@ -1145,7 +1157,7 @@ public class CharacterModelController : TaggedAnimPlayerController
 		riflePose = weapon != null && model != null ? CombatRigPose.ForRifle(model.transform, weapon.transform) : null;
 		if (riflePose != null)
 		{
-			riflePose.Apply("idle", 0f);
+			riflePose.Apply(horseArcherRoot ? "rangedattack" : "idle", 0f);
 		}
 	}
 
@@ -1222,6 +1234,12 @@ public class CharacterModelController : TaggedAnimPlayerController
 		if (shot != null && shot.clip == rifleAttackTag)
 		{
 			riflePose.Apply("rangedattack", shot.normalizedTime);
+		}
+		else if (horseArcherRoot)
+		{
+			// The foot soldier parks the prop off-screen in idle. Hold the
+			// ready frame and let the horse animate underneath the rider.
+			riflePose.Apply("rangedattack", 0f);
 		}
 		else if (isMoving && animPlayer.baseAnimState != null)
 		{
@@ -2260,7 +2278,7 @@ public class CharacterModelController : TaggedAnimPlayerController
 		{
 			UpdateEquipmentPoses();
 		}
-		if (mAimAngle.HasValue && !base.paused)
+		if (mAimAngle.HasValue && !base.paused && !(horseArcherRoot && riflePose != null))
 		{
 			AutoPaperdoll.LabeledJoint jointData = autoPaperdoll.GetJointData("aim_angle");
 			if (jointData != null && !(jointData.joint == null))
@@ -2279,6 +2297,16 @@ public class CharacterModelController : TaggedAnimPlayerController
 			}
 		}
 		UpdateZombieHeroArrowPoseForce();
+		if (horseArcherRoot && !base.paused)
+		{
+			// This rig has a second skeleton parented to the saddle. Reflect
+			// both together using the current facing, even in Rising.
+			Vector3 scale = horseArcherRoot.localScale;
+			scale.x = (facing == FacingType.Left ? -1f : 1f) * Mathf.Abs(scale.x);
+			horseArcherRoot.localScale = scale;
+			if (horseArcherHead && riflePose == null && !startedDieAnim)
+				horseArcherHead.rotation = Quaternion.AngleAxis(facing == FacingType.Left ? -30f : 30f, Vector3.up) * horseArcherHead.rotation;
+		}
 	}
 
 	private void ClearAttackCallback()

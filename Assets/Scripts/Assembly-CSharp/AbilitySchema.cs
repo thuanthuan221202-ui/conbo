@@ -117,7 +117,7 @@ public class AbilitySchema
 		IconPath = LocalizedTextureSchema.GetLocalizedPath("Icons", DataBundleRuntime.Instance.GetValue<string>(typeof(AbilitySchema), tableName, id, "icon", true));
 	}
 
-	internal static AbilitySchema CreatePixelSpell(string spell)
+	internal static AbilitySchema CreatePixelSpell(string spell, AbilitySchema template)
 	{
 		bool cavalry = spell == PixelSpell.Cavalry;
 		Texture2D icon = PixelSpell.CreateIcon(cavalry);
@@ -126,7 +126,10 @@ public class AbilitySchema
 			exclusiveHero = new DataBundleRecordKey(),
 			id = spell, icon = icon, iconNoText = icon,
 			cooldown = 18f, AIMaxRange = 6f, animName = string.Empty,
-			levelData = new[] { new AbilityLevelSchema { level = 1, damage = cavalry ? 90f : 3f, radius = 6f } }
+			levelData = (AbilityLevelSchema[])template.levelData.Clone(),
+			infiniteUpgradeCostCoins = template.infiniteUpgradeCostCoins,
+			infiniteUpgradeCostGems = template.infiniteUpgradeCostGems,
+			infiniteUpgradeMagnitude = template.infiniteUpgradeMagnitude
 		};
 	}
 

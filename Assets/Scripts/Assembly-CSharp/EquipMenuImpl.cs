@@ -116,10 +116,8 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 			else if (value is AbilitySchema)
 			{
 				AbilitySchema ability = (AbilitySchema)value;
-				mCommonInfoText.Text = ability.id == PixelSpell.Cavalry
-					? "KY BINH MA: Ghost riders trample enemies ahead. Cooldown 18s."
-					: ability.id == PixelSpell.Swords
-					? "VAN KIEM QUY TONG: Rain 40 swords followed by a giant blade. Cooldown 18s."
+				mCommonInfoText.Text = PixelSpell.IsShared(ability.id)
+					? PixelSpell.Title(ability.id) + ": " + PixelSpell.Description(ability.id, Singleton<Profile>.Instance.GetAbilityLevel(ability.id)) + " Cooldown 18s."
 					: StringUtils.GetStringFromStringRef(ability.description);
 			}
 			else if (value is CharmSchema)

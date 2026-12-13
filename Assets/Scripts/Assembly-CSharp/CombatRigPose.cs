@@ -79,6 +79,7 @@ internal sealed class CombatRigPose
 	private readonly Transform rifleGrip;
 	private readonly Transform sourceChest;
 	private readonly Transform riderChest;
+	private readonly Transform horseRoot, riderHead, sourceHead;
 	private readonly Vector3 muzzleOffset;
 
 	private CombatRigPose(SourceRig source, Transform target, string[] joints, Transform weapon)
@@ -97,6 +98,12 @@ internal sealed class CombatRigPose
 		if (weapon != null && riderJoints[2] != null && sourceJoints[2] != null &&
 			source.joints.TryGetValue("prop", out rifleGrip) && source.joints.TryGetValue("Skeleton_grp", out Transform muzzleAnchor))
 		{
+			horseRoot = target.Find("horsearcherhorse:skeleton_root_joint");
+			if (horseRoot)
+			{
+				targetJoints.TryGetValue("head_a", out riderHead);
+				source.joints.TryGetValue("head_a", out sourceHead);
+			}
 			rifle = weapon;
 			rifle.SetParent(riderJoints[2], false);
 			source.Sample("rangedattack", RifleFirePhase);
@@ -139,6 +146,14 @@ internal sealed class CombatRigPose
 			// The on-foot retreat already turns the spine. The saddle supplies that turn when mounted.
 			riderChest.localRotation = sourceChest.localRotation;
 		}
+		if (horseRoot && hasChest)
+		{
+			// The mounted bow clip twists the torso. Sampling the upper body
+			// in saddle space leaves the horse, hips and legs on their own clip.
+			SetMountedRotation(riderChest, sourceChest.rotation);
+			if (riderHead && sourceHead)
+				SetMountedRotation(riderHead, Quaternion.Euler(0f, 30f, 0f) * sourceHead.rotation);
+		}
 		bool retargetArms = rifle != null && hasChest;
 		Quaternion chestAlignment = retargetArms ? riderChest.rotation * Quaternion.Inverse(sourceChest.rotation) : Quaternion.identity;
 		for (int i = 0; i < sourceJoints.Length; i++)
@@ -147,7 +162,11 @@ internal sealed class CombatRigPose
 			{
 				continue;
 			}
-			if (retargetArms)
+			if (horseRoot)
+			{
+				SetMountedRotation(riderJoints[i], sourceJoints[i].rotation);
+			}
+			else if (retargetArms)
 			{
 				// Bow rigs with clavicle joints need the same orientation relative to the chest.
 				riderJoints[i].rotation = chestAlignment * sourceJoints[i].rotation;
@@ -163,6 +182,15 @@ internal sealed class CombatRigPose
 			rifle.localPosition = sourceHand.InverseTransformPoint(rifleGrip.position);
 			rifle.localRotation = Quaternion.Inverse(sourceHand.rotation) * rifleGrip.rotation;
 		}
+	}
+
+	// Use local rotations so the reflection on the horse is applied exactly once.
+	private void SetMountedRotation(Transform joint, Quaternion rotation)
+	{
+		Quaternion parent = Quaternion.identity;
+		for (Transform t = joint.parent; t != null && t != horseRoot; t = t.parent)
+			parent = t.localRotation * parent;
+		joint.localRotation = Quaternion.Inverse(parent) * rotation;
 	}
 
 	public Vector3 GetMuzzlePosition(Vector3 fallback)

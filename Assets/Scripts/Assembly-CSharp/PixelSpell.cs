@@ -50,7 +50,21 @@ public sealed class PixelSpell : MonoBehaviour
 	private Character caster, target;
 	private string kind;
 	private float age, damage, direction, center;
-	private int delivered;
+	private int delivered, level;
+	private Dictionary<Character, int> bladeHits;
+	private static readonly object cavalrySlow = new object();
+
+	internal static bool IsShared(string id) => id == Cavalry || id == Swords;
+	internal static string Title(string id) => id == Cavalry ? "KY BINH MA" : "VAN KIEM QUY TONG";
+	private static float ElectricDamage(int rank) => 50f * Mathf.Pow(1.5f, rank - 3);
+
+	internal static string Description(string id, int rank)
+	{
+		if (id == Cavalry) return "Ghost riders trample foes. Lv 3+: knockback and 50% slow for 2s.";
+		return "40 swords and a giant blade. Lv 3+: shock for " +
+			ElectricDamage(Mathf.Max(3, rank)).ToString("0.##") + " damage/s for 3s.";
+	}
+
 	private HashSet<Character> struck;
 
 	private static PixelSpell Spawn(Character source, string id, Vector3 point)
@@ -102,15 +116,17 @@ public sealed class PixelSpell : MonoBehaviour
 	{
 		var hero = source as Hero;
 		if (hero == null || !hero.controlledObject) return;
-		var stats = Singleton<AbilitiesDatabase>.Instance[id].levelData[0];
-		float distance = stats.radius * .5f;
+		var stats = Singleton<AbilitiesDatabase>.Instance[id];
+		var handler = new AbilityHandler { schema = stats };
+		handler.Activate(hero);
+		float distance = stats.AIMaxRange * .5f;
 		Character focus = null;
 		if (id == Swords)
 		{
-			var enemies = hero.GetEnemiesAhead(stats.radius);
+			var enemies = hero.GetEnemiesAhead(stats.AIMaxRange);
 			if (enemies.Count > 0)
 			{
-				distance = stats.radius;
+				distance = stats.AIMaxRange;
 				foreach (var unit in enemies)
 				{
 					float gap = Mathf.Abs(unit.position.z - hero.position.z);
@@ -121,9 +137,11 @@ public sealed class PixelSpell : MonoBehaviour
 			}
 		}
 		var fx = Spawn(hero, id, hero.position + Vector3.forward * (hero.LeftToRight ? distance : -distance));
-		fx.damage = stats.damage;
+		fx.level = handler.abilityLevel;
+		fx.damage = handler.levelDamage;
 		fx.target = focus;
 		if (id == Cavalry) fx.struck = new HashSet<Character>();
+		else fx.bladeHits = new Dictionary<Character, int>();
 	}
 
 	private void Update()
@@ -188,14 +206,29 @@ public sealed class PixelSpell : MonoBehaviour
 		while (delivered < 40 && t >= 1.55f + 1.12f * Mathf.Pow(delivered / 39f, .62f))
 		{
 			var units = WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(center - 1.9f, center + 1.9f, 1 - caster.ownerId);
-			if (units.Count > 0) units[delivered % units.Count].RecievedAttack(EAttackType.Slice, damage, caster);
+			if (units.Count > 0)
+			{
+				var unit = units[delivered % units.Count];
+				int count;
+				bladeHits.TryGetValue(unit, out count);
+				bladeHits[unit] = count + 1;
+				unit.RecievedAttack(EAttackType.Slice, damage / 56f, caster);
+			}
 			delivered++;
 		}
 		if (t >= 3 && delivered == 40)
 		{
 			delivered++;
 			foreach (var unit in WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(center - 1.9f, center + 1.9f, 1 - caster.ownerId))
-				unit.RecievedAttack(EAttackType.Slice, damage * 16, caster);
+			{
+				// Keep the original 40:16 split on a single target. Each enemy
+				// caught in the finisher receives one Cart's total base damage.
+				int count;
+				bladeHits.TryGetValue(unit, out count);
+				unit.RecievedAttack(EAttackType.Slice, damage * (1f - count / 56f), caster);
+				if (level >= 3 && unit.health > 0 && !unit.isBase)
+					unit.Electrify(caster, ElectricDamage(level));
+			}
 		}
 	}
 
@@ -208,7 +241,14 @@ public sealed class PixelSpell : MonoBehaviour
 		{
 			float distance = (unit.position.z - center) * direction + 3;
 			if (distance <= front && distance >= front - 1.5f && struck.Add(unit))
+			{
 				unit.RecievedAttack(EAttackType.Trample, damage, caster);
+				if (level >= 3 && unit.health > 0 && !unit.isBase)
+				{
+					unit.ApplyBuff(0f, .5f, 2f, cavalrySlow, null, "head_effect");
+					unit.TryKnockback(100);
+				}
+			}
 		}
 	}
 

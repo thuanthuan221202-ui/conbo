@@ -72,9 +72,9 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 
 	private sealed class PixelSpellData : AbilityData
 	{
-		public PixelSpellData(string spell) : base(AbilitySchema.CreatePixelSpell(spell))
+		public PixelSpellData(string spell, AbilitySchema template) : base(AbilitySchema.CreatePixelSpell(spell, template))
 		{
-			Initialize(actor => PixelSpell.Execute(actor, spell), null);
+			Initialize(actor => PixelSpell.Execute(actor, spell), StoreAvailability_Abilities.GetAbilityUpgrade_DamageOnly);
 		}
 	}
 
@@ -233,8 +233,8 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 			mData.Add(new AbilityDataComponent<LegendaryStrikeArrowHandler>("LSArrowVolley", null));
 			mData.Add(new AbilityDataHandler<LegendaryStrikeRaiseDeadHandler>("LSRaiseDead", null));
 			mData.Add(new AbilityDataComponent<LegendaryStrikeTornadoHandler>("LSTornado", null));
-			mData.Add(new PixelSpellData(PixelSpell.Swords));
-			mData.Add(new PixelSpellData(PixelSpell.Cavalry));
+			mData.Add(new PixelSpellData(PixelSpell.Swords, this["ExplosiveCart"]));
+			mData.Add(new PixelSpellData(PixelSpell.Cavalry, this["SummonTornado"]));
 			CacheSimpleIDList();
 			mGlobalIDs = new List<string>(DataBundleRuntime.Instance.GetRecordKeys(typeof(AbilitiesListSchema), "AbilitiesGlobal", false));
 			mGlobalIDs.Add(PixelSpell.Swords);

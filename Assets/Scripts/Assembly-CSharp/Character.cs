@@ -1892,9 +1892,34 @@ public class Character : Weakable
 		return true;
 	}
 
+	// Keep electricity independent of poison and burns. Recasting refreshes it.
+	private Character shockSource;
+	private float shockDamage, nextShock;
+	private int shockTicks;
+
+	internal void Electrify(Character source, float damagePerSecond)
+	{
+		shockSource = source;
+		shockDamage = damagePerSecond;
+		shockTicks = 3;
+		nextShock = 1f;
+	}
+
 	private void UpdateBuffsAndAfflictions()
 	{
 		float deltaTime = Time.deltaTime;
+		if (shockTicks > 0)
+		{
+			nextShock -= deltaTime;
+			while (nextShock <= 0f && shockTicks > 0 && health > 0f)
+			{
+				nextShock += 1f;
+				shockTicks--;
+				RecievedAttack(EAttackType.DOT, shockDamage, shockSource);
+				if (health > 0f) MaterialColorFlicker(Color.cyan, 0f, .03f, 0f, .2f);
+			}
+			if (shockTicks == 0) shockSource = null;
+		}
 		if (mHasDOT)
 		{
 			if (mDOTduration > 0f)
@@ -2780,6 +2805,7 @@ public class Character : Weakable
 			parent = parent.parent;
 			num++;
 		}
+		controller.BindHorseArcher();
 		Hero hero = this as Hero;
 		if (ModeAvailabilityRules.IsZombieSinglePlayerContext() && (hero == null || hero.IsZombieHero()))
 		{

@@ -4417,7 +4417,6 @@ public class Profile : Singleton<Profile>
 
 	public int GetStoredAbilityLevel(string abilityID)
 	{
-		if (abilityID == PixelSpell.Swords || abilityID == PixelSpell.Cavalry) return 1;
 		string storeProgressionSubSectionForAbility = GetStoreProgressionSubSectionForAbility(abilityID);
 		string key = NormalizeSharedAbilityProgressionID(abilityID);
 		int progressionDictInt = GetProgressionDictInt("abilityLevels", key, storeProgressionSubSectionForAbility);
@@ -4433,7 +4432,7 @@ public class Profile : Singleton<Profile>
 				progressionDictInt = GetProgressionDictInt("abilityLevels", key, zombieModeStoreSubSection);
 			}
 		}
-		return progressionDictInt;
+		return PixelSpell.IsShared(abilityID) ? Mathf.Max(1, progressionDictInt) : progressionDictInt;
 	}
 
 	public void SetAbilityLevel(string abilityID, int val)

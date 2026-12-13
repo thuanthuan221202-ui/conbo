@@ -10,11 +10,11 @@ public sealed class BossRoomActor : MonoBehaviour
 	public const string HeroId = "HeroBossRoomMage";
 	public const string BossId = "ImpBoss";
 	public const string DisplayName = "Mage";
-	internal bool SuppressStepShake
+	internal bool SuppressAnimationShake
 	{
 		get
 		{
-			return boss && (preview || actor.controller.isMoving || actor.controller.currentAnimation == "walk");
+			return boss;
 		}
 	}
 
@@ -240,9 +240,9 @@ public sealed class BossRoomActor : MonoBehaviour
 		}
 		short[][] frames = model.clips[state];
 		float tick = ((boss ? bossClock : Time.time) - started) * 15f;
-		// Frame 15 is where the hammers land. The underlying attack event sets contact.
+		// Contact is frame 16 for the leap and frame 15 for the standing swing.
 		if (boss && (state == "attack1" || state == "leap attack"))
-			tick = bossImpact >= bossStart ? 15f + (bossClock - bossImpact) * 15f : Mathf.Min(14f, (bossClock - bossStart) * 52.5f);
+			tick = bossImpact >= bossStart ? (alternate ? 16f : 15f) + (bossClock - bossImpact) * 15f : Mathf.Min(14f, (bossClock - bossStart) * 52.5f);
 		if (state == "run" || state == "idle") tick %= frames.Length - 1;
 		else tick = Mathf.Min(tick, frames.Length - 1);
 		if (!boss && state == "attack1" && Time.time < shotUntil)
@@ -339,9 +339,10 @@ public sealed class BossRoomActor : MonoBehaviour
 	public void Strike()
 	{
 		contact = Time.time;
-		if (!boss) return;
+		if (!boss || bossImpact >= bossStart) return;
 		bossImpact = bossClock;
 		Vector3 point = visual.position + Forward * 1.52f + Vector3.up * .23f;
+		if (alternate && !preview) CameraShaker.RequestShake(point, .65f);
 		StartCoroutine(Shockwave(point));
 		BossRoomEffects.Fracture(point - Vector3.up * .18f);
 		Flash(point, new Color(1f, .55f, .12f), .95f);
