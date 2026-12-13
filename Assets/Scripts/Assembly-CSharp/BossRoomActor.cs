@@ -10,6 +10,20 @@ public sealed class BossRoomActor : MonoBehaviour
 	public const string HeroId = "HeroBossRoomMage";
 	public const string BossId = "ImpBoss";
 	public const string DisplayName = "Mage";
+	internal bool SuppressStepShake
+	{
+		get
+		{
+			return boss && (preview || actor.controller.isMoving || actor.controller.currentAnimation == "walk");
+		}
+	}
+
+	// Mesh slots and vertex indices in the packed CharacterSet clips.
+	private const int Staff = 7;
+	private const int StaffTip = 528;
+	private const int LeftHammer = 9;
+	private const int RightHammer = 11;
+	private const int HammerTip = 371;
 	private const string Folder = "BossRoom/";
 
 	private sealed class Part
@@ -76,6 +90,9 @@ public sealed class BossRoomActor : MonoBehaviour
 	private bool preview;
 	private float contact;
 	private float shotUntil;
+	private float released = float.NegativeInfinity;
+	private BossRoomEffects swing;
+	private BossRoomEffects charge;
 	private static readonly Texture2D[] badges = new Texture2D[2];
 
 	public static Texture2D Badge(bool isBoss)
@@ -216,6 +233,30 @@ public sealed class BossRoomActor : MonoBehaviour
 			tick = contact >= started ? 15f + (Time.time - contact) * 15f : Mathf.Min(14f, tick * 3.5f);
 		if (state == "run" || state == "idle") tick %= frames.Length - 1;
 		else tick = Mathf.Min(tick, frames.Length - 1);
+		if (!boss && state == "attack1" && Time.time < shotUntil)
+		{
+			// Wind up until delivery, then recover from the forward-pointing pose.
+			tick = released >= started ? Mathf.Min(15f, 7f + (Time.time - released) * 15f) : Mathf.Min(5f, tick);
+		}
+		ApplyPose(frames, tick);
+		if (preview) return;
+		if (charge && Time.time < shotUntil && released < started)
+			charge.transform.position = VisualPoint(Staff, StaffTip);
+		if (boss && (state == "attack1" || state == "leap attack") && tick < 17f)
+		{
+			if (!swing) swing = BossRoomEffects.Swing(visual);
+			swing.Trace(VisualPoint(LeftHammer, HammerTip), VisualPoint(RightHammer, HammerTip));
+		}
+		else swing = null;
+	}
+
+	private Vector3 VisualPoint(int part, int vertex)
+	{
+		return visual.TransformPoint(buffers[part][vertex]);
+	}
+
+	private void ApplyPose(short[][] frames, float tick)
+	{
 		int index = (int)tick;
 		short[] a = frames[index];
 		short[] b = frames[Math.Min(index + 1, frames.Length - 1)];
@@ -254,12 +295,19 @@ public sealed class BossRoomActor : MonoBehaviour
 	public void BeginShot()
 	{
 		shotUntil = Time.time + 0.85f;
+		released = float.NegativeInfinity;
+		charge = BossRoomEffects.Glow(VisualPoint(Staff, StaffTip), 0.72f);
 		started = Time.time;
 	}
 
 	public Vector3 Fire()
 	{
-		Vector3 origin = visual.position + Vector3.up * 0.94f + Forward * 0.55f;
+		released = Time.time;
+		state = "attack1";
+		shotUntil = released + 0.52f;
+		ApplyPose(model.clips[state], 7f);
+		Vector3 origin = VisualPoint(Staff, StaffTip);
+		if (charge) Destroy(charge.gameObject);
 		Flash(origin, new Color(0.5f, 1f, 0.28f), 0.48f);
 		return origin;
 	}
@@ -268,7 +316,16 @@ public sealed class BossRoomActor : MonoBehaviour
 	{
 		contact = Time.time;
 		Vector3 point = visual.position + Forward * (boss ? 1.52f : 0.7f) + Vector3.up * (boss ? 0.23f : 0.8f);
-		if (boss) StartCoroutine(Shockwave(point));
+		if (boss)
+		{
+			StartCoroutine(Shockwave(point));
+			BossRoomEffects.Fracture(point - Vector3.up * 0.18f);
+		}
+		else
+		{
+			// The close-range attack has no projectile. Highlight the staff swing itself.
+			BossRoomEffects.Bolt(VisualPoint(Staff, StaffTip)).Fly(point, true);
+		}
 		Flash(point, boss ? new Color(1f, 0.55f, 0.12f) : new Color(0.75f, 0.45f, 1f), boss ? 0.95f : 0.55f);
 	}
 
@@ -279,24 +336,25 @@ public sealed class BossRoomActor : MonoBehaviour
 		ring.sharedMaterial = SparkMaterial;
 		ring.loop = true;
 		ring.positionCount = 36;
-		point.y -= 0.15f;
+		point.x += 0.97f;
+		point.y -= 0.08f;
 		for (float elapsed = 0; elapsed < 0.36f && ring; elapsed += Time.deltaTime)
 		{
 			float fraction = elapsed / 0.36f;
-			float radius = Mathf.Lerp(0.16f, 0.92f, fraction);
-			ring.startWidth = ring.endWidth = 0.085f * (1f - fraction);
+			float radius = Mathf.Lerp(0.16f, 1.32f, fraction);
+			ring.startWidth = ring.endWidth = 0.15f * (1f - fraction);
 			ring.startColor = ring.endColor = new Color(1f, 0.65f, 0.18f, 1f - fraction);
 			for (int i = 0; i < ring.positionCount; i++)
 			{
 				float angle = i * 2f * Mathf.PI / ring.positionCount;
-				ring.SetPosition(i, point + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius);
+				ring.SetPosition(i, point + new Vector3(0.48f * Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius);
 			}
 			yield return null;
 		}
 	}
 
 	private static Material sparkMaterial;
-	private static Material SparkMaterial
+	internal static Material SparkMaterial
 	{
 		get
 		{
@@ -331,6 +389,12 @@ public sealed class BossRoomActor : MonoBehaviour
 		sparks.Play();
 		sparks.Emit(27);
 		Destroy(effect, 0.55f);
+	}
+
+	private void OnDisable()
+	{
+		if (charge) Destroy(charge.gameObject);
+		if (swing) Destroy(swing.gameObject);
 	}
 
 	private void OnDestroy()

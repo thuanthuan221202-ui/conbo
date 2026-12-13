@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class Arrow : Projectile
 {
+	private BossRoomEffects mageBolt;
+
 	private const float kVelocity = 10f;
 
 	private const float kArrowStickTime = 2.5f;
@@ -122,6 +124,8 @@ public class Arrow : Projectile
 		mVelocityModifier = projectileSchema.velocityModifier;
 		MoveArrow();
 		base.transform.position = spawnPos;
+		if (shooter is Hero && shooter.controller.CollectionFxCharacterId == BossRoomActor.HeroId)
+			mageBolt = BossRoomEffects.Bolt(spawnPos);
 		mArcHeightLastFrame = 0f;
 		if (type == "Rocket")
 		{
@@ -147,6 +151,8 @@ public class Arrow : Projectile
 
 	private void DestroyArrow()
 	{
+		if (mageBolt) mageBolt.Finish();
+		mageBolt = null;
 		if (base.gameObject != null)
 		{
 			HeroProjectileCollectionGlow.Release(base.gameObject);
@@ -240,7 +246,9 @@ public class Arrow : Projectile
 		}
 		else
 		{
-			if (!MoveArrow())
+			bool arrived = MoveArrow();
+			if (mageBolt) mageBolt.Fly(base.transform.position, arrived);
+			if (!arrived)
 			{
 				return;
 			}
