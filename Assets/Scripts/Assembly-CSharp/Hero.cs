@@ -195,8 +195,6 @@ public class Hero : Character
 			level = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.meleeLevel;
 			level2 = Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowLevel;
 		}
-		bool trialMage = mainData.id == BossRoomActor.HeroId;
-		if (trialMage) heroLevel = level = level2 = 1;
 		CharacterStats result = default(CharacterStats);
 		result.isPlayer = true;
 		result.knockbackResistance = 100;
@@ -210,7 +208,7 @@ public class Hero : Character
 		result.meleeAttackDamage += meleeWeapon.Damage(level);
 		result.meleeAttackFrequency = meleeWeapon.GetLevel(level).attackFrequency;
 		result.knockbackPower = meleeWeapon.GetLevel(level).knockbackPower;
-		switch (trialMage ? 0 : (ownerId == 0) ? Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Sword") : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.swordsCollected)
+		switch ((ownerId == 0) ? Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Sword") : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.swordsCollected)
 		{
 		case 1:
 			result.meleeAttackDamage *= 1.05f;
@@ -245,7 +243,7 @@ public class Hero : Character
 				duration = rangedWeapon.GetLevel(level2).DOTDuration,
 				interval = rangedWeapon.GetLevel(level2).DOTInterval
 			};
-			switch (trialMage ? 0 : (ownerId == 0) ? Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("bow") : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowsCollected)
+			switch ((ownerId == 0) ? Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("bow") : Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowsCollected)
 			{
 			case 1:
 				result.bowAttackDamage *= 1.05f;
@@ -568,7 +566,7 @@ public class Hero : Character
 		}
 		CheckForUpgradeFXSword();
 		RestoreMeleeWeapon();
-		if (heroID == BossRoomActor.HeroId) BossRoomActor.Attach(this, false);
+		if (BossRoomActor.IsGuest(heroID)) BossRoomActor.Attach(this, false, heroID == BossRoomActor.RogueId);
 		if (base.ownerId != 0 && Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent != null)
 		{
 			base.resourceDrops.guaranteedCoinsAward = 25 * (Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.heroLevel + Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.meleeLevel + Singleton<Profile>.Instance.MultiplayerData.CurrentOpponent.loadout.bowLevel);
@@ -1181,7 +1179,7 @@ public class Hero : Character
 					{
 						NoAttack = false;
 						base.controller.RangeAttack(base.bowAttackFrequency);
-						if (mainData.id == BossRoomActor.HeroId) controlledObject.GetComponent<BossRoomActor>()?.BeginShot();
+						if (BossRoomActor.IsGuest(mainData.id)) controlledObject.GetComponent<BossRoomActor>()?.BeginShot();
 					}
 				}
 			}
@@ -1583,7 +1581,7 @@ public class Hero : Character
 		AbilitiesDatabase.OnAbilityExecuteFunc execFunc = null;
 		Singleton<AbilitiesDatabase>.Instance.GetAbilityInfoByName(abilityName, out animName, out activateFunc, out execFunc);
 		DoAbility(animName, activateFunc, execFunc);
-		if (mainData.id == BossRoomActor.HeroId) controlledObject.GetComponent<BossRoomActor>()?.Cast(abilityName);
+		if (BossRoomActor.IsGuest(mainData.id)) controlledObject.GetComponent<BossRoomActor>()?.Cast(abilityName);
 		AbilitySchema schema = Singleton<AbilitiesDatabase>.Instance.GetSchema(abilityName);
 		if (schema != null && schema.soundTheme != null)
 		{

@@ -329,6 +329,12 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 		}
 
 		SyncUpgradeableZombieEnemyStats();
+		// Onmoraki is the strongest native flying boss in the base roster.
+		if (!mHeroEnemies.ContainsKey(WaterWyvern.Id) && mData.TryGetValue("Onmoraki_Boss", out var flyingBoss))
+		{
+			mHeroEnemies.Add(WaterWyvern.Id, flyingBoss.Data.CreateWaterWyvern(mBaseEnemyStats["Onmoraki_Boss"]));
+			addedAny = true;
+		}
 		DataBundleRecordHandle<EnemySchema> shuten;
 		if (!mHeroEnemies.ContainsKey(BossRoomActor.BossId) && mData.TryGetValue("ShutenDoji", out shuten))
 		{
@@ -443,7 +449,7 @@ public class EnemiesDatabase : Singleton<EnemiesDatabase>
 		{
 			return;
 		}
-		if (es.id == BossRoomActor.BossId)
+		if (es.id == BossRoomActor.BossId || es.id == WaterWyvern.Id)
 		{
 			EnsureCustomCharLoaded(es, groupToLoad);
 			return;

@@ -31,12 +31,12 @@ public class DataAdaptor_StoreHeroPanel : DataAdaptorBase
 		{
 			requiredFutureObject.SetActive(false);
 		}
-		if (dataBundleRecordHandle != null)
+		HeroSchema hero = dataBundleRecordHandle != null ? dataBundleRecordHandle.Data : data as HeroSchema;
+		if (hero != null)
 		{
-			HeroSchema hero = dataBundleRecordHandle.Data;
 			id = hero.id;
-			SetGluiTextInChild(text_Name, StringUtils.GetStringFromStringRef(hero.displayName));
-			SetGluiSpriteInChild(sprite_Portrait, hero.storePortrait);
+			SetGluiTextInChild(text_Name, BossRoomActor.IsGuest(id) ? BossRoomActor.HeroName(id) : StringUtils.GetStringFromStringRef(hero.displayName));
+			SetGluiSpriteInChild(sprite_Portrait, BossRoomActor.IsGuest(id) ? BossRoomActor.HeroBadge(id) : hero.storePortrait);
 			string text = "\\n";
 			string text2 = StringUtils.GetStringFromStringRef("LocalizedStrings", "chapter_wave_num");
 			do

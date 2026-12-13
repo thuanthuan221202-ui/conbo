@@ -253,8 +253,10 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 		HeroSchema sorceress = FindBuiltInHero("HeroAbility");
 		if (sorceress != null)
 		{
-			mCustomHeroes.Add(sorceress.CreateMageVariant());
+			mCustomHeroes.Add(sorceress.CreateGuestVariant(BossRoomActor.HeroId));
 		}
+		HeroSchema kunoichi = FindBuiltInHero("HeroAttack");
+		if (kunoichi != null) mCustomHeroes.Add(kunoichi.CreateGuestVariant(BossRoomActor.RogueId));
 		mCustomHeroesBuilt = true;
 	}
 
@@ -280,9 +282,11 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 		{
 			sharedHeroHandle.Load(groupToLoad, true, null);
 			CopySharedHeroFrontEndResources(sharedHeroHandle.Data, customHero);
-			if (customHero.id == BossRoomActor.HeroId)
+			if (BossRoomActor.IsGuest(customHero.id))
 			{
-				customHero.LoadCachedResources(1, 1, 1, false);
+				var profile = Singleton<Profile>.Instance;
+				customHero.LoadCachedResources(profile.GetMeleeWeaponLevel(customHero.id),
+					profile.GetRangedWeaponLevel(customHero.id), profile.GetArmorLevel(customHero.id), false);
 				return;
 			}
 			CopyWeaponPrefabs(sharedHeroHandle.Data.MeleeWeapon, customHero.MeleeWeapon);
@@ -296,8 +300,8 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 		{
 			return;
 		}
-		targetHero.icon = targetHero.id == BossRoomActor.HeroId ? BossRoomActor.Badge(false) : sourceHero.icon;
-		targetHero.storePortrait = sourceHero.storePortrait;
+		targetHero.icon = BossRoomActor.IsGuest(targetHero.id) ? BossRoomActor.HeroBadge(targetHero.id) : sourceHero.icon;
+		targetHero.storePortrait = BossRoomActor.IsGuest(targetHero.id) ? targetHero.icon : sourceHero.storePortrait;
 		if (targetHero.icon == null && !string.IsNullOrEmpty(targetHero.IconPath))
 		{
 			SharedResourceLoader.SharedResource cachedResource = ResourceCache.GetCachedResource(targetHero.IconPath, 1);
@@ -335,9 +339,9 @@ public class HeroesDatabase : Singleton<HeroesDatabase>
 		{
 			customHero.icon = null;
 			customHero.storePortrait = null;
-			if (customHero.id == BossRoomActor.HeroId)
+			if (BossRoomActor.IsGuest(customHero.id))
 			{
-				return; // The built-in Sorceress owns these shared weapon resources.
+				return; // The built-in hero owns these shared weapon resources.
 			}
 			ClearWeaponPrefabs(customHero.MeleeWeapon);
 			ClearWeaponPrefabs(customHero.RangedWeapon);

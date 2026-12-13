@@ -47,6 +47,7 @@ public static class ModeAvailabilityRules
 	public static string GetSharedHeroResourceId(string heroId)
 	{
 		if (heroId == BossRoomActor.HeroId) return "HeroAbility";
+		if (heroId == BossRoomActor.RogueId) return "HeroAttack";
 		if (IsBonusWaveHeroId(heroId))
 		{
 			return "HeroBalanced";
@@ -132,7 +133,7 @@ public static class ModeAvailabilityRules
 		{
 			return false;
 		}
-		if (heroId == BossRoomActor.HeroId)
+		if (BossRoomActor.IsGuest(heroId))
 		{
 			return CustomWaveConfig.IsCustomWaveActive;
 		}

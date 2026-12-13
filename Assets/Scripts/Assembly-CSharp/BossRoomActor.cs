@@ -9,7 +9,15 @@ public sealed class BossRoomActor : MonoBehaviour
 {
 	public const string HeroId = "HeroBossRoomMage";
 	public const string BossId = "ImpBoss";
-	public const string DisplayName = "Mage";
+	public const string RogueId = "HeroRogueHooded";
+	public static bool IsGuest(string id) => id == HeroId || id == RogueId;
+	public static string HeroName(string id) => id == RogueId ? "Rogue Hooded" : "Mage";
+	public static string HeroDescription(string id) => id == RogueId
+		? "ROGUE HOODED: Twin blades and ice shards. Uses shared skills."
+		: "MAGE: Calls lightning down on enemies. Uses shared skills.";
+	public static Texture2D HeroBadge(string id) => id == RogueId ? LoadBadge(2, "rogueBadge") : Badge(false);
+	public static Texture2D WyvernBadge() => LoadBadge(3, "wyvernBadge");
+	private bool rogue;
 	internal bool SuppressAnimationShake
 	{
 		get
@@ -103,14 +111,17 @@ public sealed class BossRoomActor : MonoBehaviour
 	private float released = float.NegativeInfinity;
 	private BossRoomEffects swing;
 	private BossRoomEffects charge;
-	private static readonly Texture2D[] badges = new Texture2D[2];
+	private static readonly Texture2D[] badges = new Texture2D[4];
 
 	public static Texture2D Badge(bool isBoss)
 	{
-		int slot = isBoss ? 1 : 0;
+		return LoadBadge(isBoss ? 1 : 0, isBoss ? "impBadge" : "mageBadge");
+	}
+
+	private static Texture2D LoadBadge(int slot, string name)
+	{
 		if (!badges[slot])
 		{
-			string name = isBoss ? "impBadge" : "mageBadge";
 			Texture2D icon = new Texture2D(2, 2, TextureFormat.RGBA32, false);
 			icon.LoadImage(Resources.Load<TextAsset>(Folder + name).bytes);
 			badges[slot] = icon;
@@ -118,13 +129,14 @@ public sealed class BossRoomActor : MonoBehaviour
 		return badges[slot];
 	}
 
-	public static void Attach(Character character, bool isBoss)
+	public static void Attach(Character character, bool isBoss, bool isRogue = false)
 	{
 		GameObject root = character.controlledObject;
 		BossRoomActor view = root.GetComponent<BossRoomActor>();
 		if (!view) view = root.AddComponent<BossRoomActor>();
 		view.actor = character;
 		view.boss = isBoss;
+		view.rogue = isRogue;
 		view.preview = !WeakGlobalMonoBehavior<InGameImpl>.Exists;
 		view.contact = float.NegativeInfinity;
 		view.shotUntil = 0f;
@@ -133,8 +145,8 @@ public sealed class BossRoomActor : MonoBehaviour
 		view.alternate = false;
 		view.lastMelee = null;
 		view.lastRanged = null;
-		if (!view.visual) view.Build(isBoss ? "boss" : "mage");
-		view.visual.localScale = Vector3.one * (isBoss ? (view.preview ? 0.55f : 1.14f) : 0.72f);
+		if (!view.visual) view.Build(isBoss ? "boss" : isRogue ? "rogue" : "mage");
+		view.visual.localScale = Vector3.one * (isBoss ? (view.preview ? 0.55f : 1.14f) : isRogue ? .94f : .72f);
 		view.HideOriginal();
 		view.LateUpdate();
 	}
@@ -192,6 +204,12 @@ public sealed class BossRoomActor : MonoBehaviour
 
 	public void Cast(string ability)
 	{
+		if (rogue)
+		{
+			cast = "cast";
+			castUntil = Time.time + .9f;
+			return;
+		}
 		cast = ability.IndexOf("freeze", StringComparison.OrdinalIgnoreCase) >= 0 ? "skill2 freeze" : "skill3 fireblast";
 		castUntil = Time.time + 1.25f;
 		Flash(visual.position + Vector3.up * 0.9f, cast == "skill2 freeze" ? Color.cyan : new Color(1f, 0.42f, 0.08f), 0.85f);
@@ -200,7 +218,13 @@ public sealed class BossRoomActor : MonoBehaviour
 	private string CurrentClip()
 	{
 		if (preview) return boss ? "run" : "idle";
-		if (actor.health <= 0) return boss ? "defeat start" : "hitreact minor";
+		if (actor.health <= 0) return boss ? "defeat start" : rogue ? "death" : "hitreact minor";
+		if (rogue)
+		{
+			if (Time.time < shotUntil) return "throw";
+			if (Time.time - contact < .38f || actor.controller.isAttacking)
+				return alternate ? "attack2" : "attack1";
+		}
 		if (boss && (actor.controller.isAttacking || bossClock - bossImpact < .33f))
 			return alternate ? "leap attack" : "attack1";
 		if (!boss && Time.time - contact < .33f) return "attack1";
@@ -245,6 +269,11 @@ public sealed class BossRoomActor : MonoBehaviour
 			tick = bossImpact >= bossStart ? (alternate ? 16f : 15f) + (bossClock - bossImpact) * 15f : Mathf.Min(14f, (bossClock - bossStart) * 52.5f);
 		if (state == "run" || state == "idle") tick %= frames.Length - 1;
 		else tick = Mathf.Min(tick, frames.Length - 1);
+		if (rogue && state == "throw")
+			tick = released >= started ? 6f + (Time.time - released) * 24f : Mathf.Min(5f, tick * 1.6f);
+		if (rogue && (state == "attack1" || state == "attack2"))
+			tick = contact >= started ? 8f + (Time.time - contact) * 24f : Mathf.Min(7f, tick * 1.6f);
+		tick = Mathf.Clamp(tick, 0, frames.Length - 1);
 		if (!boss && state == "attack1" && Time.time < shotUntil)
 		{
 			// Wind up until delivery, then recover from the forward-pointing pose.
@@ -321,6 +350,7 @@ public sealed class BossRoomActor : MonoBehaviour
 	{
 		shotUntil = Time.time + 0.85f;
 		released = float.NegativeInfinity;
+		if (rogue) { started = Time.time; return; }
 		charge = BossRoomEffects.Glow(VisualPoint(Staff, StaffTip), 0.72f);
 		started = Time.time;
 	}
@@ -328,6 +358,13 @@ public sealed class BossRoomActor : MonoBehaviour
 	public void Fire()
 	{
 		released = Time.time;
+		if (rogue)
+		{
+			state = "throw";
+			started = released;
+			shotUntil = released + .38f;
+			return;
+		}
 		state = "attack1";
 		shotUntil = released + 0.52f;
 		ApplyPose(model.clips[state], 7f);
@@ -339,6 +376,14 @@ public sealed class BossRoomActor : MonoBehaviour
 	public void Strike()
 	{
 		contact = Time.time;
+		if (rogue)
+		{
+			shotUntil = 0;
+			started = contact;
+			state = alternate ? "attack2" : "attack1";
+			PixelSpell.Slash(actor, alternate);
+			return;
+		}
 		if (!boss || bossImpact >= bossStart) return;
 		bossImpact = bossClock;
 		Vector3 point = visual.position + Forward * 1.52f + Vector3.up * .23f;

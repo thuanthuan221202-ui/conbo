@@ -278,6 +278,7 @@ public class EquipPageHeroes : EquipPage, UIHandlerComponent
 			if (CustomWaveConfig.IsCustomWaveActive)
 			{
 				AddDisplayedHero(list, BossRoomActor.HeroId);
+				AddDisplayedHero(list, BossRoomActor.RogueId);
 			}
 			return list;
 		}

@@ -770,7 +770,7 @@ public class Leadership : WeakGlobalInstance<Leadership>
 
 	private static string ResolveLeadershipHeroId(string heroID)
 	{
-		if (heroID == BossRoomActor.HeroId)
+		if (BossRoomActor.IsGuest(heroID))
 		{
 			return ModeAvailabilityRules.GetSharedHeroResourceId(heroID);
 		}

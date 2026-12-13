@@ -9,6 +9,7 @@ public sealed class PixelSpell : MonoBehaviour
 	public const string Swords = "VanKiemQuyTong";
 	public const string Cavalry = "KyBinhMa";
 	private const string Thunder = "thunder-strike";
+	private const string Ice = "ice-shard", Arc = "arc-ray", Sweep = "azure-sweep", Trail = "weapon-smear", Storm = "starfall-storm";
 	private const int Fps = 20;
 	private sealed class Clip
 	{
@@ -33,6 +34,21 @@ public sealed class PixelSpell : MonoBehaviour
 			Vector2 pivot = name == Thunder ? new Vector2(.5f, .208f) :
 				rain ? new Vector2(.55f, .235f) : new Vector2(.55f, .29f);
 			float pixelsPerUnit = name == Thunder ? 23.8f : rain ? 22.8f : 24f;
+			if (name == Ice || name == Arc)
+			{
+				pivot = new Vector2(75f / 240, name == Ice ? .64f : .70f);
+				pixelsPerUnit = 1f;
+			}
+			else if (name == Sweep || name == Trail)
+			{
+				pivot = new Vector2(.5f, .46f);
+				pixelsPerUnit = name == Sweep ? 59f : 46f;
+			}
+			else if (name == Storm)
+			{
+				pivot = new Vector2(.56f, .34f);
+				pixelsPerUnit = 14f;
+			}
 			int w = atlas.width / 8, h = w * 5 / 8;
 			for (int i = 0; i < times.Length; i++)
 			{
@@ -50,26 +66,29 @@ public sealed class PixelSpell : MonoBehaviour
 	private Character caster, target;
 	private string kind;
 	private float age, damage, direction, center;
+	private float playback = 1, radius = 1;
+	private Vector3 endpoint;
 	private int delivered, level;
 	private Dictionary<Character, int> bladeHits;
 	private static readonly object cavalrySlow = new object();
 
 	internal static bool IsShared(string id) => id == Cavalry || id == Swords;
 	internal static string Title(string id) => id == Cavalry ? "KY BINH MA" : "VAN KIEM QUY TONG";
-	private static float ElectricDamage(int rank) => 50f * Mathf.Pow(1.5f, rank - 3);
+	internal static float ElectricDamage(int rank) => rank < 3 ? 0 : 50f * Mathf.Pow(1.5f, rank - 3);
+	internal static float SlowSeconds(int rank) => rank < 3 ? 0 : 2f * Mathf.Pow(1.5f, rank - 3);
 
 	internal static string Description(string id, int rank)
 	{
-		if (id == Cavalry) return "Ghost riders trample foes. Lv 3+: knockback and 50% slow for 2s.";
+		if (id == Cavalry) return "Lv 3+: knockback + 50% slow for " + SlowSeconds(Mathf.Max(rank, 3)).ToString("0.##") + "s. Duration x1.5 per level.";
 		return "40 swords and a giant blade. Lv 3+: shock for " +
-			ElectricDamage(Mathf.Max(3, rank)).ToString("0.##") + " damage/s for 3s.";
+			ElectricDamage(Mathf.Max(3, rank)).ToString("0.##") + " damage/s for 3s. Shock x1.5 per level.";
 	}
 
 	private HashSet<Character> struck;
 
 	private static PixelSpell Spawn(Character source, string id, Vector3 point)
 	{
-		string name = id == Swords ? "sword-rain" : id == Cavalry ? "phantom-cavalry" : Thunder;
+		string name = id == Swords ? "sword-rain" : id == Cavalry ? "phantom-cavalry" : id;
 		Clip data;
 		if (!clips.TryGetValue(name, out data) || !data.sprites[0])
 			clips[name] = data = new Clip(name);
@@ -84,7 +103,7 @@ public sealed class PixelSpell : MonoBehaviour
 		fx.display.sprite = data.sprites[0];
 		fx.display.flipX = fx.direction < 0;
 		fx.display.sortingOrder = 8;
-		if (id != Thunder)
+		if (IsShared(id))
 		{
 			string key = name + "-sky";
 			if (!clips.TryGetValue(key, out fx.sky) || !fx.sky.sprites[0])
@@ -95,6 +114,47 @@ public sealed class PixelSpell : MonoBehaviour
 			fx.background.sortingOrder = -1;
 		}
 		return fx;
+	}
+
+	internal static void Bolt(Character source, Character victim, float power, bool arc)
+	{
+		float sign = source.controller.facing == FacingType.Left ? -1 : 1;
+		Vector3 start = source.position + Vector3.up * (arc ? 1.52f : source.mountedHealth > 0 ? 1.5f : .85f);
+		var fx = Spawn(source, arc ? Arc : Ice, start + Vector3.forward * sign * .3f);
+		fx.target = victim;
+		fx.damage = power;
+		fx.endpoint = victim.position + Vector3.up * .72f;
+		fx.direction = fx.endpoint.z < fx.anchor.z ? -1 : 1;
+		fx.display.flipX = fx.direction < 0;
+		fx.playback = arc ? 5f : 4.5f;
+	}
+
+	internal static void Slash(Character source, bool vertical)
+	{
+		var fx = Spawn(source, vertical ? Trail : Sweep, source.position + Vector3.up * .74f);
+		fx.radius = Mathf.Max(.1f, source.meleeAttackRange);
+		fx.display.flipX = source.controller.facing == FacingType.Left;
+		fx.age = .4f;
+		fx.playback = 2.3f;
+	}
+
+	internal static void Starfall(Character source)
+	{
+		var game = WeakGlobalMonoBehavior<InGameImpl>.Instance;
+		if (!game || game.gameOver) return;
+		int side = 1 - source.ownerId;
+		var hero = game.GetHero(side);
+		Vector3 point = hero != null && hero.controlledObject ? GroundPoint(hero) : GroundPoint(source);
+		var fx = Spawn(source, Storm, point);
+		fx.age = 1.25f;
+		fx.playback = 1.5f;
+		// Resolve before the last boss can trigger victory. Ignore structures.
+		foreach (var unit in WeakGlobalInstance<CharactersManager>.Instance.GetCharactersInRange(float.MinValue, float.MaxValue, side))
+		{
+			if (unit.isBase || unit.invuln || !unit.controlledObject) continue;
+			unit.controller.stunnedTimer = Mathf.Max(unit.controller.stunnedTimer, 3f);
+			unit.RecievedAttack(EAttackType.Flash, 5000f, source, false);
+		}
 	}
 
 	public static void Strike(Character source, Character victim, float rangedDamage)
@@ -147,9 +207,9 @@ public sealed class PixelSpell : MonoBehaviour
 	private void Update()
 	{
 		var game = WeakGlobalMonoBehavior<InGameImpl>.Instance;
-		age += Time.deltaTime;
+		age += Time.deltaTime * playback;
 		int frame = (int)(age * Fps);
-		if (!game || game.gameOver || frame >= clip.times.Length)
+		if (!game || (game.gameOver && kind != Storm) || frame >= clip.times.Length || (kind == Trail && age > .9f))
 		{
 			Destroy(gameObject);
 			return;
@@ -157,6 +217,25 @@ public sealed class PixelSpell : MonoBehaviour
 		display.sprite = clip.sprites[frame];
 		if (background) background.sprite = sky.sprites[frame];
 		float t = clip.times[frame];
+		if (kind == Storm) return;
+		if (kind == Sweep || kind == Trail)
+		{
+			if (caster.controlledObject) anchor = caster.position + Vector3.up * (caster.mountedHealth > 0 ? 1.39f : .74f);
+			return;
+		}
+		if (kind == Ice || kind == Arc)
+		{
+			if (target.controlledObject && target.health > 0 && delivered == 0)
+			{
+				endpoint = target.position + Vector3.up * .72f;
+				if (t >= (kind == Ice ? 1.5f : .42f))
+				{
+					delivered++;
+					target.RecievedAttack(kind == Ice ? EAttackType.Arrow : EAttackType.Lightning, damage, caster);
+				}
+			}
+			return;
+		}
 		if (kind == Thunder)
 		{
 			if (target != null && target.controlledObject && target.health > 0)
@@ -187,7 +266,18 @@ public sealed class PixelSpell : MonoBehaviour
 		float depth = screen.z;
 		screen.z = Mathf.Max(cam.nearClipPlane + .1f, depth - 2f);
 		transform.SetPositionAndRotation(cam.ScreenToWorldPoint(screen), cam.transform.rotation);
-		transform.localScale = Vector3.one * (cam.orthographic ? 1 : screen.z / depth);
+		transform.localScale = Vector3.one * radius * (cam.orthographic ? 1 : screen.z / depth);
+		if (kind == Ice || kind == Arc)
+		{
+			// Align both original screen-space endpoints with the live units.
+			Vector3 end = cam.WorldToScreenPoint(endpoint);
+			end.z = screen.z;
+			Vector3 span = cam.ScreenToWorldPoint(end) - transform.position;
+			Vector3 axis = new Vector3(84 * direction, kind == Arc ? -53 : -44, 0);
+			transform.localScale = Vector3.one * (span.magnitude / axis.magnitude);
+			if (span.sqrMagnitude > .0001f)
+				transform.rotation = Quaternion.FromToRotation(cam.transform.rotation * axis, span) * cam.transform.rotation;
+		}
 		if (background)
 		{
 			float frontDepth = screen.z;
@@ -245,8 +335,8 @@ public sealed class PixelSpell : MonoBehaviour
 				unit.RecievedAttack(EAttackType.Trample, damage, caster);
 				if (level >= 3 && unit.health > 0 && !unit.isBase)
 				{
-					unit.ApplyBuff(0f, .5f, 2f, cavalrySlow, null, "head_effect");
-					unit.TryKnockback(100);
+					unit.ApplyBuff(0f, .5f, SlowSeconds(level), cavalrySlow, null, "head_effect");
+					unit.TryKnockback(100, true, Vector3.forward * direction * 1.5f);
 				}
 			}
 		}

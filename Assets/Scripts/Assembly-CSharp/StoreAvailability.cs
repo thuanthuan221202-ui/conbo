@@ -195,10 +195,12 @@ public class StoreAvailability
 			item.cost = new Cost(heroSchema.infiniteUpgradeCost, salePercentage);
 		}
 		item.id = heroID;
-		item.LoadIcon(heroSchema.GetDisplayIconPath());
-		item.title = string.Format(StringUtils.GetStringFromStringRef(heroSchema.store_levelup), num);
+		bool guest = BossRoomActor.IsGuest(heroID);
+		if (guest) item.icon = BossRoomActor.HeroBadge(heroID);
+		else item.LoadIcon(heroSchema.GetDisplayIconPath());
+		item.title = guest ? BossRoomActor.HeroName(heroID) + " Health Lv " + num : string.Format(StringUtils.GetStringFromStringRef(heroSchema.store_levelup), num);
 		item.details.Name = item.title;
-		item.details.AddSmallDescription(StringUtils.GetStringFromStringRef(heroSchema.desc));
+		item.details.AddSmallDescription(guest ? BossRoomActor.HeroDescription(heroID) : StringUtils.GetStringFromStringRef(heroSchema.desc));
 		item.analyticsEvent = "UpgradePurchased";
 		item.analyticsParams = new Dictionary<string, object>();
 		item.analyticsParams["ItemName"] = heroID + ".HeroLevel";
@@ -209,7 +211,7 @@ public class StoreAvailability
 		{
 			GetZombieGateUpgrade(items, heroID);
 		}
-		GetWeapon(heroSchema.MeleeWeapon, Singleton<Profile>.Instance.GetMeleeWeaponLevel(heroID), heroID, items);
+		if (heroID != BossRoomActor.HeroId) GetWeapon(heroSchema.MeleeWeapon, Singleton<Profile>.Instance.GetMeleeWeaponLevel(heroID), heroID, items);
 		if (heroSchema.ArmorLevels != null)
 		{
 			GetArmor(heroSchema.ArmorLevels, Singleton<Profile>.Instance.GetArmorLevel(heroID), heroID, items);
@@ -226,7 +228,7 @@ public class StoreAvailability
 		{
 			GetLegionOnTheLooseUpgrade(items, heroID);
 		}
-		StoreAvailability_Abilities.GetHeroAbilities(heroSchema, items);
+		if (!guest) StoreAvailability_Abilities.GetHeroAbilities(heroSchema, items);
 		foreach (StoreData.Item item2 in items)
 		{
 			if (flag)
@@ -323,8 +325,17 @@ public class StoreAvailability
 		WeaponLevelSchema weaponLevelSchema = mainData.Levels[Mathf.Clamp(num - 1, 0, num2 - 1)];
 		string iconPath = weaponLevelSchema.IconPath;
 		item.LoadIcon(iconPath);
-		item.details.AddSmallDescription(StringUtils.GetStringFromStringRef(weaponLevelSchema.desc));
-		item.title = string.Format(StringUtils.GetStringFromStringRef(weaponLevelSchema.title), num);
+		if (isRanged && BossRoomActor.IsGuest(heroID))
+		{
+			bool mage = heroID == BossRoomActor.HeroId;
+			item.title = (mage ? "Thunder Strike Lv " : "Frostcrystal Dart Lv ") + num;
+			item.details.AddSmallDescription(mage ? "Increase lightning damage." : "Increase ice shard damage.");
+		}
+		else
+		{
+			item.details.AddSmallDescription(StringUtils.GetStringFromStringRef(weaponLevelSchema.desc));
+			item.title = string.Format(StringUtils.GetStringFromStringRef(weaponLevelSchema.title), num);
+		}
 		item.details.Name = item.title;
 		float salePercentage = SaleItemSchema.FindActiveSaleForItem(heroID + (isRanged ? ".RangedWeapon" : ".MeleeWeapon"));
 		if (num <= num2)

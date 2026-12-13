@@ -2002,7 +2002,7 @@ public class Character : Weakable
 				for (int num5 = mBuffReceievedInfos.Count - 1; num5 >= 0; num5--)
 				{
 					BuffInfo buffInfo = mBuffReceievedInfos[num5];
-					if (buffInfo.effect == null)
+					if (buffInfo.effect == null && buffInfo.percentDamageToAdd > 0f)
 					{
 						flag = true;
 					}
@@ -2935,11 +2935,12 @@ public class Character : Weakable
 	private void OnAttackDelivery()
 	{
 		// The borrowed rig can send both a contact tag and an animation-end fallback.
-		bool mageAttack = this is Hero && controller.CollectionFxCharacterId == BossRoomActor.HeroId;
-		if ((id == BossRoomActor.BossId || mageAttack) && mMeleeAttackDelivered) return;
+		bool guestAttack = this is Hero && BossRoomActor.IsGuest(controller.CollectionFxCharacterId);
+		bool mageAttack = guestAttack && controller.CollectionFxCharacterId == BossRoomActor.HeroId;
+		if ((id == BossRoomActor.BossId || guestAttack) && mMeleeAttackDelivered) return;
 		mMeleeAttackDelivered = true;
 		bool thunderSent = false;
-		if (id == BossRoomActor.BossId || mageAttack)
+		if (id == BossRoomActor.BossId || guestAttack)
 		{
 			controlledObject.GetComponent<BossRoomActor>()?.Strike();
 		}
@@ -2994,6 +2995,16 @@ public class Character : Weakable
 		SpawnHealerHealCastFx();
 		if (CheckIfTargetValidForRangedAttack(singleAttackTarget))
 		{
+			if (id == WaterWyvern.Id || (this is Hero && controller.CollectionFxCharacterId == BossRoomActor.RogueId))
+			{
+				if (mRangedAttackDelivered) return;
+				mRangedAttackDelivered = true;
+				controller.SetArrowVisible(false);
+				if (id == WaterWyvern.Id) controlledObject.GetComponent<WaterWyvern>()?.Shoot();
+				else controlledObject.GetComponent<BossRoomActor>()?.Fire();
+				PixelSpell.Bolt(this, singleAttackTarget, bowDamage, id == WaterWyvern.Id);
+				return;
+			}
 			if (this is Hero && controller.CollectionFxCharacterId == BossRoomActor.HeroId)
 			{
 				if (mRangedAttackDelivered) return;
@@ -3018,7 +3029,7 @@ public class Character : Weakable
 
 	private void OnMeleeAttack(bool attacking)
 	{
-		if (attacking && id == BossRoomActor.BossId) controlledObject.GetComponent<BossRoomActor>()?.BeginSwing();
+		if (attacking && (id == BossRoomActor.BossId || controller.CollectionFxCharacterId == BossRoomActor.RogueId)) controlledObject.GetComponent<BossRoomActor>()?.BeginSwing();
 		SetMeleeWeaponTrailVisible(attacking);
 	}
 

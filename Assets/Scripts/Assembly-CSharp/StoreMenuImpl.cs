@@ -370,6 +370,8 @@ public class StoreMenuImpl : SingletonMonoBehaviour<StoreMenuImpl>, IGluiActionH
 		{
 			results.Add(list[li]);
 		}
+		foreach (HeroSchema hero in Singleton<HeroesDatabase>.Instance.AllHeroSchemas)
+			if (BossRoomActor.IsGuest(hero.id)) results.Add(hero);
 		if (num > 0)
 		{
 			results.Insert(num, StringUtils.GetStringFromStringRef("MenuFixedStrings", "store_items_global"));

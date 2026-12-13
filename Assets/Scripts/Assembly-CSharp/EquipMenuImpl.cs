@@ -146,6 +146,7 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 		{
 			return string.Empty;
 		}
+		if (BossRoomActor.IsGuest(heroSchema.id)) return BossRoomActor.HeroDescription(heroSchema.id);
 		string text = StringUtils.GetStringFromStringRef(heroSchema.displayName) + ": " + StringUtils.GetStringFromStringRef(heroSchema.desc);
 		if (Singleton<Profile>.Exists && Singleton<Profile>.Instance.MultiplayerData != null && Singleton<Profile>.Instance.MultiplayerData.CollectionLevel("Armor") > 0)
 		{

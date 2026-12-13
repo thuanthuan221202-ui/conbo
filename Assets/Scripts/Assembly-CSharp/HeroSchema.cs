@@ -138,7 +138,7 @@ public class HeroSchema
 
 	public Texture2D GetDisplayIcon()
 	{
-		if (id == BossRoomActor.HeroId) return BossRoomActor.Badge(false);
+		if (BossRoomActor.IsGuest(id)) return BossRoomActor.HeroBadge(id);
 		string displayIconPath = GetDisplayIconPath();
 		Texture2D texture2D = LoadIconTexture(displayIconPath);
 		if (texture2D != null)
@@ -324,10 +324,13 @@ public class HeroSchema
 		HeroStarsSchema = DataBundleRuntime.Instance.InitializeRecord<HeroStarsSchema>("HeroStars", id);
 	}
 
-	internal HeroSchema CreateMageVariant()
+	internal HeroSchema CreateGuestVariant(string guestId)
 	{
 		HeroSchema variant = (HeroSchema)MemberwiseClone();
-		variant.id = BossRoomActor.HeroId;
+		variant.id = guestId;
+		// Only common skills. Keep the donor's slot count, never its class skills.
+		var database = Singleton<AbilitiesDatabase>.Instance;
+		variant.Abilities = database.GlobalAbilityIDs.ConvertAll(key => database[key]).FindAll(a => a != null).ToArray();
 		variant.waveToUnlock = 0;
 		variant.purchaseToUnlock = false;
 		variant.hideUntilUnlocked = false;

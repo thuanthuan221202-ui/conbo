@@ -22,6 +22,7 @@ public class StoreHeroListController : GluiSimpleCollectionController
 		{
 			component.ID = (string)obj;
 		}
+		else if (obj is HeroSchema hero) component.ID = hero.id;
 		else if (obj is DataBundleRecordHandle<HeroSchema>)
 		{
 			component.ID = ((DataBundleRecordHandle<HeroSchema>)obj).Data.id;

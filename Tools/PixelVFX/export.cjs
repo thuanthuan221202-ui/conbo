@@ -6,7 +6,8 @@ const src = path.resolve(process.argv[2]), dest = path.join(__dirname, '../../As
 require(src + '/engine/pxfx.js');
 require(src + '/engine/kit.js');
 fs.copyFileSync(src + '/LICENSE', path.join(dest, 'PixelVFX-LICENSE.txt'));
-for (const id of ['sword-rain','phantom-cavalry','thunder-strike']) {
+const attacks = ['ice-shard','arc-ray','azure-sweep','weapon-smear','starfall-storm'];
+for (const id of (process.argv[3] === 'attacks' ? attacks : ['sword-rain','phantom-cavalry','thunder-strike',...attacks])) {
   // Change the source geometry before rasterizing. Keep the endpoints, rider
   // trajectories and hit timings intact. Fail if upstream changes the layout.
   let code = fs.readFileSync(path.join(src, 'fx', id + '.js'), 'utf8');
@@ -22,16 +23,20 @@ for (const id of ['sword-rain','phantom-cavalry','thunder-strike']) {
     adjust('FR = 2.2', 'FR = 3.0');
     adjust('RR[i] * 2.2 * g', 'RR[i] * 3.0 * g');
     adjust('r: 4.8, h: 3.8', 'r: 4.8, h: 5.45');
-  } else {
+  } else if (id === 'phantom-cavalry') {
     adjust('G: [-4.35, .2, 1.55]', 'G: [-4.95, .2, 2.06]');
   }
+  if (id === 'arc-ray') code = code.slice(0,code.indexOf('// props')) + code.slice(code.indexOf('// surges'));
+  if (id === 'azure-sweep' || id === 'weapon-smear') code = code.replace(/this.hero\(p,.*?\);/, '');
+  if (id === 'starfall-storm') adjust('p.figure(-5.2, 0, { pose, scale: .7 })','{head:[-5.2,0,1],hand:[-5.2,0,1],handL:[-5.2,0,1]}');
   require('vm').runInThisContext(code, {filename: id + '.js'});
   const d = PXFX.get(id), timing = PXFX.timing(d, {}), v = new PXFX.View(null,240,150);
   v.night = v.transparent = v.noProps = true;
   // Keep the original layout for particles and impacts, skip painting the sample opponents.
   v.api.pawn = v.api.pawnSprite = () => null;
   // Preserve the repo's sky on its own layer behind live units.
-  const sky = id !== 'thunder-strike' && new PXFX.View(null,240,150);
+  v.api.dummy = v.api.tally = () => null;
+  const sky = ['sword-rain','phantom-cavalry'].includes(id) && new PXFX.View(null,240,150);
   if (sky) {
     sky.night = sky.transparent = sky.noProps = true;
     sky.api.pawn = sky.api.pawnSprite = () => null;

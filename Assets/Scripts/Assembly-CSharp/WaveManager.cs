@@ -1903,6 +1903,7 @@ public class WaveManager : WeakGlobalInstance<WaveManager>
 		}
 		enemy.SetupFromCharacterData(data);
 		if (data.id == BossRoomActor.BossId) BossRoomActor.Attach(enemy, true);
+		if (data.id == WaterWyvern.Id) WaterWyvern.Attach(enemy, false);
 		enemy.ActivateHealthBar();
 		if (data.resourceDropAlways != string.Empty)
 		{

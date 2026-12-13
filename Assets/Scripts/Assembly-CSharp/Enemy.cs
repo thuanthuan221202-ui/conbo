@@ -208,6 +208,7 @@ public class Enemy : Character
 			{
 				Transform child = transform.GetChild(i);
 				if (base.id == BossRoomActor.BossId && child.name == "boss") continue;
+				if (child.name == WaterWyvern.Id) continue;
 				if (child.name != text)
 				{
 					GameObjectPool.DefaultObjectPool.Release(child.gameObject);

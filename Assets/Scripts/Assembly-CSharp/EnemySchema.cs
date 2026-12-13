@@ -3,6 +3,25 @@ using UnityEngine;
 [DataBundleClass(Category = "Design")]
 public class EnemySchema
 {
+	internal EnemySchema CreateWaterWyvern(int[] original)
+	{
+		var copy = (EnemySchema)MemberwiseClone();
+		copy.id = WaterWyvern.Id;
+		copy.health = original[0] * 2;
+		copy.meleeDamage = original[1] * 2;
+		copy.bowDamage = original[2] * 2;
+		copy.meleeRange *= 2f;
+		copy.bowRange *= 2f;
+		copy.speedMin *= 2f;
+		copy.speedMax *= 2f;
+		copy.attackFrequency *= .5f;
+		copy.knockbackPower *= 2;
+		copy.knockbackResistance *= 2;
+		copy.damageBuffPercent *= 2f;
+		copy.meleeFreeze *= 2f;
+		return copy;
+	}
+
 	internal EnemySchema CreateImpBoss()
 	{
 		EnemySchema bossCopy = (EnemySchema)MemberwiseClone();

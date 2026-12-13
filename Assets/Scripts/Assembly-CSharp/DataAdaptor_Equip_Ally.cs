@@ -59,7 +59,7 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 		if (data is HeroSchema)
 		{
 			HeroSchema heroSchema = (HeroSchema)data;
-			text = heroSchema.id == BossRoomActor.HeroId ? BossRoomActor.DisplayName : StringUtils.GetStringFromStringRef(heroSchema.displayName);
+			text = BossRoomActor.IsGuest(heroSchema.id) ? BossRoomActor.HeroName(heroSchema.id) : StringUtils.GetStringFromStringRef(heroSchema.displayName);
 			texture2D = heroSchema.GetDisplayIcon();
 			flag = heroSchema.Locked;
 			mWasLocked = heroSchema.Locked;

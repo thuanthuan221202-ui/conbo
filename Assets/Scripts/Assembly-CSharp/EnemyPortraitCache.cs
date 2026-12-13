@@ -64,6 +64,7 @@ public static class EnemyPortraitCache
 
 	public static Texture2D GetPortrait(string enemyId)
 	{
+		if (enemyId == WaterWyvern.Id) return BossRoomActor.WyvernBadge();
 		if (enemyId == BossRoomActor.BossId) return BossRoomActor.Badge(true);
 		if (string.IsNullOrEmpty(enemyId))
 		{

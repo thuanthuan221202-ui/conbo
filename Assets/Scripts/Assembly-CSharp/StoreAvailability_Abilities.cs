@@ -126,6 +126,10 @@ public class StoreAvailability_Abilities
 			abilityUpgrade.details.SetColumns(abilityLevel, num);
 			abilityUpgrade.details.AddStat("strength_stats", Mathf.RoundToInt(mainData.Extrapolate(abilityLevel, (AbilityLevelSchema als) => als.damage)).ToString(), Mathf.RoundToInt(mainData.Extrapolate(num, (AbilityLevelSchema als) => als.damage)).ToString());
 		}
+		if (abilityID == PixelSpell.Cavalry)
+			abilityUpgrade.details.AddStat("duration", PixelSpell.SlowSeconds(abilityLevel).ToString("0.##") + "s", PixelSpell.SlowSeconds(num).ToString("0.##") + "s");
+		if (abilityID == PixelSpell.Swords)
+			abilityUpgrade.details.AddStat("strength_stats", PixelSpell.ElectricDamage(abilityLevel).ToString("0.##") + "/s", PixelSpell.ElectricDamage(num).ToString("0.##") + "/s");
 		items.Add(abilityUpgrade);
 	}
 
