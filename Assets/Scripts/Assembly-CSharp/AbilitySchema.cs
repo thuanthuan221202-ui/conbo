@@ -117,6 +117,18 @@ public class AbilitySchema
 		IconPath = LocalizedTextureSchema.GetLocalizedPath("Icons", DataBundleRuntime.Instance.GetValue<string>(typeof(AbilitySchema), tableName, id, "icon", true));
 	}
 
+	internal static AbilitySchema CreateSwordRain()
+	{
+		Texture2D icon = VanKiemQuyTong.CreateIcon();
+		return new AbilitySchema
+		{
+			exclusiveHero = new DataBundleRecordKey(),
+			id = VanKiemQuyTong.Id, icon = icon, iconNoText = icon,
+			cooldown = 18f, AIMaxRange = 6f, animName = string.Empty,
+			levelData = new[] { new AbilityLevelSchema { level = 1, damage = 8f, radius = 6f } }
+		};
+	}
+
 	public AbilitySchema ShallowCopy()
 	{
 		return (AbilitySchema)MemberwiseClone();

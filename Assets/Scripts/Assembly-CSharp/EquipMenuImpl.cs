@@ -115,7 +115,10 @@ public class EquipMenuImpl : UIHandler<EquipMenuImpl>, IGluiActionHandler
 			}
 			else if (value is AbilitySchema)
 			{
-				mCommonInfoText.Text = StringUtils.GetStringFromStringRef(((AbilitySchema)value).description);
+				AbilitySchema ability = (AbilitySchema)value;
+				mCommonInfoText.Text = ability.id == VanKiemQuyTong.Id
+					? "VAN KIEM QUY TONG: Rain 21 swords on enemies ahead in three waves. Cooldown 18s."
+					: StringUtils.GetStringFromStringRef(ability.description);
 			}
 			else if (value is CharmSchema)
 			{

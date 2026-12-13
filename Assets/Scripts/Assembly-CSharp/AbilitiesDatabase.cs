@@ -22,6 +22,12 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 
 		public DataBundleRecordHandle<AbilitySchema> handle { get; private set; }
 
+		protected AbilityData(AbilitySchema data)
+		{
+			id = data.id;
+			schema = data;
+		}
+
 		public AbilityData(string abId)
 		{
 			id = abId;
@@ -61,6 +67,14 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 			{
 				registryData = SDFTree.LoadFromResources("TextDB/Abilities/" + id);
 			}
+		}
+	}
+
+	private sealed class SwordRainData : AbilityData
+	{
+		public SwordRainData() : base(AbilitySchema.CreateSwordRain())
+		{
+			Initialize(VanKiemQuyTong.Execute, null);
 		}
 	}
 
@@ -219,8 +233,10 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 			mData.Add(new AbilityDataComponent<LegendaryStrikeArrowHandler>("LSArrowVolley", null));
 			mData.Add(new AbilityDataHandler<LegendaryStrikeRaiseDeadHandler>("LSRaiseDead", null));
 			mData.Add(new AbilityDataComponent<LegendaryStrikeTornadoHandler>("LSTornado", null));
+			mData.Add(new SwordRainData());
 			CacheSimpleIDList();
-			mGlobalIDs = DataBundleRuntime.Instance.GetRecordKeys(typeof(AbilitiesListSchema), "AbilitiesGlobal", false);
+			mGlobalIDs = new List<string>(DataBundleRuntime.Instance.GetRecordKeys(typeof(AbilitiesListSchema), "AbilitiesGlobal", false));
+			mGlobalIDs.Add(VanKiemQuyTong.Id);
 		}
 	}
 
@@ -533,7 +549,7 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 		AbilityData abilityData = Seek(abilityID);
 		if (abilityData != null)
 		{
-			abilityData.OnBuildStoreData(abilityID, items);
+			abilityData.OnBuildStoreData?.Invoke(abilityID, items);
 		}
 	}
 
@@ -541,7 +557,7 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 	{
 		foreach (AbilityData mDatum in mData)
 		{
-			mDatum.handle.Load(DataBundleResourceGroup.FrontEnd, false, null);
+			mDatum.handle?.Load(DataBundleResourceGroup.FrontEnd, false, null);
 		}
 	}
 
@@ -587,13 +603,14 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 		}
 		foreach (AbilityData mDatum in mData)
 		{
+			if (mDatum.handle == null) continue;
 			if (list.Contains(mDatum.handle.Data.id))
 			{
 				mDatum.handle.Load(DataBundleResourceGroup.InGame, true, null);
 			}
 			else if (unloadNotFound)
 			{
-				mDatum.handle.Unload();
+				mDatum.handle?.Unload();
 			}
 		}
 	}
@@ -602,7 +619,7 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 	{
 		foreach (AbilityData mDatum in mData)
 		{
-			mDatum.handle.Unload();
+			mDatum.handle?.Unload();
 		}
 	}
 }
