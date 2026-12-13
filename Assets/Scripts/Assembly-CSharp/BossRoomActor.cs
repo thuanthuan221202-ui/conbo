@@ -88,7 +88,17 @@ public sealed class BossRoomActor : MonoBehaviour
 	private string cast;
 	private bool alternate;
 	private bool preview;
-	private float contact;
+	private float contact = float.NegativeInfinity;
+	private float bossClock;
+	private float bossStart;
+	private float bossImpact = float.NegativeInfinity;
+
+	public void BeginSwing()
+	{
+		alternate = !alternate;
+		bossStart = bossClock;
+		bossImpact = float.NegativeInfinity;
+	}
 	private float shotUntil;
 	private float released = float.NegativeInfinity;
 	private BossRoomEffects swing;
@@ -191,15 +201,14 @@ public sealed class BossRoomActor : MonoBehaviour
 	{
 		if (preview) return boss ? "run" : "idle";
 		if (actor.health <= 0) return boss ? "defeat start" : "hitreact minor";
-		if (Time.time - contact < 0.33f) return boss && alternate ? "leap attack" : "attack1";
+		if (boss && (actor.controller.isAttacking || bossClock - bossImpact < .33f))
+			return alternate ? "leap attack" : "attack1";
+		if (!boss && Time.time - contact < .33f) return "attack1";
+		if (!boss && actor.controller.isMoving) return "run";
 		if (Time.time < shotUntil) return "attack1";
 		if (actor.controller.isInHurtState && !actor.controller.isAttacking) return boss ? "hitreact critical" : "hitreact minor";
 		if (Time.time < castUntil) return cast;
-		if (actor.controller.isAttacking)
-		{
-			if (boss && state != "attack1" && state != "leap attack") alternate = !alternate;
-			return alternate ? "leap attack" : "attack1";
-		}
+		if (actor.controller.isAttacking) return "attack1";
 		return actor.controller.isMoving ? "run" : "idle";
 	}
 
@@ -220,23 +229,39 @@ public sealed class BossRoomActor : MonoBehaviour
 			visual.rotation = Quaternion.Euler(0, actor.controller.facing == FacingType.Left ? 142f : 34f, 0);
 			visual.position = actor.position + Vector3.up * (actor.mountedHealth > 0 ? 0.65f : 0f);
 		}
+		if (boss && (preview || actor.health <= 0 ||
+			(actor.controller.impactPauseTime <= 0 && !actor.controller.animPlayer.paused)))
+			bossClock += Time.deltaTime * (preview || actor.health <= 0 ? 1f : actor.controller.speedModifier);
 		string next = CurrentClip();
 		if (next != state)
 		{
 			state = next;
-			started = Time.time;
+			started = boss ? bossClock : Time.time;
 		}
 		short[][] frames = model.clips[state];
-		float tick = (Time.time - started) * 15f;
+		float tick = ((boss ? bossClock : Time.time) - started) * 15f;
 		// Frame 15 is where the hammers land. The underlying attack event sets contact.
 		if (boss && (state == "attack1" || state == "leap attack"))
-			tick = contact >= started ? 15f + (Time.time - contact) * 15f : Mathf.Min(14f, tick * 3.5f);
+			tick = bossImpact >= bossStart ? 15f + (bossClock - bossImpact) * 15f : Mathf.Min(14f, (bossClock - bossStart) * 52.5f);
 		if (state == "run" || state == "idle") tick %= frames.Length - 1;
 		else tick = Mathf.Min(tick, frames.Length - 1);
 		if (!boss && state == "attack1" && Time.time < shotUntil)
 		{
 			// Wind up until delivery, then recover from the forward-pointing pose.
 			tick = released >= started ? Mathf.Min(15f, 7f + (Time.time - released) * 15f) : Mathf.Min(5f, tick);
+		}
+		if (!preview && !boss && state == "run" && actor.controller.walkDirection != actor.controller.facing)
+		{
+			// Backpedal facing the enemy, then turn and run toward home as the original rig does.
+			if (actor.controller.IsRunningBack)
+			{
+				float turn = 1f;
+				if (actor.controller.currentAnimation == "backpedalturn" && actor.controller.animPlayer.actionAnimState != null)
+					turn = Mathf.SmoothStep(0, 1, actor.controller.animPlayer.actionAnimState.normalizedTime);
+				var home = Quaternion.Euler(0, actor.controller.walkDirection == FacingType.Left ? 142f : 34f, 0);
+				visual.rotation = Quaternion.Slerp(visual.rotation, home, turn);
+			}
+			else tick = frames.Length - 1 - tick;
 		}
 		ApplyPose(frames, tick);
 		if (preview) return;
@@ -300,7 +325,7 @@ public sealed class BossRoomActor : MonoBehaviour
 		started = Time.time;
 	}
 
-	public Vector3 Fire()
+	public void Fire()
 	{
 		released = Time.time;
 		state = "attack1";
@@ -308,25 +333,18 @@ public sealed class BossRoomActor : MonoBehaviour
 		ApplyPose(model.clips[state], 7f);
 		Vector3 origin = VisualPoint(Staff, StaffTip);
 		if (charge) Destroy(charge.gameObject);
-		Flash(origin, new Color(0.5f, 1f, 0.28f), 0.48f);
-		return origin;
+		Flash(origin, new Color(0.4f, 0.75f, 1f), 0.48f);
 	}
 
 	public void Strike()
 	{
 		contact = Time.time;
-		Vector3 point = visual.position + Forward * (boss ? 1.52f : 0.7f) + Vector3.up * (boss ? 0.23f : 0.8f);
-		if (boss)
-		{
-			StartCoroutine(Shockwave(point));
-			BossRoomEffects.Fracture(point - Vector3.up * 0.18f);
-		}
-		else
-		{
-			// The close-range attack has no projectile. Highlight the staff swing itself.
-			BossRoomEffects.Bolt(VisualPoint(Staff, StaffTip)).Fly(point, true);
-		}
-		Flash(point, boss ? new Color(1f, 0.55f, 0.12f) : new Color(0.75f, 0.45f, 1f), boss ? 0.95f : 0.55f);
+		if (!boss) return;
+		bossImpact = bossClock;
+		Vector3 point = visual.position + Forward * 1.52f + Vector3.up * .23f;
+		StartCoroutine(Shockwave(point));
+		BossRoomEffects.Fracture(point - Vector3.up * .18f);
+		Flash(point, new Color(1f, .55f, .12f), .95f);
 	}
 
 	private System.Collections.IEnumerator Shockwave(Vector3 point)

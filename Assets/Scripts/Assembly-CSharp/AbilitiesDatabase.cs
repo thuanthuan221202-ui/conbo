@@ -70,11 +70,11 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 		}
 	}
 
-	private sealed class SwordRainData : AbilityData
+	private sealed class PixelSpellData : AbilityData
 	{
-		public SwordRainData() : base(AbilitySchema.CreateSwordRain())
+		public PixelSpellData(string spell) : base(AbilitySchema.CreatePixelSpell(spell))
 		{
-			Initialize(VanKiemQuyTong.Execute, null);
+			Initialize(actor => PixelSpell.Execute(actor, spell), null);
 		}
 	}
 
@@ -233,10 +233,12 @@ public class AbilitiesDatabase : Singleton<AbilitiesDatabase>
 			mData.Add(new AbilityDataComponent<LegendaryStrikeArrowHandler>("LSArrowVolley", null));
 			mData.Add(new AbilityDataHandler<LegendaryStrikeRaiseDeadHandler>("LSRaiseDead", null));
 			mData.Add(new AbilityDataComponent<LegendaryStrikeTornadoHandler>("LSTornado", null));
-			mData.Add(new SwordRainData());
+			mData.Add(new PixelSpellData(PixelSpell.Swords));
+			mData.Add(new PixelSpellData(PixelSpell.Cavalry));
 			CacheSimpleIDList();
 			mGlobalIDs = new List<string>(DataBundleRuntime.Instance.GetRecordKeys(typeof(AbilitiesListSchema), "AbilitiesGlobal", false));
-			mGlobalIDs.Add(VanKiemQuyTong.Id);
+			mGlobalIDs.Add(PixelSpell.Swords);
+			mGlobalIDs.Add(PixelSpell.Cavalry);
 		}
 	}
 

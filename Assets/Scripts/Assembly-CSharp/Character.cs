@@ -2908,8 +2908,12 @@ public class Character : Weakable
 
 	private void OnAttackDelivery()
 	{
+		// The borrowed rig can send both a contact tag and an animation-end fallback.
+		bool mageAttack = this is Hero && controller.CollectionFxCharacterId == BossRoomActor.HeroId;
+		if ((id == BossRoomActor.BossId || mageAttack) && mMeleeAttackDelivered) return;
 		mMeleeAttackDelivered = true;
-		if (id == BossRoomActor.BossId || this is Hero)
+		bool thunderSent = false;
+		if (id == BossRoomActor.BossId || mageAttack)
 		{
 			controlledObject.GetComponent<BossRoomActor>()?.Strike();
 		}
@@ -2935,6 +2939,11 @@ public class Character : Weakable
 				{
 					attackType = EAttackType.Explosion;
 				}
+				if (mageAttack && !thunderSent)
+				{
+					PixelSpell.Strike(this, item, 0f);
+					thunderSent = true;
+				}
 				PerformKnockback(item, num, false, Vector3.zero);
 				item.RecievedAttack(attackType, meleeDamage + randomCriticalDamage, this);
 				num -= 100;
@@ -2959,16 +2968,20 @@ public class Character : Weakable
 		SpawnHealerHealCastFx();
 		if (CheckIfTargetValidForRangedAttack(singleAttackTarget))
 		{
+			if (this is Hero && controller.CollectionFxCharacterId == BossRoomActor.HeroId)
+			{
+				if (mRangedAttackDelivered) return;
+				mRangedAttackDelivered = true;
+				controller.SetArrowVisible(false);
+				controlledObject.GetComponent<BossRoomActor>()?.Fire();
+				PixelSpell.Strike(this, singleAttackTarget, bowDamage);
+				return;
+			}
 			mRangedAttackDelivered = true;
 			controller.SetArrowVisible(false);
 			Vector3 shotPosition = HasRifleUpgrade && rangedWeaponPrefab != null
 				? controller.FireRifle(rangedWeaponPrefab.transform.position)
 				: controller.autoPaperdoll.GetJointPosition("projectile_spawn");
-			if (this is Hero)
-			{
-				BossRoomActor mage = controlledObject.GetComponent<BossRoomActor>();
-				if (mage) shotPosition = mage.Fire();
-			}
 			WeakGlobalInstance<ProjectileManager>.Instance.SpawnProjectile(bowProjectile, bowDamage, this, singleAttackTarget, shotPosition, HasRifleUpgrade);
 		}
 		else
@@ -2979,6 +2992,7 @@ public class Character : Weakable
 
 	private void OnMeleeAttack(bool attacking)
 	{
+		if (attacking && id == BossRoomActor.BossId) controlledObject.GetComponent<BossRoomActor>()?.BeginSwing();
 		SetMeleeWeaponTrailVisible(attacking);
 	}
 

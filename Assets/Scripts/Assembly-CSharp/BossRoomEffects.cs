@@ -9,7 +9,6 @@ public sealed class BossRoomEffects : MonoBehaviour
 	private static readonly Color Mint = new Color(0.15f, 1f, 0.87f);
 	private static readonly Color Blue = new Color(0.08f, 0.44f, 1f, 0.8f);
 	private LineRenderer[] strokes;
-	private Transform orb;
 	private float lastSample;
 	private Vector3[] tipHistory;
 
@@ -127,58 +126,6 @@ public sealed class BossRoomEffects : MonoBehaviour
 			glow.SetPosition(1, Vector3.up * 0.018f);
 		}
 		return effect;
-	}
-
-	public static BossRoomEffects Bolt(Vector3 point)
-	{
-		BossRoomEffects effect = Create("Mage arc", 4f);
-		effect.strokes = new LineRenderer[2];
-		effect.Ribbon(0, Mint, 0.17f);
-		effect.Append(0, point);
-		effect.orb = Glow(point, 4f).transform;
-		effect.orb.SetParent(effect.transform, true);
-		return effect;
-	}
-
-	public void Fly(Vector3 point, bool arrived)
-	{
-		if (!orb) return;
-		orb.position = point;
-		Append(0, point);
-		if (!arrived) return;
-		for (int i = 0; i < 9; i++)
-		{
-			float a = 2f * Mathf.PI * i / 9f;
-			Vector3 direction = new Vector3(0, Mathf.Sin(a), Mathf.Cos(a));
-			LineRenderer ray = Line(i % 2 == 0 ? Mint : Color.white, 0.085f, 2);
-			ray.endWidth = 0;
-			ray.SetPosition(0, point);
-			ray.SetPosition(1, point + direction * (i % 2 == 0 ? 0.58f : 0.36f));
-		}
-		Finish();
-	}
-
-	public void Finish()
-	{
-		if (!orb) return;
-		orb = null;
-		StartCoroutine(Fade());
-	}
-
-	private IEnumerator Fade()
-	{
-		LineRenderer[] lines = GetComponentsInChildren<LineRenderer>();
-		for (float t = 0; t < 0.18f; t += Time.deltaTime)
-		{
-			foreach (LineRenderer line in lines)
-			{
-				Color color = line.endColor;
-				color.a = 1f - t / 0.18f;
-				line.startColor = line.endColor = color;
-			}
-			yield return null;
-		}
-		Destroy(gameObject);
 	}
 
 	public static void Fracture(Vector3 point)

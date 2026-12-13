@@ -4417,7 +4417,7 @@ public class Profile : Singleton<Profile>
 
 	public int GetStoredAbilityLevel(string abilityID)
 	{
-		if (abilityID == VanKiemQuyTong.Id) return 1;
+		if (abilityID == PixelSpell.Swords || abilityID == PixelSpell.Cavalry) return 1;
 		string storeProgressionSubSectionForAbility = GetStoreProgressionSubSectionForAbility(abilityID);
 		string key = NormalizeSharedAbilityProgressionID(abilityID);
 		int progressionDictInt = GetProgressionDictInt("abilityLevels", key, storeProgressionSubSectionForAbility);

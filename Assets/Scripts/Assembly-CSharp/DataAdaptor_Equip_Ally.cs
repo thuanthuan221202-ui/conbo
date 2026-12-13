@@ -170,7 +170,7 @@ public class DataAdaptor_Equip_Ally : DataAdaptorBase
 		else if (data is AbilitySchema)
 		{
 			AbilitySchema abilitySchema = (AbilitySchema)data;
-			text = abilitySchema.id == VanKiemQuyTong.Id ? "VAN KIEM\nQUY TONG" : StringUtils.GetStringFromStringRef(abilitySchema.displayName);
+			text = abilitySchema.id == PixelSpell.Cavalry ? "KY BINH MA" : abilitySchema.id == PixelSpell.Swords ? "VAN KIEM\nQUY TONG" : StringUtils.GetStringFromStringRef(abilitySchema.displayName);
 			texture2D = ((BundleUtils.GetSystemLanguage().StartsWith("English") || abilitySchema.iconNoText == null) ? abilitySchema.icon : abilitySchema.iconNoText);
 			if (Singleton<Profile>.Instance.inDailyChallenge)
 			{

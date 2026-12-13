@@ -292,8 +292,9 @@ public class HeroSchema
 		if (PotentialAbilties != null)
 		{
 			AbilitiesListSchema[] array = PotentialAbilties.InitializeRecords<AbilitiesListSchema>();
-			Abilities = new AbilitySchema[array.Length + 1];
-			Abilities[array.Length] = Singleton<AbilitiesDatabase>.Instance[VanKiemQuyTong.Id];
+			Abilities = new AbilitySchema[array.Length + 2];
+			Abilities[array.Length] = Singleton<AbilitiesDatabase>.Instance[PixelSpell.Swords];
+			Abilities[array.Length + 1] = Singleton<AbilitiesDatabase>.Instance[PixelSpell.Cavalry];
 			for (int i = 0; i < array.Length; i++)
 			{
 				Abilities[i] = Singleton<AbilitiesDatabase>.Instance[array[i].ability.Key];
