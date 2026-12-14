@@ -2096,15 +2096,18 @@ public class InGameImpl : WeakGlobalMonoBehavior<InGameImpl>
 	{
 		var heroPos = mHero[0].position;
 		bool nearby = false;
-		if (CustomWaveConfig.IsCustomWaveActive && mCharactersManager != null)
+		if (mCharactersManager != null)
 		{
-			foreach (var unit in mCharactersManager.GetPlayerCharacters(1))
-				if (unit.id == WaterWyvern.Id && unit.controlledObject && unit.health > 0 &&
-					Mathf.Abs(unit.position.z - heroPos.z) < 9f)
-				{
-					nearby = true;
-					break;
-				}
+			for (int side = 0; side < 2 && !nearby; side++)
+			{
+				foreach (var unit in mCharactersManager.GetPlayerCharacters(side))
+					if (WaterWyvern.IsWyvern(unit.id) && unit.controlledObject && unit.health > 0 &&
+						Mathf.Abs(unit.position.z - heroPos.z) < 9f)
+					{
+						nearby = true;
+						break;
+					}
+			}
 		}
 		if (nearby || wyvernFraming > 0)
 		{

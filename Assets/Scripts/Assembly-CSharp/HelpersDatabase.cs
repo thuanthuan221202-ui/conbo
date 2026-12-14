@@ -1020,6 +1020,8 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 
 			string dName = !DataBundleRecordKey.IsNullOrEmpty(es.displayName) ? StringUtils.GetStringFromStringRef(es.displayName) : eid;
 			if (string.IsNullOrEmpty(dName)) dName = eid;
+			// Cloned bosses inherit their donor's localized name, but are separate summons.
+			if (BossRoomActor.IsImp(eid) || WaterWyvern.IsWyvern(eid)) bucket = eid;
 			string dedupKey = dName.Trim().ToLowerInvariant() + "|" + bucket;
 			int prevIdx;
 			if (dedupIndex.TryGetValue(dedupKey, out prevIdx))
@@ -1055,7 +1057,7 @@ public class HelpersDatabase : Singleton<HelpersDatabase>
 			string rk = (ve.resources != null && !string.IsNullOrEmpty(ve.resources.Key)) ? ve.resources.Key : string.Empty;
 			bool isZombieBucket = ve.id.StartsWith("evil_", StringComparison.OrdinalIgnoreCase) && rk.IndexOf("Zombie", StringComparison.OrdinalIgnoreCase) >= 0;
 			bool isBossBucket = ve.id.EndsWith("Big", StringComparison.OrdinalIgnoreCase) || rk.EndsWith("Big", StringComparison.OrdinalIgnoreCase);
-			if (!isZombieBucket && !isBossBucket && hasZombieVariantNames.Contains(lowName))
+			if (!BossRoomActor.IsImp(ve.id) && !WaterWyvern.IsWyvern(ve.id) && !isZombieBucket && !isBossBucket && hasZombieVariantNames.Contains(lowName))
 			{
 				validEnemies.RemoveAt(i);
 				logPowers.RemoveAt(i);

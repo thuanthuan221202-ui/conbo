@@ -150,16 +150,6 @@ public sealed class BossRoomEffects : MonoBehaviour
 		var velocity = flame.velocityOverLifetime;
 		velocity.enabled = true;
 		velocity.space = ParticleSystemSimulationSpace.World;
-		velocity.y = 1.4f;
-		var emission = flame.emission;
-		emission.rateOverTime = 58;
-		var color = flame.colorOverLifetime;
-		var heat = new Gradient();
-		heat.SetKeys(new[] { new GradientColorKey(Color.yellow, 0),
-			new GradientColorKey(new Color(1,.26f,.02f), .45f), new GradientColorKey(Color.red, 1) },
-			new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(.85f,.52f), new GradientAlphaKey(0,1) });
-		color.enabled = true;
-		color.color = heat;
 		var shrink = flame.sizeOverLifetime;
 		shrink.enabled = true;
 		shrink.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0,1,1,0));

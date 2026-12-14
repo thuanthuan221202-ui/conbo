@@ -9,6 +9,7 @@ public sealed class BossRoomActor : MonoBehaviour
 {
 	public const string HeroId = "HeroBossRoomMage";
 	public const string BossId = "ImpBoss";
+	internal static bool IsImp(string id) => id == BossId || id == "MonsterAlly_" + BossId;
 	public const string RogueId = "HeroRogueHooded";
 	public static bool IsGuest(string id) => id == HeroId || id == RogueId;
 	public static string HeroName(string id) => id == RogueId ? "Rogue Hooded" : "Mage";
@@ -123,6 +124,7 @@ public sealed class BossRoomActor : MonoBehaviour
 	private BossRoomEffects swing;
 	private BossRoomEffects charge;
 	private ParticleSystem comboFlame;
+	private RogueAura aura;
 	private int consecutiveHits;
 	private float lastHit;
 
@@ -131,20 +133,30 @@ public sealed class BossRoomActor : MonoBehaviour
 		if (!rogue || actor.health <= 0 || !isActiveAndEnabled) return;
 		if (Time.time - lastHit >= 2f) ResetCombo();
 		lastHit = Time.time;
-		if (++consecutiveHits != 10) return;
+		if (consecutiveHits >= 30) return;
+		if (++consecutiveHits % 10 != 0) return;
+		if (!aura)
+		{
+			aura = new GameObject("Rogue aura").AddComponent<RogueAura>();
+			aura.transform.SetParent(transform, false);
+		}
 		if (!comboFlame) comboFlame = BossRoomEffects.BackFlame(transform);
+		aura.Ignite(consecutiveHits / 10, comboFlame);
 		PositionFlame();
-		comboFlame.Play();
+		if (!comboFlame.isPlaying) comboFlame.Play();
 	}
 
 	private void PositionFlame()
 	{
+		var game = WeakGlobalMonoBehavior<InGameImpl>.Instance;
+		if (game) aura.Follow(visual.position, game.gameCamera);
 		comboFlame.transform.position = visual.position - Forward * .55f + Vector3.up * .77f;
 	}
 
 	private void ResetCombo()
 	{
 		consecutiveHits = 0;
+		if (aura) aura.gameObject.SetActive(false);
 		if (comboFlame) comboFlame.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 	}
 	private static readonly Texture2D[] badges = new Texture2D[6];

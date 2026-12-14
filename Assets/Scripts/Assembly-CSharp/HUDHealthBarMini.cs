@@ -315,7 +315,7 @@ public class HUDHealthBarMini
 		}
 		else
 		{
-			position = mObservedChar.id == WaterWyvern.Id
+			position = WaterWyvern.IsWyvern(mObservedChar.id)
 				? WaterWyvern.FlightPosition(mObservedChar) + Vector3.up * .55f
 				: position + mJointOffset + kWorldOffset;
 		}

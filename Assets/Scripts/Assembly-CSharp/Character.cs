@@ -921,7 +921,7 @@ public class Character : Weakable
 	{
 		get
 		{
-			if (id == BossRoomActor.BossId) return meleeAttackGameRange;
+			if (BossRoomActor.IsImp(id)) return meleeAttackGameRange;
 			if (controller.facing == FacingType.Right)
 			{
 				return new GameRange(position.z, position.z + mStats.meleeAttackRange * 1.3f);
@@ -2939,10 +2939,10 @@ public class Character : Weakable
 		// The borrowed rig can send both a contact tag and an animation-end fallback.
 		bool guestAttack = this is Hero && BossRoomActor.IsGuest(controller.CollectionFxCharacterId);
 		bool mageAttack = guestAttack && controller.CollectionFxCharacterId == BossRoomActor.HeroId;
-		if ((id == BossRoomActor.BossId || guestAttack) && mMeleeAttackDelivered) return;
+		if ((BossRoomActor.IsImp(id) || guestAttack) && mMeleeAttackDelivered) return;
 		mMeleeAttackDelivered = true;
 		bool thunderSent = false;
-		if (id == BossRoomActor.BossId || guestAttack)
+		if (BossRoomActor.IsImp(id) || guestAttack)
 		{
 			controlledObject.GetComponent<BossRoomActor>()?.Strike();
 		}
@@ -2997,14 +2997,14 @@ public class Character : Weakable
 		SpawnHealerHealCastFx();
 		if (CheckIfTargetValidForRangedAttack(singleAttackTarget))
 		{
-			if (id == WaterWyvern.Id || (this is Hero && controller.CollectionFxCharacterId == BossRoomActor.RogueId))
+			if (WaterWyvern.IsWyvern(id) || (this is Hero && controller.CollectionFxCharacterId == BossRoomActor.RogueId))
 			{
 				if (mRangedAttackDelivered) return;
 				mRangedAttackDelivered = true;
 				controller.SetArrowVisible(false);
-				if (id == WaterWyvern.Id) controlledObject.GetComponent<WaterWyvern>()?.Shoot();
+				if (WaterWyvern.IsWyvern(id)) controlledObject.GetComponent<WaterWyvern>()?.Shoot();
 				else controlledObject.GetComponent<BossRoomActor>()?.Fire();
-				PixelSpell.Bolt(this, singleAttackTarget, bowDamage, id == WaterWyvern.Id);
+				PixelSpell.Bolt(this, singleAttackTarget, bowDamage, WaterWyvern.IsWyvern(id));
 				return;
 			}
 			if (this is Hero && controller.CollectionFxCharacterId == BossRoomActor.HeroId)
@@ -3031,7 +3031,7 @@ public class Character : Weakable
 
 	private void OnMeleeAttack(bool attacking)
 	{
-		if (attacking && (id == BossRoomActor.BossId || controller.CollectionFxCharacterId == BossRoomActor.RogueId)) controlledObject.GetComponent<BossRoomActor>()?.BeginSwing();
+		if (attacking && (BossRoomActor.IsImp(id) || controller.CollectionFxCharacterId == BossRoomActor.RogueId)) controlledObject.GetComponent<BossRoomActor>()?.BeginSwing();
 		SetMeleeWeaponTrailVisible(attacking);
 	}
 

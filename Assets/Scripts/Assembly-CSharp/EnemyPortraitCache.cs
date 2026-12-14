@@ -429,6 +429,10 @@ public static class EnemyPortraitCache
 		{
 			return null;
 		}
+		// These are finished circular portraits. BuildCircleBadge expects a raw
+		// Size x Size image and would read the larger artwork with a wrong stride.
+		if (WaterWyvern.IsWyvern(enemyId)) return BossRoomActor.WyvernBadge();
+		if (BossRoomActor.IsImp(enemyId)) return BossRoomActor.Badge(true);
 		Texture2D badge;
 		if (circleBadges.TryGetValue(enemyId, out badge) && badge != null)
 		{

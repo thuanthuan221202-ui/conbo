@@ -66,7 +66,7 @@ public static class ModeAvailabilityRules
 
 	public static bool IsHeroAllowedInMultiplayer(string heroId)
 	{
-		return !IsBonusWaveHeroId(heroId);
+		return !IsBonusWaveHeroId(heroId) && (CustomWaveConfig.IsCustomWaveActive || !BossRoomActor.IsGuest(heroId));
 	}
 
 	public static string GetMultiplayerSafeHeroId(string heroId)
@@ -135,7 +135,7 @@ public static class ModeAvailabilityRules
 		}
 		if (BossRoomActor.IsGuest(heroId))
 		{
-			return CustomWaveConfig.IsCustomWaveActive;
+			return CustomWaveConfig.IsCustomWaveActive || IsClassicSinglePlayerContext() || IsZombieSinglePlayerContext();
 		}
 		if (IsMultiplayerContext() && !IsHeroAllowedInMultiplayer(heroId))
 		{

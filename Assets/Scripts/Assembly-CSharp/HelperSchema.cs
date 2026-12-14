@@ -649,6 +649,9 @@ public class HelperSchema
 
 	private string GetDisplayNameText(int level, bool useNightmareHorseName)
 	{
+		if (WaterWyvern.IsWyvern(monsterEnemyId)) return "WYVERN WATER [BOSS]";
+		if (BossRoomActor.IsImp(monsterEnemyId)) return "IMP BOSS";
+		if (monsterEnemyId == "Onmoraki_Boss") return "ONMORAKI [BOSS]";
 		string stringFromStringRef = StringUtils.GetStringFromStringRef(GetDisplayName(level));
 		if (!string.IsNullOrEmpty(monsterEnemyId))
 		{

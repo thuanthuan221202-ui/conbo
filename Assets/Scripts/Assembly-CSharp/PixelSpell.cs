@@ -118,7 +118,7 @@ public sealed class PixelSpell : MonoBehaviour
 
 	private static Vector3 AimPoint(Character unit)
 	{
-		return unit.id == WaterWyvern.Id ? WaterWyvern.FlightPosition(unit) + Vector3.up * 1.25f :
+		return WaterWyvern.IsWyvern(unit.id) ? WaterWyvern.FlightPosition(unit) + Vector3.up * 1.25f :
 			unit.position + Vector3.up * .72f;
 	}
 
@@ -174,7 +174,7 @@ public sealed class PixelSpell : MonoBehaviour
 
 	private static Vector3 StrikePoint(Character victim)
 	{
-		return victim.id == WaterWyvern.Id ? WaterWyvern.FlightPosition(victim) : GroundPoint(victim);
+		return WaterWyvern.IsWyvern(victim.id) ? WaterWyvern.FlightPosition(victim) : GroundPoint(victim);
 	}
 
 	private static Vector3 GroundPoint(Character victim)

@@ -5,6 +5,7 @@ using UnityEngine;
 public sealed class WaterWyvern : MonoBehaviour
 {
 	public const string Id = "WyvernWater";
+	internal static bool IsWyvern(string id) => id == Id || id == "MonsterAlly_" + Id;
 	private static Sprite[,] frames;
 	private Character actor;
 	private SpriteRenderer sprite;

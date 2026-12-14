@@ -221,7 +221,7 @@ public class Hero : Character
 			result.meleeAttackDamage *= 1.2f;
 			break;
 		}
-		bool flag = Singleton<PlayModesManager>.Instance.selectedModeData.allowBowOnFirstWave1;
+		bool flag = BossRoomActor.IsGuest(mainData.id) || Singleton<PlayModesManager>.Instance.selectedModeData.allowBowOnFirstWave1;
 		if (!flag && ModeAvailabilityRules.IsZombieSinglePlayerContext() && ModeAvailabilityRules.IsZombieExclusiveHeroId(mainData.id))
 		{
 			flag = true;

@@ -734,6 +734,8 @@ public class Leadership : WeakGlobalInstance<Leadership>
 			}
 		}
 		InitializeHelper(ref data, character, false);
+		if (BossRoomActor.IsImp(character.id)) BossRoomActor.Attach(character, true);
+		if (WaterWyvern.IsWyvern(character.id)) WaterWyvern.Attach(character, false);
 		if (character.isMount)
 		{
 			mCharManagerRef.AddMount(character, mOwnerId);

@@ -207,7 +207,7 @@ public class Enemy : Character
 			for (int i = transform.childCount - 1; i >= 0; i--)
 			{
 				Transform child = transform.GetChild(i);
-				if (base.id == BossRoomActor.BossId && child.name == "boss") continue;
+				if (BossRoomActor.IsImp(base.id) && child.name == "boss") continue;
 				if (child.name == WaterWyvern.Id) continue;
 				if (child.name != text)
 				{
