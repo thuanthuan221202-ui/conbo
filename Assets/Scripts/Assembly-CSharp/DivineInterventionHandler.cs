@@ -58,7 +58,7 @@ public class DivineInterventionHandler : AbilityHandler
 		int num5 = -1;
 		foreach (Leadership.HelperTypeData item in availableHelperTypes)
 		{
-			if (!item.data.unique)
+			if (item != null && item.data != null && !item.data.isMount)
 			{
 				float leadership2 = item.data.leadershipCost.leadership;
 				if (leadership2 < num4)
@@ -86,14 +86,16 @@ public class DivineInterventionHandler : AbilityHandler
 			{
 				string fallbackHelperId = GetFallbackHelperId();
 				SpawnHelper(executor, hero, fallbackHelperId, helperSpawnArea, num2);
-				num -= Singleton<HelpersDatabase>.Instance[fallbackHelperId].resourcesCost;
+				HelperSchema fallbackSchema = Singleton<HelpersDatabase>.Instance[fallbackHelperId];
+				float fallbackCost = ((fallbackSchema != null) ? Mathf.Max(1f, fallbackSchema.resourcesCost) : 1f);
+				num -= fallbackCost;
 				continue;
 			}
 			int num6 = list[UnityEngine.Random.Range(0, list.Count)];
-			float num7 = Mathf.Max(1, WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(hero.ownerId).GetCost(num6));
+			float num7 = Mathf.Max(1, leadership.GetCost(num6));
 			if (num7 > num && num5 >= 0)
 			{
-				num7 = Mathf.Max(1, WeakGlobalMonoBehavior<InGameImpl>.Instance.GetLeadership(hero.ownerId).GetCost(num5));
+				num7 = Mathf.Max(1, leadership.GetCost(num5));
 				SpawnHelper(executor, hero, num5, helperSpawnArea, num2);
 			}
 			else
